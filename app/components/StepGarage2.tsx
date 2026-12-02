@@ -1262,8 +1262,8 @@ export default function StepGarage2() {
       <div className="mx-auto w-full max-w-5xl space-y-[34px] px-4 pb-24 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
         <GarageHero />
         <ProfileSetupBanner />
-        <EraShelf />
         <SpotifySection />
+        <EraShelf />
         <ThreadSection />
         <FanStatsFeature />
         <GameCard />

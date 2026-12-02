@@ -1263,8 +1263,8 @@ export default function StepGarage2() {
         <GarageHero />
         <ProfileSetupBanner />
         <EraShelf />
-        <ThreadSection />
         <SpotifySection />
+        <ThreadSection />
         <FanStatsFeature />
         <GameCard />
         <DestinationsGrid />

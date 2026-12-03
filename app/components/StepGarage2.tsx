@@ -47,7 +47,6 @@ import { fanhoodReconcileSettled } from '../lib/fanhoodSync';
 import { FlyingWIcon } from './SharedUI';
 import { ERAS } from './shareables/EraDnaCard';
 import WeezerOnboardingModal from './WeezerOnboardingModal';
-import SpotifyExport from './SpotifyExport';
 
 const TOTAL_SONGS = FULL_SONG_POOL.length;
 
@@ -1218,27 +1217,6 @@ function ProfileSetupBanner() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Spotify playlist card — the same feature card My Rankings carries, */
-/* surfaced here because the dashboard is where fans land (owner,     */
-/* Dec 1, 2026: it was buried on My Rankings). Same gate as My        */
-/* Rankings: a finished ranking and a claimed username.               */
-/* SpotifyExport hides itself when no client ID is configured.        */
-/* ------------------------------------------------------------------ */
-function SpotifySection() {
-  const { userProfile, triageMap, masterList } = useWeezer();
-  const username = userProfile?.username?.trim();
-  const complete = masterList.length >= FULL_SONG_POOL.length;
-  if (!complete || !username) return null;
-  return (
-    <SpotifyExport
-      masterList={masterList}
-      triageMap={triageMap}
-      username={username}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* The step                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -1262,7 +1240,6 @@ export default function StepGarage2() {
       <div className="mx-auto w-full max-w-5xl space-y-[34px] px-4 pb-24 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
         <GarageHero />
         <ProfileSetupBanner />
-        <SpotifySection />
         <EraShelf />
         <ThreadSection />
         <FanStatsFeature />

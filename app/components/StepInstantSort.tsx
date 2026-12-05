@@ -240,11 +240,8 @@ export default function StepInstantSort({
   // exactly that one card. Shown ids live in a ref — an
   // insight never repeats within the session — and the
   // previous check's top list and facts ride in refs so the
-  // engine can spot movement and milestone flips. Dismissal
-  // is component state: the deck mounts per session, so the
-  // ticker stays gone for exactly that long.
+  // engine can spot movement and milestone flips.
   const [ticker, setTicker] = useState<Insight | null>(null);
-  const [tickerDismissed, setTickerDismissed] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const shownInsightIdsRef = useRef<Set<string>>(new Set());
   const prevTopRef = useRef<Song[] | null>(null);
@@ -337,7 +334,6 @@ export default function StepInstantSort({
     ).length;
     const prevDealt = prevDealtRef.current;
     prevDealtRef.current = dealt;
-    if (tickerDismissed) return;
     const fresh = eligible.find((i) => i.fresh);
     if (fresh) {
       pendingInsightRef.current = fresh;
@@ -352,7 +348,7 @@ export default function StepInstantSort({
     // rankedInScope reads scope state captured at render; the
     // check is keyed on the sorting state itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [triageMap, masterList, scope, tickerDismissed]);
+  }, [triageMap, masterList, scope]);
 
   // One card, one commentary: when a song card is served, the
   // staged insight (if any) takes the ticker slot and is
@@ -364,13 +360,13 @@ export default function StepInstantSort({
     if (card.kind !== 'song') return;
     const pending = pendingInsightRef.current;
     pendingInsightRef.current = null;
-    if (pending && !tickerDismissed) {
+    if (pending) {
       shownInsightIdsRef.current.add(pending.id);
       setTicker(pending);
     } else {
       setTicker(null);
     }
-  }, [card, tickerDismissed]);
+  }, [card]);
 
   // Reduced motion: read it live; the ticker line renders
   // statically (no slide-in, no scroll) when it's set.
@@ -382,12 +378,6 @@ export default function StepInstantSort({
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-
-  const dismissTicker = () => {
-    setTickerDismissed(true);
-    pendingInsightRef.current = null;
-    setTicker(null);
-  };
 
   /** Pick the next face-off pair from the bucketed in-scope
    *  songs, in current master order: an unsettled adjacent
@@ -834,12 +824,11 @@ export default function StepInstantSort({
               {renderHeader()}
               <div className="px-4 sm:px-6">
                 <div className={reduceMotion ? 'min-h-7' : 'h-7'}>
-                  {ticker && !tickerDismissed && (
+                  {ticker && (
                     <TickerLine
                       key={ticker.id}
                       insight={ticker}
                       reduceMotion={reduceMotion}
-                      onDismiss={dismissTicker}
                     />
                   )}
                 </div>
@@ -1047,26 +1036,27 @@ function DeckPreviewButton({ song }: { song: Song }) {
 }
 
 /**
- * One ticker insight as a line of light text on the album
- * color — no card, just the words in white, and a
- * quiet ✕. It slides in vertically (a short drop with a fade,
- * ~300ms) whenever a new insight takes the slot. The line is
- * single-line and never wraps or ellipsizes: if the text is
- * wider than the slot, it pauses a beat after the slide-in
- * and then scrolls left once, at a steady reading pace, until
- * the end of the message has been fully in view — then it
- * stops and sits there until the card changes. With
- * reduced motion there is no slide and no scroll: the text
- * renders statically and may wrap to two lines.
+ * One ticker insight as a line of light text on a
+ * translucent pill, centered in the slot under the progress
+ * bar — the pill's soft white wash lifts the line off the
+ * album color so it reads as its own beat. It slides in
+ * vertically (a short drop with a fade, ~300ms) whenever a
+ * new insight takes the slot. The line is single-line and
+ * never wraps or ellipsizes: if the text is wider than the
+ * pill's cap, it pauses a beat after the slide-in and then
+ * scrolls left once, inside the pill, at a steady reading
+ * pace, until the end of the message has been fully in
+ * view — then it stops and sits there until the card
+ * changes. With reduced motion there is no slide and no
+ * scroll: the text renders statically in the pill and may
+ * wrap to two lines.
  */
 function TickerLine({
   insight,
   reduceMotion,
-  onDismiss,
 }: {
   insight: Insight;
   reduceMotion: boolean;
-  onDismiss: () => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -1114,55 +1104,46 @@ function TickerLine({
     };
   }, [insight.id, reduceMotion]);
 
-  const dismissButton = (
-    <button
-      type="button"
-      onClick={onDismiss}
-      aria-label="Dismiss insight"
-      className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[11px] font-black text-white/50 transition-all hover:text-white active:scale-[0.95]"
-    >
-      ✕
-    </button>
-  );
-
   if (reduceMotion) {
     return (
-      <div className="flex items-center gap-2 py-0.5">
-        <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-white line-clamp-2">
-          {insight.text}
-        </p>
-        {dismissButton}
+      <div className="flex items-center justify-center py-0.5">
+        <div className="max-w-full rounded-full bg-white/20 px-3.5 py-1">
+          <p className="text-center text-sm font-medium leading-snug text-white line-clamp-2">
+            {insight.text}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div
-      className="flex h-full items-center gap-2"
+      className="flex h-full items-center justify-center"
       style={{
         opacity: entered ? 1 : 0,
         transform: entered ? 'translateY(0)' : 'translateY(10px)',
         transition: 'opacity 300ms ease, transform 300ms ease',
       }}
     >
-      <div
-        ref={viewportRef}
-        className="min-w-0 flex-1 overflow-hidden"
-      >
-        <span
-          ref={textRef}
-          className="inline-block whitespace-nowrap text-sm font-medium text-white"
-          style={{
-            transform: `translateX(${shift}px)`,
-            transition: scrollMs
-              ? `transform ${scrollMs}ms linear`
-              : 'none',
-          }}
+      <div className="flex max-w-full items-center overflow-hidden rounded-full bg-white/20 px-3.5 py-1">
+        <div
+          ref={viewportRef}
+          className="min-w-0 overflow-hidden"
         >
-          {insight.text}
-        </span>
+          <span
+            ref={textRef}
+            className="inline-block whitespace-nowrap text-sm font-medium text-white"
+            style={{
+              transform: `translateX(${shift}px)`,
+              transition: scrollMs
+                ? `transform ${scrollMs}ms linear`
+                : 'none',
+            }}
+          >
+            {insight.text}
+          </span>
+        </div>
       </div>
-      {dismissButton}
     </div>
   );
 }

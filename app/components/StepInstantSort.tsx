@@ -13,6 +13,11 @@ import {
 import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
 import { loadSortPath, saveSortPath } from '../lib/sortPath';
+import {
+  deriveInsightFacts,
+  getEligibleInsights,
+} from '../lib/instantInsights';
+import type { Insight, InsightFacts } from '../lib/instantInsights';
 
 /**
  * Instant Sort — the full-screen front door for fresh sorters.
@@ -36,6 +41,13 @@ import { loadSortPath, saveSortPath } from '../lib/sortPath';
  * top when the 20 are dealt, then the payoff offers the full
  * catalog ("Sort more songs") or the trivia game. Copy is labels,
  * titles, and results only — nothing narrates the mechanics.
+ *
+ * The one voice in the deck is the live insight ticker
+ * (app/lib/instantInsights.ts): one observation at a time above
+ * the header on song cards — movement, milestones, taste
+ * discoveries, and the state of the crown — rotating as the
+ * sorting produces new things worth saying. It replaced the
+ * top-so-far card; face-offs and the payoff stay clean.
  */
 
 const BLUE_ALBUM = 'The Blue Album';
@@ -141,6 +153,24 @@ export default function StepInstantSort({
   const closingServedRef = useRef(0);
   const lockRef = useRef(false);
 
+  // ── Live insight ticker ─────────────────────────────────
+  // The deck's only in-flight commentary (it replaced the
+  // top-so-far card). Shown ids live in a ref — an insight
+  // never repeats within the session — and the previous
+  // check's top list and facts ride in refs so the engine can
+  // spot movement and milestone flips. Dismissal is component
+  // state: the deck mounts per session, so the ticker stays
+  // gone for exactly that long.
+  const [ticker, setTicker] = useState<Insight | null>(null);
+  const [tickerDismissed, setTickerDismissed] = useState(false);
+  const [tickerFaded, setTickerFaded] = useState(true);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const shownInsightIdsRef = useRef<Set<string>>(new Set());
+  const prevTopRef = useRef<Song[] | null>(null);
+  const prevFactsRef = useRef<InsightFacts | null>(null);
+  const tickerRef = useRef<Insight | null>(null);
+  const insightPoolRef = useRef<Insight[]>([]);
+
   // The opening scope is the Blue + Pinkerton path — the same
   // stored choice the campaign landing produces in triage, so
   // the path mirrors, scoped-completion analytics, and any
@@ -188,6 +218,107 @@ export default function StepInstantSort({
     map: Record<string, TriageValue>
   ): Song[] =>
     list.filter((s) => inScope(s) && isRealBucket(map[s.id]));
+
+  const showInsight = (insight: Insight) => {
+    shownInsightIdsRef.current.add(insight.id);
+    insightPoolRef.current = insightPoolRef.current.filter(
+      (i) => i.id !== insight.id
+    );
+    tickerRef.current = insight;
+    setTicker(insight);
+  };
+
+  // Re-check the engine whenever the sorting state moves. A
+  // fresh insight (ranking movement, a milestone flipping
+  // true) takes the ticker over immediately; otherwise the
+  // current insight keeps its slot and the rest wait in the
+  // pool for the rotation. The previous top list and facts
+  // update on every check, so a movement is only ever "new"
+  // once.
+  useEffect(() => {
+    const ordered = rankedInScope(masterList, triageMap);
+    const facts = deriveInsightFacts(scopeSongs, triageMap);
+    const eligible = getEligibleInsights({
+      scopedSongs: scopeSongs,
+      triageMap,
+      orderedTop: ordered,
+      prevOrderedTop: prevTopRef.current,
+      facts,
+      prevFacts: prevFactsRef.current,
+      shownIds: shownInsightIdsRef.current,
+    });
+    prevTopRef.current = ordered;
+    prevFactsRef.current = facts;
+    insightPoolRef.current = eligible;
+    if (tickerDismissed) return;
+    const fresh = eligible.find((i) => i.fresh);
+    if (fresh) {
+      showInsight(fresh);
+    } else if (!tickerRef.current && eligible.length > 0) {
+      showInsight(eligible[0]);
+    }
+    // rankedInScope reads scope state captured at render; the
+    // check is keyed on the sorting state itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [triageMap, masterList, scope, tickerDismissed]);
+
+  // Rotation: every 7 seconds the next pooled insight takes
+  // the slot. When the pool runs dry the ticker steps aside
+  // until the sorting produces something new to say.
+  useEffect(() => {
+    if (!ticker || tickerDismissed) return;
+    const id = window.setInterval(() => {
+      const next = insightPoolRef.current.find(
+        (i) => !shownInsightIdsRef.current.has(i.id)
+      );
+      if (next) {
+        showInsight(next);
+      } else {
+        tickerRef.current = null;
+        setTicker(null);
+      }
+    }, 7000);
+    return () => window.clearInterval(id);
+    // showInsight is a stable-in-spirit setter wrapper; the
+    // rotation is keyed on the displayed insight.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ticker, tickerDismissed]);
+
+  // Reduced motion: read it live, and no fade when it's set.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) =>
+      setReduceMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Fade each new insight in (a double rAF so the card paints
+  // at opacity 0 before the transition starts).
+  useEffect(() => {
+    if (!ticker || reduceMotion) {
+      setTickerFaded(true);
+      return;
+    }
+    setTickerFaded(false);
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() =>
+        setTickerFaded(true)
+      );
+    });
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+    };
+  }, [ticker, reduceMotion]);
+
+  const dismissTicker = () => {
+    setTickerDismissed(true);
+    tickerRef.current = null;
+    setTicker(null);
+  };
 
   /** Pick the next face-off pair from the bucketed in-scope
    *  songs, in current master order: an unsettled adjacent
@@ -342,7 +473,6 @@ export default function StepInstantSort({
     }
   };
 
-  const topSoFar = rankedInScope(masterList, triageMap).slice(0, 3);
   const total = scopeSongs.length;
   const position =
     card.kind === 'song' ? Math.min(dealtCount + 1, total) : dealtCount;
@@ -352,18 +482,17 @@ export default function StepInstantSort({
   // splash and the game send people too.
   const handleExit = () => navigateTo('dashboard');
 
-  // The deck header — counter, progress, top-so-far — sits
-  // on the album color: white text, a translucent track,
-  // and the strip rides in one white card. Face-off cards get
-  // the slim header only (no strip): it stands in flow above
-  // the two panels on the top song's color, so the panels
-  // split the remaining height into two equal halves and
-  // each title centers in its own half.
-  const renderHeader = (withStrip: boolean) => (
-    <div
-      className="px-4 pb-3 sm:px-6"
-      style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
-    >
+  // The deck header — counter and progress — sits on the
+  // album color: white text, a translucent track. The safe-
+  // area top padding lives on the wrappers in each card
+  // branch, because on song cards the insight ticker rides
+  // above the header and takes the top slot itself. Face-off
+  // cards get the header standing in flow above the two
+  // panels on the top song's color, so the panels split the
+  // remaining height into two equal halves and each title
+  // centers in its own half.
+  const renderHeader = () => (
+    <div className="px-4 pb-3 sm:px-6">
       <div className="flex items-center justify-between gap-3">
         <span className="shrink-0 text-base font-black text-white">
           Song {position} of {total}
@@ -385,36 +514,6 @@ export default function StepInstantSort({
           }}
         />
       </div>
-      {withStrip && topSoFar.length > 0 && (
-        <div className="mt-2.5 rounded-[28px] bg-white px-4 py-3 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
-          <span className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">
-            Your top so far
-          </span>
-          <div className="mt-1">
-            {topSoFar.map((song, i) => (
-              <div
-                key={song.id}
-                className={`flex items-center gap-2.5 py-1.5 ${
-                  i > 0 ? 'border-t border-slate-200/70' : ''
-                }`}
-              >
-                {i === 0 ? (
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFC72C] text-xs font-black text-[#0C1220]">
-                    1
-                  </span>
-                ) : (
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center text-sm font-black text-[#0072CE]">
-                    {i + 1}
-                  </span>
-                )}
-                <span className="text-sm font-bold leading-snug text-[#0C1220]">
-                  {song.title}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 
@@ -425,7 +524,46 @@ export default function StepInstantSort({
             className="flex min-h-0 flex-1 flex-col"
             style={{ backgroundColor: bandFor(card.song) }}
           >
-            <div className="shrink-0">{renderHeader(true)}</div>
+            <div
+              className="shrink-0"
+              style={{
+                paddingTop: 'max(1rem, env(safe-area-inset-top))',
+              }}
+            >
+              {ticker && !tickerDismissed && (
+                <div className="px-4 pb-2.5 sm:px-6">
+                  <div
+                    key={ticker.id}
+                    className="flex h-[68px] items-center gap-2.5 rounded-2xl bg-white px-3.5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
+                    style={{
+                      opacity: tickerFaded ? 1 : 0,
+                      transition: reduceMotion
+                        ? 'none'
+                        : 'opacity 300ms ease',
+                    }}
+                  >
+                    <span
+                      className="shrink-0 text-xl leading-none"
+                      aria-hidden="true"
+                    >
+                      {ticker.emoji}
+                    </span>
+                    <p className="min-w-0 flex-1 text-sm font-bold leading-snug text-[#0C1220] line-clamp-2">
+                      {ticker.text}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={dismissTicker}
+                      aria-label="Dismiss insight"
+                      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs font-black text-slate-400 transition-all hover:text-[#0C1220] active:scale-[0.95]"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              )}
+              {renderHeader()}
+            </div>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
               <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {card.song.album} · {card.song.year}
@@ -464,9 +602,12 @@ export default function StepInstantSort({
           <div className="flex min-h-0 flex-1 flex-col">
             <div
               className="shrink-0"
-              style={{ backgroundColor: bandFor(card.a) }}
+              style={{
+                backgroundColor: bandFor(card.a),
+                paddingTop: 'max(1rem, env(safe-area-inset-top))',
+              }}
             >
-              {renderHeader(false)}
+              {renderHeader()}
             </div>
             <div className="relative flex min-h-0 flex-1 flex-col">
               {[card.a, card.b].map((song) => (

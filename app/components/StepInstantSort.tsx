@@ -365,15 +365,9 @@ export default function StepInstantSort({
         {card.kind !== 'payoff' && (
           <div className="shrink-0 pb-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="shrink-0 text-sm font-black text-[#0C1220]">
+              <span className="shrink-0 text-base font-black text-[#0C1220]">
                 Song {position} of {total}
               </span>
-              {topSoFar.length > 0 && (
-                <span className="min-w-0 flex-1 truncate text-right text-xs font-bold text-slate-600">
-                  Your top so far:{' '}
-                  {topSoFar.map((s) => s.title).join(' · ')}
-                </span>
-              )}
               <button
                 type="button"
                 onClick={handleExit}
@@ -383,7 +377,7 @@ export default function StepInstantSort({
                 ✕
               </button>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#0C1220]/10">
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#0C1220]/15">
               <div
                 className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
                 style={{
@@ -391,6 +385,28 @@ export default function StepInstantSort({
                 }}
               />
             </div>
+            {topSoFar.length > 0 && (
+              <div className="mt-2.5 flex items-center gap-2">
+                <span className="shrink-0 text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+                  Your top so far
+                </span>
+                <div className="flex min-w-0 flex-1 gap-1.5">
+                  {topSoFar.map((song, i) => (
+                    <span
+                      key={song.id}
+                      className="flex min-w-0 flex-1 items-baseline gap-1.5 rounded-full bg-white px-2.5 py-1 shadow-[0_4px_12px_rgba(12,18,32,0.06)]"
+                    >
+                      <span className="shrink-0 text-[11px] font-black text-[#0072CE]">
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#0C1220]">
+                        {song.title}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -524,14 +540,30 @@ function Payoff({
       )}
 
       {topTen.length > 0 && (
-        <p className="mt-4 shrink-0 text-sm font-black text-[#0C1220]">
-          Top 10 split:{' '}
-          <span className="text-[#0072CE]">Blue {blueInTopTen}</span>
-          {' · '}
-          <span className="text-[#3B2E4A]">
-            Pinkerton {pinkInTopTen}
-          </span>
-        </p>
+        <div className="mt-5 shrink-0">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-sm font-black text-[#039AD1]">
+              Blue {blueInTopTen}
+            </span>
+            <span className="text-sm font-black text-[#3B2E4A]">
+              {pinkInTopTen} Pinkerton
+            </span>
+          </div>
+          <div className="mt-1.5 flex h-3.5 overflow-hidden rounded-full">
+            <div
+              className="h-full bg-[#039AD1] transition-all duration-300"
+              style={{
+                width: `${(blueInTopTen / topTen.length) * 100}%`,
+              }}
+            />
+            <div
+              className="h-full bg-[#3B2E4A] transition-all duration-300"
+              style={{
+                width: `${(pinkInTopTen / topTen.length) * 100}%`,
+              }}
+            />
+          </div>
+        </div>
       )}
 
       {order.length > topFive.length && (

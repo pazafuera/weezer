@@ -12,6 +12,7 @@ import {
 } from '../data/constants';
 import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
+import { PREVIEW_MAP } from '../data/previewMap';
 import { loadSortPath, saveSortPath } from '../lib/sortPath';
 import {
   deriveInsightFacts,
@@ -39,19 +40,23 @@ import type { Insight, InsightFacts } from '../lib/instantInsights';
  * alternating albums in track order). Face-offs interrupt
  * after every 5 verdicts; two closing face-offs settle the
  * top when the 20 are dealt, then the payoff offers the full
- * catalog ("Sort more songs") or the trivia game. The payoff
- * also offers Sharpen: a nine-matchup neighbor sweep inside
- * the current top 10 that settles the order at the top,
- * riding the same face-off win path. Copy is labels,
+ * catalog ("Sort more songs") or the trivia game. The payoff's
+ * full list is where the order gets sharp: every row drags
+ * (Step2Refine's handle pattern — touch drags start on the
+ * handle, the list splices live under the finger, and the
+ * drop commits once through the same syncRankingsToDatabase
+ * funnel the face-off wins use). Copy is labels,
  * titles, and results only — nothing narrates the mechanics.
  *
  * The one voice in the deck is the live insight ticker
  * (app/lib/instantInsights.ts): one observation at a time as a
  * line of light text under the progress bar on song cards —
  * movement, milestones, taste discoveries, and the state of
- * the crown — rotating as the sorting produces new things
- * worth saying. It replaced the top-so-far card; face-offs
- * and the payoff stay clean.
+ * the crown. It speaks at playing rhythm, not on a timer: a
+ * commentary rides the card after every fifth verdict, and
+ * sooner when a pick uncovers something interesting, and
+ * each one lives for exactly that card. It replaced the
+ * top-so-far card; face-offs and the payoff stay clean.
  */
 
 const BLUE_ALBUM = 'The Blue Album';
@@ -101,30 +106,28 @@ const FULL_ORDER: Song[] = (() => {
   return [...blueSongs, ...pinkertonSongs, ...singles, ...rest];
 })();
 
-const VERDICTS: { bucket: TriageValue; label: string; emoji: string }[] = [
-  { bucket: 'banger', label: 'Banger', emoji: '🤘' },
-  { bucket: 'slaps', label: 'Slaps', emoji: '👌' },
-  { bucket: 'mid', label: 'Mid', emoji: '🫤' },
-  { bucket: 'skip', label: 'Skip', emoji: '⏭️' },
-  { bucket: 'trash', label: 'Trash', emoji: '🗑️' },
-  { bucket: 'unknown', label: "Don't Know It", emoji: '🤷' },
+const VERDICTS: {
+  bucket: TriageValue;
+  label: string;
+  emoji: string;
+  descriptor: string;
+}[] = [
+  { bucket: 'banger', label: 'Banger', emoji: '🤘', descriptor: 'all-timer' },
+  { bucket: 'slaps', label: 'Slaps', emoji: '👌', descriptor: 'turn it up' },
+  { bucket: 'mid', label: 'Mid', emoji: '🫤', descriptor: "it's fine" },
+  { bucket: 'skip', label: 'Skip', emoji: '⏭️', descriptor: 'pass' },
+  { bucket: 'trash', label: 'Trash', emoji: '🗑️', descriptor: 'never again' },
+  {
+    bucket: 'unknown',
+    label: "Don't Know It",
+    emoji: '🤷',
+    descriptor: 'never heard it',
+  },
 ];
 
 type Card =
   | { kind: 'song'; song: Song }
-  | {
-      kind: 'faceoff';
-      a: Song;
-      b: Song;
-      closing: boolean;
-      /** A Sharpen-run matchup (the payoff's top-10 neighbor
-       *  sweep) rather than a deck face-off: the header counts
-       *  matchups instead of songs, and the ✕ returns to the
-       *  payoff instead of leaving the deck. */
-      sharpen?: boolean;
-      matchup?: number;
-      matchups?: number;
-    }
+  | { kind: 'faceoff'; a: Song; b: Song; closing: boolean }
   | { kind: 'payoff' };
 
 const pairKey = (a: string, b: string): string =>
@@ -169,33 +172,31 @@ export default function StepInstantSort({
   const closingServedRef = useRef(0);
   const lockRef = useRef(false);
 
-  // ── Sharpen run ─────────────────────────────────────────
-  // The payoff's top 10, settled by a neighbor sweep: the
-  // pool's membership is fixed at entry, each adjacent
-  // pairing in the current order is offered once, and every
-  // pick rides the deck face-offs' win path, so the order
-  // the payoff re-reads afterwards is the sharpened one.
-  const sharpenPoolRef = useRef<Set<string>>(new Set());
-  const sharpenOfferedRef = useRef<Set<string>>(new Set());
-  const sharpenServedRef = useRef(0);
-  const sharpenTotalRef = useRef(0);
-
   // ── Live insight ticker ─────────────────────────────────
   // The deck's only in-flight commentary (it replaced the
-  // top-so-far card). Shown ids live in a ref — an insight
-  // never repeats within the session — and the previous
-  // check's top list and facts ride in refs so the engine can
-  // spot movement and milestone flips. Dismissal is component
-  // state: the deck mounts per session, so the ticker stays
-  // gone for exactly that long.
+  // top-so-far card). It speaks sparingly, at playing rhythm:
+  // a commentary is staged for the NEXT song card after every
+  // fifth verdict, and sooner when a pick surfaces a fresh
+  // movement, milestone, or discovery — and it lives for
+  // exactly that one card. Shown ids live in a ref — an
+  // insight never repeats within the session — and the
+  // previous check's top list and facts ride in refs so the
+  // engine can spot movement and milestone flips. Dismissal
+  // is component state: the deck mounts per session, so the
+  // ticker stays gone for exactly that long.
   const [ticker, setTicker] = useState<Insight | null>(null);
   const [tickerDismissed, setTickerDismissed] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const shownInsightIdsRef = useRef<Set<string>>(new Set());
   const prevTopRef = useRef<Song[] | null>(null);
   const prevFactsRef = useRef<InsightFacts | null>(null);
-  const tickerRef = useRef<Insight | null>(null);
-  const insightPoolRef = useRef<Insight[]>([]);
+  /** An insight chosen for the next song card, waiting for
+   *  that card to be served (a face-off in between doesn't
+   *  consume it). */
+  const pendingInsightRef = useRef<Insight | null>(null);
+  /** In-scope verdicts dealt as of the last insight check —
+   *  the baseline for the every-fifth-verdict rhythm beat. */
+  const prevDealtRef = useRef<number | null>(null);
 
   // The opening scope is the Blue + Pinkerton path — the same
   // stored choice the campaign landing produces in triage, so
@@ -245,22 +246,18 @@ export default function StepInstantSort({
   ): Song[] =>
     list.filter((s) => inScope(s) && isRealBucket(map[s.id]));
 
-  const showInsight = (insight: Insight) => {
-    shownInsightIdsRef.current.add(insight.id);
-    insightPoolRef.current = insightPoolRef.current.filter(
-      (i) => i.id !== insight.id
-    );
-    tickerRef.current = insight;
-    setTicker(insight);
-  };
-
-  // Re-check the engine whenever the sorting state moves. A
-  // fresh insight (ranking movement, a milestone flipping
-  // true) takes the ticker over immediately; otherwise the
-  // current insight keeps its slot and the rest wait in the
-  // pool for the rotation. The previous top list and facts
-  // update on every check, so a movement is only ever "new"
-  // once.
+  // Re-check the engine whenever the sorting state moves and
+  // decide whether the NEXT song card carries a commentary.
+  // Two triggers: a fresh insight (ranking movement, a
+  // milestone flipping true, a discovery) stages immediately,
+  // out of rhythm; and every fifth verdict stages the best
+  // eligible insight as the rhythm beat. A fresh insight wins
+  // when both land on the same pick, and a staged insight is
+  // never displaced by a rhythm filler. Staging only — the
+  // card effect below puts it on screen when the next song
+  // card is served. The previous top list, facts, and dealt
+  // count update on every check, so a movement is only ever
+  // "new" once.
   useEffect(() => {
     const ordered = rankedInScope(masterList, triageMap);
     const facts = deriveInsightFacts(scopeSongs, triageMap);
@@ -275,40 +272,45 @@ export default function StepInstantSort({
     });
     prevTopRef.current = ordered;
     prevFactsRef.current = facts;
-    insightPoolRef.current = eligible;
+    const dealt = scopeSongs.filter(
+      (s) => triageMap[s.id] !== undefined
+    ).length;
+    const prevDealt = prevDealtRef.current;
+    prevDealtRef.current = dealt;
     if (tickerDismissed) return;
     const fresh = eligible.find((i) => i.fresh);
     if (fresh) {
-      showInsight(fresh);
-    } else if (!tickerRef.current && eligible.length > 0) {
-      showInsight(eligible[0]);
+      pendingInsightRef.current = fresh;
+    } else if (
+      prevDealt !== null &&
+      Math.floor(dealt / 5) > Math.floor(prevDealt / 5) &&
+      !pendingInsightRef.current &&
+      eligible.length > 0
+    ) {
+      pendingInsightRef.current = eligible[0];
     }
     // rankedInScope reads scope state captured at render; the
     // check is keyed on the sorting state itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [triageMap, masterList, scope, tickerDismissed]);
 
-  // Rotation: every 7 seconds the next pooled insight takes
-  // the slot. When the pool runs dry the ticker steps aside
-  // until the sorting produces something new to say.
+  // One card, one commentary: when a song card is served, the
+  // staged insight (if any) takes the ticker slot and is
+  // marked shown; with nothing staged the slot clears, so a
+  // commentary never lingers past its card. Face-offs and the
+  // payoff don't touch the slot — a staged insight waits out
+  // a face-off and lands on the next song card.
   useEffect(() => {
-    if (!ticker || tickerDismissed) return;
-    const id = window.setInterval(() => {
-      const next = insightPoolRef.current.find(
-        (i) => !shownInsightIdsRef.current.has(i.id)
-      );
-      if (next) {
-        showInsight(next);
-      } else {
-        tickerRef.current = null;
-        setTicker(null);
-      }
-    }, 7000);
-    return () => window.clearInterval(id);
-    // showInsight is a stable-in-spirit setter wrapper; the
-    // rotation is keyed on the displayed insight.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ticker, tickerDismissed]);
+    if (card.kind !== 'song') return;
+    const pending = pendingInsightRef.current;
+    pendingInsightRef.current = null;
+    if (pending && !tickerDismissed) {
+      shownInsightIdsRef.current.add(pending.id);
+      setTicker(pending);
+    } else {
+      setTicker(null);
+    }
+  }, [card, tickerDismissed]);
 
   // Reduced motion: read it live; the ticker line renders
   // statically (no slide-in, no scroll) when it's set.
@@ -323,7 +325,7 @@ export default function StepInstantSort({
 
   const dismissTicker = () => {
     setTickerDismissed(true);
-    tickerRef.current = null;
+    pendingInsightRef.current = null;
     setTicker(null);
   };
 
@@ -401,59 +403,6 @@ export default function StepInstantSort({
     setCard({ kind: 'faceoff', a: pair.a, b: pair.b, closing: true });
   };
 
-  /** The next Sharpen pairing: the highest adjacent pair in
-   *  the pool's CURRENT order (read off the master list the
-   *  last pick produced) that this run has not offered yet.
-   *  A winner bubbles up because the win re-seats it above
-   *  the loser, so the sweep recomputes off the new order
-   *  after every pick. */
-  const pickSharpenPair = (
-    list: Song[]
-  ): { a: Song; b: Song } | null => {
-    const pool = rankedInScope(list, triageMap).filter((s) =>
-      sharpenPoolRef.current.has(s.id)
-    );
-    for (let i = 0; i + 1 < pool.length; i++) {
-      const a = pool[i];
-      const b = pool[i + 1];
-      if (!sharpenOfferedRef.current.has(pairKey(a.id, b.id))) {
-        return { a, b };
-      }
-    }
-    return null;
-  };
-
-  const serveSharpenNext = (list: Song[]) => {
-    if (sharpenServedRef.current >= sharpenTotalRef.current) {
-      setCard({ kind: 'payoff' });
-      return;
-    }
-    const pair = pickSharpenPair(list);
-    if (!pair) {
-      setCard({ kind: 'payoff' });
-      return;
-    }
-    setCard({
-      kind: 'faceoff',
-      a: pair.a,
-      b: pair.b,
-      closing: false,
-      sharpen: true,
-      matchup: sharpenServedRef.current + 1,
-      matchups: sharpenTotalRef.current,
-    });
-  };
-
-  const startSharpen = () => {
-    const pool = rankedInScope(masterList, triageMap).slice(0, 10);
-    if (pool.length < 2) return;
-    sharpenPoolRef.current = new Set(pool.map((s) => s.id));
-    sharpenOfferedRef.current = new Set();
-    sharpenServedRef.current = 0;
-    sharpenTotalRef.current = pool.length - 1;
-    serveSharpenNext(masterList);
-  };
-
   const handleVerdict = (song: Song, bucket: TriageValue) => {
     if (lock()) return;
     setSongBucket(song.id, bucket);
@@ -510,21 +459,27 @@ export default function StepInstantSort({
     if (loserIdx !== -1) {
       void syncRankingsToDatabase(triageMap, reordered);
     }
-    if (card.kind === 'faceoff' && card.sharpen) {
-      // The pick is already committed through the same win
-      // path as a deck face-off; just advance the sweep (or
-      // hand back to the payoff, which re-reads the order).
-      sharpenOfferedRef.current.add(pairKey(winner.id, loser.id));
-      sharpenServedRef.current += 1;
-      serveSharpenNext(reordered);
-      return;
-    }
     if (card.kind === 'faceoff' && card.closing) {
       closingServedRef.current += 1;
       serveClosingOrPayoff(reordered, triageMap);
       return;
     }
     serveNextSong(triageMap, scopeSongs);
+  };
+
+  /** A drag reorder on the payoff's full list, committed:
+   *  the new in-scope order is spliced back into the master
+   *  list at exactly the slots the in-scope songs occupy
+   *  (everything else keeps its place), and the result rides
+   *  the same commit funnel as a face-off win. */
+  const handlePayoffReorder = (nextOrder: Song[]) => {
+    const ids = new Set(nextOrder.map((s) => s.id));
+    let cursor = 0;
+    const nextMaster = masterList.map((s) =>
+      ids.has(s.id) ? nextOrder[cursor++] : s
+    );
+    if (cursor !== nextOrder.length) return;
+    void syncRankingsToDatabase(triageMap, nextMaster);
   };
 
   const handleKeepGoing = () => {
@@ -562,25 +517,9 @@ export default function StepInstantSort({
   // remaining height into two equal halves and each title
   // centers in its own half.
   const renderHeader = () => {
-    // A Sharpen matchup swaps the song counter for the run's
-    // own count, tracks the run on the same gold bar, and
-    // points the ✕ back at the payoff (every pick is already
-    // committed, so leaving mid-run keeps them).
-    const sharpenCard =
-      card.kind === 'faceoff' && card.sharpen ? card : null;
-    const headerLabel = sharpenCard
-      ? `Matchup ${sharpenCard.matchup} of ${sharpenCard.matchups}`
-      : `Song ${position} of ${total}`;
-    const headerProgress = sharpenCard
-      ? Math.round(
-          (((sharpenCard.matchup ?? 1) - 1) /
-            (sharpenCard.matchups ?? 1)) *
-            100
-        )
-      : Math.round((dealtCount / total) * 100);
-    const headerClose = sharpenCard
-      ? () => setCard({ kind: 'payoff' })
-      : handleExit;
+    const headerLabel = `Song ${position} of ${total}`;
+    const headerProgress = Math.round((dealtCount / total) * 100);
+    const headerClose = handleExit;
     return (
       <div className="px-4 pb-3 sm:px-6">
         <div className="flex items-center justify-between gap-3">
@@ -640,6 +579,12 @@ export default function StepInstantSort({
               <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
                 {card.song.title}
               </h2>
+              <div className="mt-6">
+                <DeckPreviewButton
+                  key={card.song.id}
+                  song={card.song}
+                />
+              </div>
             </div>
             <div className="shrink-0 rounded-t-[28px] bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
               <div
@@ -654,12 +599,17 @@ export default function StepInstantSort({
                     key={v.bucket}
                     type="button"
                     onClick={() => handleVerdict(card.song, v.bucket)}
-                    className="cursor-pointer rounded-2xl bg-[#F1F5F9] px-2 py-4 text-sm font-black text-[#0C1220] transition-all hover:bg-[#E2E8F0] active:scale-[0.98]"
+                    className="cursor-pointer rounded-2xl bg-[#F1F5F9] px-2 py-3 text-sm font-black text-[#0C1220] transition-all hover:bg-[#E2E8F0] active:scale-[0.98]"
                   >
-                    <span className="mr-1.5" aria-hidden="true">
-                      {v.emoji}
+                    <span className="block">
+                      <span className="mr-1.5" aria-hidden="true">
+                        {v.emoji}
+                      </span>
+                      {v.label}
                     </span>
-                    {v.label}
+                    <span className="mt-0.5 block text-[11px] font-semibold text-slate-500">
+                      {v.descriptor}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -711,11 +661,107 @@ export default function StepInstantSort({
           <Payoff
             order={rankedInScope(masterList, triageMap)}
             onKeepGoing={handleKeepGoing}
-            onSharpen={startSharpen}
+            onReorder={handlePayoffReorder}
             onShack={() => navigateTo('lore')}
           />
         )}
     </div>
+  );
+}
+
+/**
+ * The song card's preview button: the triage deck's playback
+ * approach (the shared AudioPreviewButton's) in a finish
+ * that reads on the album color — the verified PREVIEW_MAP
+ * URL, the app-wide kill-all-audio convention so only one
+ * preview ever plays at a time, and playback that ends with
+ * the card: the button is keyed by song and unmounts on any
+ * card change (verdict, face-off, payoff, exit), and its
+ * cleanup pauses whatever is playing. A song with no mapped
+ * preview renders nothing (the map covers the full catalog).
+ */
+function DeckPreviewButton({ song }: { song: Song }) {
+  const url = PREVIEW_MAP[song.id]?.previewUrl ?? null;
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // The global kill switch: another preview starting
+  // anywhere in the app stops this one.
+  useEffect(() => {
+    const handleKillAudio = () => {
+      if (audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+    };
+    window.addEventListener('kill-all-audio', handleKillAudio);
+    return () =>
+      window.removeEventListener('kill-all-audio', handleKillAudio);
+  }, []);
+
+  // Unmount cleanup — the card-change stop.
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  if (!url) return null;
+
+  const togglePlay = async () => {
+    if (isPlaying && audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+      return;
+    }
+    window.dispatchEvent(new Event('kill-all-audio'));
+    try {
+      setIsLoading(true);
+      if (!audioRef.current) {
+        audioRef.current = new Audio(url);
+        audioRef.current.onended = () => setIsPlaying(false);
+      }
+      await audioRef.current.play();
+      setIsPlaying(true);
+    } catch {
+      /* preview failed to load — stay silent */
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={togglePlay}
+      title="Play 30s Preview"
+      aria-label={
+        isPlaying
+          ? `Pause preview of ${song.title}`
+          : `Play preview of ${song.title}`
+      }
+      className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
+        isPlaying
+          ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
+          : 'border-white/40 bg-white/20 text-white hover:bg-white/30'
+      }`}
+    >
+      {isLoading ? (
+        <span className="block h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : isPlaying ? (
+        <span className="text-sm font-black leading-none tracking-tighter">
+          ||
+        </span>
+      ) : (
+        <span className="ml-0.5 text-lg font-black leading-none">
+          ▶
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -728,7 +774,7 @@ export default function StepInstantSort({
  * wider than the slot, it pauses a beat after the slide-in
  * and then scrolls left once, at a steady reading pace, until
  * the end of the message has been fully in view — then it
- * stops and sits there until the rotation replaces it. With
+ * stops and sits there until the card changes. With
  * reduced motion there is no slide and no scroll: the text
  * renders statically and may wrap to two lines.
  */
@@ -843,14 +889,155 @@ function TickerLine({
 function Payoff({
   order,
   onKeepGoing,
-  onSharpen,
+  onReorder,
   onShack,
 }: {
   order: Song[];
   onKeepGoing: () => void;
-  onSharpen: () => void;
+  onReorder: (nextOrder: Song[]) => void;
   onShack: () => void;
 }) {
+  // ── Full-list drag ranking ────────────────────────────
+  // Step2Refine's "Just drag" pattern, adapted to this
+  // list. Mouse drags ride HTML5 drag-and-drop and move on
+  // drop; touch drags start on the ≡ handle (touch-none,
+  // so a touch there never scrolls the page), activate
+  // after an 8px move, and splice a working copy of the
+  // list live under the finger via elementFromPoint. Either
+  // way the new order commits once — on drop / touch-end —
+  // through onReorder. (Refine's custom mouse drag ghost
+  // queries refine-row DOM that these rows don't have, so
+  // the mouse side keeps the browser's native drag image;
+  // the source row still dims the way refine's does.)
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [dragState, setDragState] = useState<{
+    songId: string;
+    type: 'mouse' | 'touch';
+  } | null>(null);
+  const [dragOrder, setDragOrder] = useState<Song[] | null>(null);
+  const touchDragRef = useRef<{
+    songId: string;
+    currentIndex: number;
+    startY: number;
+    isActivated: boolean;
+    list: Song[];
+  } | null>(null);
+
+  const triggerHaptic = (duration = 15) => {
+    if (typeof window !== 'undefined' && 'vibrate' in navigator) {
+      try {
+        navigator.vibrate(duration);
+      } catch {
+        /* haptics unavailable */
+      }
+    }
+  };
+
+  const displayOrder = dragOrder ?? order;
+
+  const handleDragStart = (song: Song) => {
+    triggerHaptic(25);
+    setTimeout(
+      () => setDragState({ songId: song.id, type: 'mouse' }),
+      0
+    );
+  };
+
+  const handleDragOverRow = (e: React.DragEvent) =>
+    e.preventDefault();
+
+  const handleDrop = (targetIndex: number) => {
+    if (!dragState || dragState.type !== 'mouse') return;
+    const list = [...order];
+    const currentIndex = list.findIndex(
+      (s) => s.id === dragState.songId
+    );
+    setDragState(null);
+    if (currentIndex === -1 || currentIndex === targetIndex)
+      return;
+    const [moved] = list.splice(currentIndex, 1);
+    list.splice(targetIndex, 0, moved);
+    triggerHaptic(15);
+    onReorder(list);
+  };
+
+  const handleTouchStart = (
+    e: React.TouchEvent,
+    song: Song,
+    index: number
+  ) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    touchDragRef.current = {
+      songId: song.id,
+      currentIndex: index,
+      startY: touch.clientY,
+      isActivated: false,
+      list: [...order],
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const drag = touchDragRef.current;
+    if (!drag) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+
+    const deltaY = Math.abs(touch.clientY - drag.startY);
+    if (!drag.isActivated) {
+      if (deltaY > 8) {
+        drag.isActivated = true;
+        triggerHaptic(25);
+        setDragOrder([...drag.list]);
+        setDragState({ songId: drag.songId, type: 'touch' });
+      } else return;
+    }
+
+    // Edge auto-scroll — against the payoff's own scroll
+    // container (Refine scrolls the window; this screen
+    // scrolls inside its flex column).
+    const scroller = scrollRef.current;
+    if (scroller) {
+      const rect = scroller.getBoundingClientRect();
+      const edgeThreshold = 120;
+      if (touch.clientY < rect.top + edgeThreshold) {
+        scroller.scrollTop -= 15;
+      } else if (touch.clientY > rect.bottom - edgeThreshold) {
+        scroller.scrollTop += 15;
+      }
+    }
+
+    const targetEl = document.elementFromPoint(
+      touch.clientX,
+      touch.clientY
+    );
+    const cardEl = targetEl?.closest('[data-song-card]');
+    if (!cardEl) return;
+    const targetIndexStr = cardEl.getAttribute('data-index');
+    if (targetIndexStr === null) return;
+    const targetIndex = parseInt(targetIndexStr, 10);
+    if (isNaN(targetIndex) || targetIndex === drag.currentIndex)
+      return;
+    triggerHaptic(12);
+    const [moved] = drag.list.splice(drag.currentIndex, 1);
+    drag.list.splice(targetIndex, 0, moved);
+    drag.currentIndex = targetIndex;
+    setDragOrder([...drag.list]);
+  };
+
+  const handleTouchEnd = () => {
+    const drag = touchDragRef.current;
+    if (!drag) return;
+    touchDragRef.current = null;
+    setDragState(null);
+    setDragOrder(null);
+    if (!drag.isActivated) return;
+    triggerHaptic(15);
+    const changed = drag.list.some((s, i) => s.id !== order[i]?.id);
+    if (changed) onReorder(drag.list);
+  };
+
   const top = order[0];
   // The hero already shows #1, so the list under it starts
   // at rank 2 and runs through rank 5.
@@ -881,6 +1068,7 @@ function Payoff({
 
   return (
     <div
+      ref={scrollRef}
       className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-5 sm:px-6"
       style={{
         paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
@@ -965,43 +1153,105 @@ function Payoff({
       )}
 
       {order.length > 5 && (
-        <details className="mt-3 shrink-0">
+        <details
+          className="mt-3 shrink-0"
+          onToggle={(e) =>
+            setListOpen(
+              (e.currentTarget as HTMLDetailsElement).open
+            )
+          }
+        >
           <summary className="cursor-pointer text-sm font-black text-[#0072CE]">
             Full list
           </summary>
-          <ol className="mt-2 space-y-1">
-            {order.map((song, i) => (
-              <li
-                key={song.id}
-                className="flex items-start gap-3 px-1 py-1"
-              >
-                <span className="w-6 shrink-0 text-xs font-black leading-5 text-slate-400">
-                  {i + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-[#0C1220]">
-                    {song.title}
+          <ol
+            className="mt-2 space-y-1"
+            onDragOver={handleDragOverRow}
+            onDrop={() => handleDrop(order.length)}
+          >
+            {displayOrder.map((song, i) => {
+              const isMouseDrag =
+                dragState?.type === 'mouse' &&
+                dragState.songId === song.id;
+              const isTouchDrag =
+                dragState?.type === 'touch' &&
+                dragState.songId === song.id;
+              return (
+                <li
+                  key={song.id}
+                  data-song-card="true"
+                  data-index={i}
+                  draggable
+                  onDragStart={() => handleDragStart(song)}
+                  onDragOver={handleDragOverRow}
+                  onDrop={(e) => {
+                    e.stopPropagation();
+                    handleDrop(i);
+                  }}
+                  onDragEnd={() => setDragState(null)}
+                  className={`flex items-start gap-3 rounded-lg px-1 py-1 transition-all duration-150 ${
+                    isMouseDrag
+                      ? 'bg-slate-100 opacity-40'
+                      : isTouchDrag
+                        ? 'relative z-30 scale-[1.02] bg-slate-900 shadow-2xl ring-2 ring-[#FFC72C]'
+                        : ''
+                  }`}
+                >
+                  <span
+                    className={`w-6 shrink-0 text-xs font-black leading-5 ${
+                      isTouchDrag
+                        ? 'text-[#FFC72C]'
+                        : 'text-slate-400'
+                    }`}
+                  >
+                    {i + 1}
                   </span>
-                  <span className="block text-xs font-semibold text-slate-500">
-                    {song.album}
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block text-sm font-bold ${
+                        isTouchDrag
+                          ? 'text-white'
+                          : 'text-[#0C1220]'
+                      }`}
+                    >
+                      {song.title}
+                    </span>
+                    <span
+                      className={`block text-xs font-semibold ${
+                        isTouchDrag
+                          ? 'text-slate-300'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {song.album}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
+                  {listOpen && (
+                    <span
+                      onTouchStart={(e) =>
+                        handleTouchStart(e, song, i)
+                      }
+                      onTouchMove={handleTouchMove}
+                      onTouchEnd={handleTouchEnd}
+                      onTouchCancel={handleTouchEnd}
+                      aria-label={`Drag to reorder ${song.title}`}
+                      className={`flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center text-lg transition-transform active:cursor-grabbing ${
+                        isTouchDrag
+                          ? 'scale-125 text-[#FFC72C]'
+                          : 'text-[#0C1220]'
+                      }`}
+                    >
+                      ≡
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </details>
       )}
 
       <div className="mt-auto shrink-0 space-y-2.5 pt-6">
-        {order.length >= 2 && (
-          <button
-            type="button"
-            onClick={onSharpen}
-            className="w-full cursor-pointer rounded-full bg-white px-6 py-4 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] ring-1 ring-slate-200 transition-all hover:bg-[#F8FAFC] active:scale-[0.98]"
-          >
-            Sharpen your top 10
-          </button>
-        )}
         <button
           type="button"
           onClick={onKeepGoing}

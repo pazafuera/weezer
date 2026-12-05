@@ -59,7 +59,8 @@ export type ShareCardType =
   | 'era_dna'
   | 'tribe'
   | 'fanhood'
-  | 'thread';
+  | 'thread'
+  | 'blue_vs_pinkerton';
 
 export interface AnalyticsRow {
   event: AnalyticsEventName;
@@ -119,6 +120,7 @@ const CARD_TYPES: ReadonlySet<string> = new Set([
   'tribe',
   'fanhood',
   'thread',
+  'blue_vs_pinkerton',
 ]);
 
 /**
@@ -170,6 +172,8 @@ export function cardFromExportFilename(filename: string): ShareCardType | null {
       return 'tribe';
     case 'my-weezer-fanhood.png':
       return 'fanhood';
+    case 'my-weezer-blue-vs-pinkerton.png':
+      return 'blue_vs_pinkerton';
     default:
       return null;
   }

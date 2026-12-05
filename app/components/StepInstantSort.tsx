@@ -20,6 +20,12 @@ import {
   getEligibleInsights,
 } from '../lib/instantInsights';
 import type { Insight, InsightFacts } from '../lib/instantInsights';
+import {
+  PAYOFF_SHARE_FILENAME,
+  PayoffShareCardVisual,
+} from './shareables/PayoffShareCard';
+import type { PayoffVerdictCount } from './shareables/PayoffShareCard';
+import { exportNodeAsPng } from './shareables/exportImage';
 
 /**
  * Instant Sort — the full-screen front door for fresh sorters.
@@ -41,7 +47,10 @@ import type { Insight, InsightFacts } from '../lib/instantInsights';
  * alternating albums in track order). Face-offs interrupt
  * after every 5 verdicts; two closing face-offs settle the
  * top when the 20 are dealt, then the payoff offers the full
- * catalog ("Sort more songs") or the trivia game. The payoff's
+ * catalog ("Sort more songs"), the trivia game, and — once
+ * the fan has ranked anything at all — a shareable poster of
+ * the tranche (the shareables family's Blue vs Pinkerton
+ * card, exported through its usual path). The payoff's
  * full list is where the order gets sharp: every row drags
  * (a pointer-based reorder — the dragged row lifts into a
  * floating card that follows the finger while the siblings
@@ -192,6 +201,7 @@ export default function StepInstantSort({
     setSongBucket,
     syncRankingsToDatabase,
     navigateTo,
+    userProfile,
   } = useWeezer();
 
   const [scope, setScope] = useState<'duo' | 'all'>(() =>
@@ -769,6 +779,23 @@ export default function StepInstantSort({
   // splash and the game send people too.
   const handleExit = () => navigateTo('dashboard');
 
+  // The payoff's share card data — always the opening
+  // tranche (Blue + Pinkerton), whatever scope the deck is
+  // in when the payoff shows: the tranche's ordered list
+  // (real buckets only, master order — the same derivation
+  // rankedInScope makes, pinned to the duo ids) and the
+  // verdict counts across all 20, in bucket order.
+  const duoShareOrder = masterList.filter(
+    (s) => DUO_IDS.has(s.id) && isRealBucket(triageMap[s.id])
+  );
+  const duoVerdictCounts: PayoffVerdictCount[] = VERDICTS.map(
+    (v) => ({
+      bucket: v.bucket,
+      count: DUO_DECK.filter((s) => triageMap[s.id] === v.bucket)
+        .length,
+    })
+  ).filter((c) => c.count > 0);
+
   // The deck header — counter and progress — sits on the
   // album color: white text, a translucent track. The safe-
   // area top padding lives on the wrappers in each card
@@ -933,6 +960,9 @@ export default function StepInstantSort({
             onKeepGoing={handleKeepGoing}
             onReorder={handlePayoffReorder}
             onShack={() => navigateTo('lore')}
+            shareSongs={duoShareOrder}
+            shareCounts={duoVerdictCounts}
+            username={userProfile?.username ?? undefined}
           />
         )}
     </div>
@@ -1241,11 +1271,21 @@ function Payoff({
   onKeepGoing,
   onReorder,
   onShack,
+  shareSongs,
+  shareCounts,
+  username,
 }: {
   order: Song[];
   onKeepGoing: () => void;
   onReorder: (nextOrder: Song[]) => void;
   onShack: () => void;
+  /** The share card's tranche data: the opening 20's ordered
+   *  list (real buckets only) and verdict counts. An empty
+   *  list — every song marked Don't Know It — means there is
+   *  no ranking to share and the button never renders. */
+  shareSongs: Song[];
+  shareCounts: PayoffVerdictCount[];
+  username?: string;
 }) {
   // ── Drag ranking ────────────────────────────────────
   // A pointer-based reorder, built to feel native: one
@@ -1499,6 +1539,44 @@ function Payoff({
   };
 
 
+  // ── Share the payoff ──────────────────────────────────
+  // The tranche's poster card, exported through the
+  // shareables family's one path (exportNodeAsPng renders a
+  // hidden full-size copy — the TierListChart pattern — and
+  // 'auto' opens the share sheet on mobile, downloads on
+  // desktop; the registered filename is also what fires the
+  // share_initiated event). The button confirms its outcome
+  // on itself, like the gallery's Share button.
+  const shareRef = useRef<HTMLDivElement>(null);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareSaved, setShareSaved] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
+  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  useEffect(
+    () => () => {
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    },
+    []
+  );
+  const handleShare = async () => {
+    if (shareBusy) return;
+    setShareBusy(true);
+    try {
+      await exportNodeAsPng(shareRef.current, PAYOFF_SHARE_FILENAME, 'auto');
+      setShareSaved(true);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = setTimeout(() => setShareSaved(false), 2500);
+    } catch {
+      setShareFailed(true);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = setTimeout(() => setShareFailed(false), 2500);
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
   const top = order[0];
   const topTen = order.slice(0, 10);
   const blueInTopTen = topTen.filter(
@@ -1596,6 +1674,31 @@ function Payoff({
           Sort more songs
         </button>
       </div>
+
+      {shareSongs.length > 0 && (
+        <div className="mt-3 shrink-0">
+          <button
+            type="button"
+            onClick={handleShare}
+            disabled={shareBusy}
+            className={`w-full cursor-pointer rounded-full px-6 py-3.5 text-base font-black transition-all active:scale-[0.98] disabled:opacity-50 ${
+              shareFailed
+                ? 'bg-rose-500 text-white'
+                : shareSaved
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-white text-[#0072CE] shadow-[0_8px_20px_rgba(12,18,32,0.08)] ring-1 ring-[#0072CE]/40 hover:bg-[#E9F4FC]'
+            }`}
+          >
+            {shareBusy
+              ? 'Generating image...'
+              : shareFailed
+                ? "Couldn't generate — try again"
+                : shareSaved
+                  ? '✓ Saved!'
+                  : 'Share my ranking'}
+          </button>
+        </div>
+      )}
 
       {order.length > 1 && (
         <>
@@ -1704,6 +1807,25 @@ function Payoff({
           Play the Back to the Shack trivia game
         </button>
       </div>
+
+      {/* Hidden full-size export copy of the share card (the
+          TierListChart pattern): the export renders THIS node,
+          never a scaled preview, so the PNG comes out at the
+          card's natural 1080px size. */}
+      {shareSongs.length > 0 && (
+        <div
+          className="pointer-events-none absolute left-[-9999px] top-[-9999px] opacity-0"
+          aria-hidden="true"
+        >
+          <div ref={shareRef}>
+            <PayoffShareCardVisual
+              songs={shareSongs}
+              counts={shareCounts}
+              username={username}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

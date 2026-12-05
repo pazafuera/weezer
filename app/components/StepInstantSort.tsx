@@ -22,6 +22,12 @@ import { loadSortPath, saveSortPath } from '../lib/sortPath';
  * and face-off wins reorder the master list through the same
  * commitEdit funnel (syncRankingsToDatabase).
  *
+ * The step renders as a fixed full-viewport overlay (z-40:
+ * over the shell's header and footer, under its z-50 drawer
+ * and claim prompts) with its own field and safe-area
+ * padding; a quiet ✕ in the deck header exits to the
+ * dashboard.
+ *
  * Scope opens at the Blue Album + Pinkerton (20 songs, dealt
  * alternating albums in track order). Face-offs interrupt
  * after every 5 verdicts; two closing face-offs settle the
@@ -339,28 +345,43 @@ export default function StepInstantSort({
   const position =
     card.kind === 'song' ? Math.min(dealtCount + 1, total) : dealtCount;
 
+  // Mid-deck exit: every verdict is already committed, so
+  // leaving is just navigation — the dashboard is where the
+  // splash and the game send people too.
+  const handleExit = () => navigateTo('dashboard');
+
   return (
     <div
-      className="-mx-4 -my-4 flex h-[calc(100dvh-3.5rem)] flex-col bg-[#E9F4FC] px-4 py-4 sm:-mx-6 sm:-my-6 sm:px-6 lg:-mx-8 lg:-my-8 lg:h-[calc(100dvh-4rem)] lg:px-8"
+      className="fixed inset-0 z-40 flex h-[100dvh] flex-col bg-[#E9F4FC] px-4 sm:px-6 lg:px-8"
       style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
         backgroundSize: '22px 22px',
+        paddingTop: 'max(1rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
       }}
     >
       <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
         {card.kind !== 'payoff' && (
           <div className="shrink-0 pb-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm font-black text-[#0C1220]">
+            <div className="flex items-center justify-between gap-3">
+              <span className="shrink-0 text-sm font-black text-[#0C1220]">
                 Song {position} of {total}
               </span>
               {topSoFar.length > 0 && (
-                <span className="truncate text-xs font-bold text-slate-600">
+                <span className="min-w-0 flex-1 truncate text-right text-xs font-bold text-slate-600">
                   Your top so far:{' '}
                   {topSoFar.map((s) => s.title).join(' · ')}
                 </span>
               )}
+              <button
+                type="button"
+                onClick={handleExit}
+                aria-label="Close"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
+              >
+                ✕
+              </button>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#0C1220]/10">
               <div

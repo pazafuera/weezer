@@ -528,7 +528,7 @@ function Payoff({
       <div className="shrink-0">
         <div className="h-1 w-10 rounded-full bg-[#FFC72C]" />
         <h1 className="mt-3 text-4xl font-black leading-tight text-[#0C1220]">
-          <span className="text-[#0072CE]">20</span> songs, ranked.
+          Sweet! You&apos;ve ranked <span className="text-[#0072CE]">20</span> songs!
         </h1>
       </div>
 

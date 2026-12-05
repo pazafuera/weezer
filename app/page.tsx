@@ -19,6 +19,7 @@ import { GuardNotice, SyncNotice } from './components/SharedUI';
 
 import Step0Splash from './components/Step0Splash';
 import Step05Orientation from './components/Step05Orientation';
+import StepInstantSort from './components/StepInstantSort';
 import StepGarage2 from './components/StepGarage2';
 import Step1Triage from './components/Step1Triage';
 import Step2Refine from './components/Step2Refine';
@@ -207,6 +208,14 @@ export default function WeezerRankerPage() {
       {step === 'login' && <Login />}
 
       {step === 'orientation' && <Step05Orientation />}
+
+      {/* Instant Sort (Dec 4, 2026): the full-screen deck
+          fresh sorters land in from the homepage CTA. At the
+          full catalog it finishes through the same handler
+          triage finishes through. */}
+      {step === 'instant' && (
+        <StepInstantSort onFinishAll={handleFinishTriage} />
+      )}
 
       {/* The dashboard IS the headquarters page (Mark's call,
           Nov 4, 2026): StepGarage2 renders for 'dashboard' and

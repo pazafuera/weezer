@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useWeezer } from '../context/WeezerContext';
+import { useWeezer, countCategorizedSongs } from '../context/WeezerContext';
+import { loadSortPath } from '../lib/sortPath';
 
 /** The dashboard hero's tape strip (StepGarage2's TapeStrip recipe):
  *  yellow label, slight tilt, hard little shadow. Still used by
@@ -62,16 +63,38 @@ const THREAD_CONTENTS = [
 ];
 
 export default function Step0Splash() {
-  const { navigateTo, userId, loadingUser } = useWeezer();
+  const { navigateTo, userId, loadingUser, triageMap } = useWeezer();
 
   /** Payoff-card expansion (signed-out view only): the
    *  Thread contents list starts collapsed. */
   const [payoffOpen, setPayoffOpen] = useState(false);
 
-  /** Guest entry — the same orientation hop the old guest
-   *  button used. Any stale path-intent stash is cleared so
-   *  the in-flow picker makes the call. */
+  /** Guest entry. A FRESH sorter — nothing categorized, no
+   *  path stored — goes straight into the Instant Sort deck:
+   *  the full-screen flow is the front door now, and the
+   *  Blue + Pinkerton campaign intent names exactly its
+   *  opening scope, so it routes there too (the deck consumes
+   *  the stash). 'all' / 'casual' intents and anyone with
+   *  progress keep the old hop: the stash is cleared so the
+   *  in-flow picker makes the call, and orientation opens. */
   const startGuest = () => {
+    let intent: string | null = null;
+    try {
+      intent = window.sessionStorage.getItem('weezer-path-intent');
+    } catch {
+      intent = null;
+    }
+    const fresh =
+      countCategorizedSongs(triageMap) === 0 && loadSortPath() === null;
+    if (fresh && intent !== 'all' && intent !== 'casual') {
+      try {
+        window.sessionStorage.removeItem('weezer-path-intent');
+      } catch {
+        /* storage unavailable — the deck consumes it instead */
+      }
+      navigateTo('instant');
+      return;
+    }
     try {
       window.sessionStorage.removeItem('weezer-path-intent');
     } catch {

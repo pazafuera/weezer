@@ -107,6 +107,7 @@ import type { PendingScrollRestore } from '../lib/pendingScrollRestore';
 export type AppStep =
   | 'splash'
   | 'orientation'
+  | 'instant'
   | 'dashboard'
   | 'garage2'
   | 'triage'
@@ -140,6 +141,7 @@ export type TriageValue = BucketType | 'unknown';
 const KNOWN_APP_STEPS: readonly AppStep[] = [
   'splash',
   'orientation',
+  'instant',
   'dashboard',
   'garage2',
   'triage',

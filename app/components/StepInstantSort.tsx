@@ -39,7 +39,10 @@ import type { Insight, InsightFacts } from '../lib/instantInsights';
  * alternating albums in track order). Face-offs interrupt
  * after every 5 verdicts; two closing face-offs settle the
  * top when the 20 are dealt, then the payoff offers the full
- * catalog ("Sort more songs") or the trivia game. Copy is labels,
+ * catalog ("Sort more songs") or the trivia game. The payoff
+ * also offers Sharpen: a nine-matchup neighbor sweep inside
+ * the current top 10 that settles the order at the top,
+ * riding the same face-off win path. Copy is labels,
  * titles, and results only — nothing narrates the mechanics.
  *
  * The one voice in the deck is the live insight ticker
@@ -109,7 +112,19 @@ const VERDICTS: { bucket: TriageValue; label: string; emoji: string }[] = [
 
 type Card =
   | { kind: 'song'; song: Song }
-  | { kind: 'faceoff'; a: Song; b: Song; closing: boolean }
+  | {
+      kind: 'faceoff';
+      a: Song;
+      b: Song;
+      closing: boolean;
+      /** A Sharpen-run matchup (the payoff's top-10 neighbor
+       *  sweep) rather than a deck face-off: the header counts
+       *  matchups instead of songs, and the ✕ returns to the
+       *  payoff instead of leaving the deck. */
+      sharpen?: boolean;
+      matchup?: number;
+      matchups?: number;
+    }
   | { kind: 'payoff' };
 
 const pairKey = (a: string, b: string): string =>
@@ -153,6 +168,17 @@ export default function StepInstantSort({
   const verdictsSinceFaceoffRef = useRef(0);
   const closingServedRef = useRef(0);
   const lockRef = useRef(false);
+
+  // ── Sharpen run ─────────────────────────────────────────
+  // The payoff's top 10, settled by a neighbor sweep: the
+  // pool's membership is fixed at entry, each adjacent
+  // pairing in the current order is offered once, and every
+  // pick rides the deck face-offs' win path, so the order
+  // the payoff re-reads afterwards is the sharpened one.
+  const sharpenPoolRef = useRef<Set<string>>(new Set());
+  const sharpenOfferedRef = useRef<Set<string>>(new Set());
+  const sharpenServedRef = useRef(0);
+  const sharpenTotalRef = useRef(0);
 
   // ── Live insight ticker ─────────────────────────────────
   // The deck's only in-flight commentary (it replaced the
@@ -375,6 +401,59 @@ export default function StepInstantSort({
     setCard({ kind: 'faceoff', a: pair.a, b: pair.b, closing: true });
   };
 
+  /** The next Sharpen pairing: the highest adjacent pair in
+   *  the pool's CURRENT order (read off the master list the
+   *  last pick produced) that this run has not offered yet.
+   *  A winner bubbles up because the win re-seats it above
+   *  the loser, so the sweep recomputes off the new order
+   *  after every pick. */
+  const pickSharpenPair = (
+    list: Song[]
+  ): { a: Song; b: Song } | null => {
+    const pool = rankedInScope(list, triageMap).filter((s) =>
+      sharpenPoolRef.current.has(s.id)
+    );
+    for (let i = 0; i + 1 < pool.length; i++) {
+      const a = pool[i];
+      const b = pool[i + 1];
+      if (!sharpenOfferedRef.current.has(pairKey(a.id, b.id))) {
+        return { a, b };
+      }
+    }
+    return null;
+  };
+
+  const serveSharpenNext = (list: Song[]) => {
+    if (sharpenServedRef.current >= sharpenTotalRef.current) {
+      setCard({ kind: 'payoff' });
+      return;
+    }
+    const pair = pickSharpenPair(list);
+    if (!pair) {
+      setCard({ kind: 'payoff' });
+      return;
+    }
+    setCard({
+      kind: 'faceoff',
+      a: pair.a,
+      b: pair.b,
+      closing: false,
+      sharpen: true,
+      matchup: sharpenServedRef.current + 1,
+      matchups: sharpenTotalRef.current,
+    });
+  };
+
+  const startSharpen = () => {
+    const pool = rankedInScope(masterList, triageMap).slice(0, 10);
+    if (pool.length < 2) return;
+    sharpenPoolRef.current = new Set(pool.map((s) => s.id));
+    sharpenOfferedRef.current = new Set();
+    sharpenServedRef.current = 0;
+    sharpenTotalRef.current = pool.length - 1;
+    serveSharpenNext(masterList);
+  };
+
   const handleVerdict = (song: Song, bucket: TriageValue) => {
     if (lock()) return;
     setSongBucket(song.id, bucket);
@@ -431,6 +510,15 @@ export default function StepInstantSort({
     if (loserIdx !== -1) {
       void syncRankingsToDatabase(triageMap, reordered);
     }
+    if (card.kind === 'faceoff' && card.sharpen) {
+      // The pick is already committed through the same win
+      // path as a deck face-off; just advance the sweep (or
+      // hand back to the payoff, which re-reads the order).
+      sharpenOfferedRef.current.add(pairKey(winner.id, loser.id));
+      sharpenServedRef.current += 1;
+      serveSharpenNext(reordered);
+      return;
+    }
     if (card.kind === 'faceoff' && card.closing) {
       closingServedRef.current += 1;
       serveClosingOrPayoff(reordered, triageMap);
@@ -473,31 +561,50 @@ export default function StepInstantSort({
   // panels on the top song's color, so the panels split the
   // remaining height into two equal halves and each title
   // centers in its own half.
-  const renderHeader = () => (
-    <div className="px-4 pb-3 sm:px-6">
-      <div className="flex items-center justify-between gap-3">
-        <span className="shrink-0 text-base font-black text-white">
-          Song {position} of {total}
-        </span>
-        <button
-          type="button"
-          onClick={handleExit}
-          aria-label="Close"
-          className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
-        >
-          ✕
-        </button>
+  const renderHeader = () => {
+    // A Sharpen matchup swaps the song counter for the run's
+    // own count, tracks the run on the same gold bar, and
+    // points the ✕ back at the payoff (every pick is already
+    // committed, so leaving mid-run keeps them).
+    const sharpenCard =
+      card.kind === 'faceoff' && card.sharpen ? card : null;
+    const headerLabel = sharpenCard
+      ? `Matchup ${sharpenCard.matchup} of ${sharpenCard.matchups}`
+      : `Song ${position} of ${total}`;
+    const headerProgress = sharpenCard
+      ? Math.round(
+          (((sharpenCard.matchup ?? 1) - 1) /
+            (sharpenCard.matchups ?? 1)) *
+            100
+        )
+      : Math.round((dealtCount / total) * 100);
+    const headerClose = sharpenCard
+      ? () => setCard({ kind: 'payoff' })
+      : handleExit;
+    return (
+      <div className="px-4 pb-3 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <span className="shrink-0 text-base font-black text-white">
+            {headerLabel}
+          </span>
+          <button
+            type="button"
+            onClick={headerClose}
+            aria-label="Close"
+            className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
+          >
+            ✕
+          </button>
+        </div>
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
+          <div
+            className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
+            style={{ width: `${headerProgress}%` }}
+          />
+        </div>
       </div>
-      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
-        <div
-          className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
-          style={{
-            width: `${Math.round((dealtCount / total) * 100)}%`,
-          }}
-        />
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col bg-white">
@@ -604,6 +711,7 @@ export default function StepInstantSort({
           <Payoff
             order={rankedInScope(masterList, triageMap)}
             onKeepGoing={handleKeepGoing}
+            onSharpen={startSharpen}
             onShack={() => navigateTo('lore')}
           />
         )}
@@ -735,10 +843,12 @@ function TickerLine({
 function Payoff({
   order,
   onKeepGoing,
+  onSharpen,
   onShack,
 }: {
   order: Song[];
   onKeepGoing: () => void;
+  onSharpen: () => void;
   onShack: () => void;
 }) {
   const top = order[0];
@@ -883,6 +993,15 @@ function Payoff({
       )}
 
       <div className="mt-auto shrink-0 space-y-2.5 pt-6">
+        {order.length >= 2 && (
+          <button
+            type="button"
+            onClick={onSharpen}
+            className="w-full cursor-pointer rounded-full bg-white px-6 py-4 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] ring-1 ring-slate-200 transition-all hover:bg-[#F8FAFC] active:scale-[0.98]"
+          >
+            Sharpen your top 10
+          </button>
+        )}
         <button
           type="button"
           onClick={onKeepGoing}

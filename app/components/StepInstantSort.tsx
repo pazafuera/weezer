@@ -386,23 +386,23 @@ export default function StepInstantSort({
               />
             </div>
             {topSoFar.length > 0 && (
-              <div className="mt-2.5 flex items-center gap-2">
-                <span className="shrink-0 text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
+              <div className="mt-2.5">
+                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
                   Your top so far
                 </span>
-                <div className="flex min-w-0 flex-1 gap-1.5">
+                <div className="mt-1.5 flex flex-col gap-1">
                   {topSoFar.map((song, i) => (
-                    <span
+                    <div
                       key={song.id}
-                      className="flex min-w-0 flex-1 items-baseline gap-1.5 rounded-full bg-white px-2.5 py-1 shadow-[0_4px_12px_rgba(12,18,32,0.06)]"
+                      className="flex items-baseline gap-2 rounded-xl bg-white px-3 py-1.5 shadow-[0_4px_12px_rgba(12,18,32,0.06)]"
                     >
-                      <span className="shrink-0 text-[11px] font-black text-[#0072CE]">
+                      <span className="shrink-0 text-sm font-black text-[#0072CE]">
                         {i + 1}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-xs font-bold text-[#0C1220]">
+                      <span className="text-sm font-bold leading-snug text-[#0C1220]">
                         {song.title}
                       </span>
-                    </span>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -523,16 +523,18 @@ function Payoff({
           {topFive.map((song, i) => (
             <li
               key={song.id}
-              className="flex items-baseline gap-3 rounded-xl bg-[#F8FAFC] px-3.5 py-2.5"
+              className="flex items-start gap-3 rounded-xl bg-[#F8FAFC] px-3.5 py-2.5"
             >
-              <span className="w-6 shrink-0 text-sm font-black text-[#0072CE]">
+              <span className="w-6 shrink-0 text-sm font-black leading-5 text-[#0072CE]">
                 {i + 1}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-black text-[#0C1220]">
-                {song.title}
-              </span>
-              <span className="shrink-0 text-xs font-bold text-slate-500">
-                {song.album}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-black text-[#0C1220]">
+                  {song.title}
+                </span>
+                <span className="block text-xs font-bold text-slate-500">
+                  {song.album}
+                </span>
               </span>
             </li>
           ))}
@@ -575,16 +577,18 @@ function Payoff({
             {order.map((song, i) => (
               <li
                 key={song.id}
-                className="flex items-baseline gap-3 px-1 py-1"
+                className="flex items-start gap-3 px-1 py-1"
               >
-                <span className="w-6 shrink-0 text-xs font-black text-slate-400">
+                <span className="w-6 shrink-0 text-xs font-black leading-5 text-slate-400">
                   {i + 1}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-bold text-[#0C1220]">
-                  {song.title}
-                </span>
-                <span className="shrink-0 text-xs font-semibold text-slate-500">
-                  {song.album}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-[#0C1220]">
+                    {song.title}
+                  </span>
+                  <span className="block text-xs font-semibold text-slate-500">
+                    {song.album}
+                  </span>
                 </span>
               </li>
             ))}

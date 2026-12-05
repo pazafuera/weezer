@@ -354,10 +354,12 @@ export default function StepInstantSort({
 
   // The deck header — counter, progress, top-so-far — sits
   // on the album color: white text, a translucent track,
-  // and the strip's white rows unchanged. On face-off cards
-  // it overlays the top panel (taps pass through to the
-  // panel beneath; only the ✕ takes them).
-  const headerContent = (
+  // and the strip's white rows unchanged. Face-off cards get
+  // the slim header only (no strip): it stands in flow above
+  // the two panels on the top song's color, so the panels
+  // split the remaining height into two equal halves and
+  // each title centers in its own half.
+  const renderHeader = (withStrip: boolean) => (
     <div
       className="px-4 pb-3 sm:px-6"
       style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
@@ -383,7 +385,7 @@ export default function StepInstantSort({
           }}
         />
       </div>
-      {topSoFar.length > 0 && (
+      {withStrip && topSoFar.length > 0 && (
         <div className="mt-2.5">
           <span className="text-[11px] font-black uppercase tracking-[0.14em] text-white/70">
             Your top so far
@@ -415,7 +417,7 @@ export default function StepInstantSort({
             className="flex min-h-0 flex-1 flex-col"
             style={{ backgroundColor: bandFor(card.song) }}
           >
-            <div className="shrink-0">{headerContent}</div>
+            <div className="shrink-0">{renderHeader(true)}</div>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
               <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {card.song.album} · {card.song.year}
@@ -451,35 +453,38 @@ export default function StepInstantSort({
         )}
 
         {card.kind === 'faceoff' && (
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            {[card.a, card.b].map((song, i) => (
-              <button
-                key={song.id}
-                type="button"
-                onClick={() =>
-                  handleFaceoffWin(
-                    song,
-                    song.id === card.a.id ? card.b : card.a
-                  )
-                }
-                className={`flex min-h-0 flex-1 cursor-pointer flex-col items-center px-6 text-center transition-all active:scale-[0.99] ${
-                  i === 0 ? 'justify-end pb-10' : 'justify-start pt-10'
-                }`}
-                style={{ backgroundColor: bandFor(song) }}
-              >
-                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                  {song.album} · {song.year}
-                </span>
-                <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
-                  {song.title}
-                </span>
-              </button>
-            ))}
-            <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]">
-              VS
-            </span>
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-              {headerContent}
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div
+              className="shrink-0"
+              style={{ backgroundColor: bandFor(card.a) }}
+            >
+              {renderHeader(false)}
+            </div>
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {[card.a, card.b].map((song) => (
+                <button
+                  key={song.id}
+                  type="button"
+                  onClick={() =>
+                    handleFaceoffWin(
+                      song,
+                      song.id === card.a.id ? card.b : card.a
+                    )
+                  }
+                  className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center px-6 text-center transition-all active:scale-[0.99]"
+                  style={{ backgroundColor: bandFor(song) }}
+                >
+                  <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                    {song.album} · {song.year}
+                  </span>
+                  <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                    {song.title}
+                  </span>
+                </button>
+              ))}
+              <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]">
+                VS
+              </span>
             </div>
           </div>
         )}

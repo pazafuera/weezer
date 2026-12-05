@@ -34,7 +34,7 @@ import { loadSortPath, saveSortPath } from '../lib/sortPath';
  * alternating albums in track order). Face-offs interrupt
  * after every 5 verdicts; two closing face-offs settle the
  * top when the 20 are dealt, then the payoff offers the full
- * catalog ("Keep going") or the trivia game. Copy is labels,
+ * catalog ("Sort more songs") or the trivia game. Copy is labels,
  * titles, and results only — nothing narrates the mechanics.
  */
 
@@ -354,7 +354,7 @@ export default function StepInstantSort({
 
   // The deck header — counter, progress, top-so-far — sits
   // on the album color: white text, a translucent track,
-  // and the strip's white rows unchanged. Face-off cards get
+  // and the strip rides in one white card. Face-off cards get
   // the slim header only (no strip): it stands in flow above
   // the two panels on the top song's color, so the panels
   // split the remaining height into two equal halves and
@@ -386,19 +386,27 @@ export default function StepInstantSort({
         />
       </div>
       {withStrip && topSoFar.length > 0 && (
-        <div className="mt-2.5">
-          <span className="text-[11px] font-black uppercase tracking-[0.14em] text-white/70">
+        <div className="mt-2.5 rounded-[28px] bg-white px-4 py-3 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+          <span className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">
             Your top so far
           </span>
-          <div className="mt-1.5 flex flex-col gap-1">
+          <div className="mt-1">
             {topSoFar.map((song, i) => (
               <div
                 key={song.id}
-                className="flex items-baseline gap-2 rounded-xl bg-white px-3 py-1.5 shadow-[0_4px_12px_rgba(12,18,32,0.06)]"
+                className={`flex items-center gap-2.5 py-1.5 ${
+                  i > 0 ? 'border-t border-slate-200/70' : ''
+                }`}
               >
-                <span className="shrink-0 text-sm font-black text-[#0072CE]">
-                  {i + 1}
-                </span>
+                {i === 0 ? (
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFC72C] text-xs font-black text-[#0C1220]">
+                    1
+                  </span>
+                ) : (
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center text-sm font-black text-[#0072CE]">
+                    {i + 1}
+                  </span>
+                )}
                 <span className="text-sm font-bold leading-snug text-[#0C1220]">
                   {song.title}
                 </span>
@@ -510,12 +518,32 @@ function Payoff({
   onShack: () => void;
 }) {
   const top = order[0];
-  const topFive = order.slice(0, 5);
+  // The hero already shows #1, so the list under it starts
+  // at rank 2 and runs through rank 5.
+  const runnersUp = order.slice(1, 5);
   const topTen = order.slice(0, 10);
   const blueInTopTen = topTen.filter(
     (s) => s.album === BLUE_ALBUM
   ).length;
   const pinkInTopTen = topTen.length - blueInTopTen;
+  const bluePct =
+    topTen.length > 0
+      ? Math.round((blueInTopTen / topTen.length) * 100)
+      : 0;
+  const pinkPct =
+    topTen.length > 0
+      ? Math.round((pinkInTopTen / topTen.length) * 100)
+      : 0;
+  const balanceQuip =
+    bluePct === 50
+      ? 'Dead even in your top 10.'
+      : bluePct >= 80
+        ? 'Your top 10 is basically all Blue.'
+        : pinkPct >= 80
+          ? 'Your top 10 is basically all Pinkerton.'
+          : bluePct > 50
+            ? 'Your top 10 leans Blue.'
+            : 'Your top 10 leans Pinkerton.';
 
   return (
     <div
@@ -549,15 +577,15 @@ function Payoff({
         </div>
       )}
 
-      {topFive.length > 0 && (
+      {runnersUp.length > 0 && (
         <ol className="mt-5 shrink-0 space-y-1.5">
-          {topFive.map((song, i) => (
+          {runnersUp.map((song, i) => (
             <li
               key={song.id}
               className="flex items-start gap-3 rounded-xl bg-[#F8FAFC] px-3.5 py-2.5"
             >
               <span className="w-6 shrink-0 text-sm font-black leading-5 text-[#0072CE]">
-                {i + 1}
+                {i + 2}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-black text-[#0C1220]">
@@ -576,10 +604,10 @@ function Payoff({
         <div className="mt-5 shrink-0">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-black text-[#039AD1]">
-              Blue {blueInTopTen}
+              Blue {bluePct}%
             </span>
             <span className="text-sm font-black text-[#3B2E4A]">
-              {pinkInTopTen} Pinkerton
+              {pinkPct}% Pinkerton
             </span>
           </div>
           <div className="mt-1.5 flex h-3.5 overflow-hidden rounded-full">
@@ -596,10 +624,13 @@ function Payoff({
               }}
             />
           </div>
+          <p className="mt-1.5 text-xs font-semibold text-slate-500">
+            {balanceQuip}
+          </p>
         </div>
       )}
 
-      {order.length > topFive.length && (
+      {order.length > 5 && (
         <details className="mt-3 shrink-0">
           <summary className="cursor-pointer text-sm font-black text-[#0072CE]">
             Full list
@@ -633,15 +664,20 @@ function Payoff({
           onClick={onKeepGoing}
           className="w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-4 text-lg font-black text-white shadow-[0_14px_30px_rgba(0,114,206,0.35)] transition-all hover:bg-[#0A7AD6] active:scale-[0.98]"
         >
-          Keep going — rank all 218
+          Sort more songs
         </button>
-        <button
-          type="button"
-          onClick={onShack}
-          className="w-full cursor-pointer rounded-full px-6 py-3 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.98]"
-        >
-          Back to the Shack
-        </button>
+        <div className="pt-1 text-center">
+          <p className="text-xs font-semibold text-slate-400">
+            Need a break?
+          </p>
+          <button
+            type="button"
+            onClick={onShack}
+            className="mt-0.5 cursor-pointer text-sm font-black text-[#0072CE] transition-all hover:text-[#0A7AD6] active:scale-[0.98]"
+          >
+            Play the Back to the Shack trivia game
+          </button>
+        </div>
       </div>
     </div>
   );

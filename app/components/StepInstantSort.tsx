@@ -525,9 +525,16 @@ function Payoff({
         paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
       }}
     >
+      <div className="shrink-0">
+        <div className="h-1 w-10 rounded-full bg-[#FFC72C]" />
+        <h1 className="mt-3 text-4xl font-black leading-tight text-[#0C1220]">
+          <span className="text-[#0072CE]">20</span> songs, ranked.
+        </h1>
+      </div>
+
       {top && (
         <div
-          className="shrink-0 rounded-[20px] px-5 py-5 text-center"
+          className="mt-5 shrink-0 rounded-[20px] px-5 py-5 text-center"
           style={{ backgroundColor: bandFor(top) }}
         >
           <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">

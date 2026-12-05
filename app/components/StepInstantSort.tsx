@@ -897,20 +897,24 @@ function Payoff({
   onReorder: (nextOrder: Song[]) => void;
   onShack: () => void;
 }) {
-  // ── Full-list drag ranking ────────────────────────────
+  // ── Drag ranking ────────────────────────────────────
   // Step2Refine's "Just drag" pattern, adapted to this
-  // list. Mouse drags ride HTML5 drag-and-drop and move on
-  // drop; touch drags start on the ≡ handle (touch-none,
-  // so a touch there never scrolls the page), activate
-  // after an 8px move, and splice a working copy of the
-  // list live under the finger via elementFromPoint. Either
-  // way the new order commits once — on drop / touch-end —
-  // through onReorder. (Refine's custom mouse drag ghost
-  // queries refine-row DOM that these rows don't have, so
-  // the mouse side keeps the browser's native drag image;
-  // the source row still dims the way refine's does.)
+  // list. The list is always shown — ranks 2–20 under the
+  // hero, a ≡ handle on every row. Mouse drags ride HTML5
+  // drag-and-drop and move on drop; touch drags start on
+  // the handle (touch-none, so a touch there never
+  // scrolls the page), activate after an 8px move, and
+  // splice a working copy of the list live under the
+  // finger via elementFromPoint. Either way the new order
+  // commits once — on drop / touch-end — through
+  // onReorder. The drag runs over the full order, hero
+  // included: the first row's top half is the gate to
+  // rank 1, so a song can be promoted straight to #1.
+  // (Refine's custom mouse drag ghost queries refine-row
+  // DOM that these rows don't have, so the mouse side
+  // keeps the browser's native drag image; the source
+  // row still dims the way refine's does.)
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [listOpen, setListOpen] = useState(false);
   const [dragState, setDragState] = useState<{
     songId: string;
     type: 'mouse' | 'touch';
@@ -935,6 +939,18 @@ function Payoff({
   };
 
   const displayOrder = dragOrder ?? order;
+  // The list renders ranks 2–20 (the hero owns rank 1) —
+  // with one exception: mid-touch-drag, a song promoted
+  // to the top renders as the first row, so the row under
+  // the finger never vanishes into the hero's slot.
+  const visibleRows = displayOrder
+    .map((song, i) => ({ song, i }))
+    .filter(
+      ({ song, i }) =>
+        i > 0 ||
+        (dragState?.type === 'touch' &&
+          dragState.songId === song.id)
+    );
 
   const handleDragStart = (song: Song) => {
     triggerHaptic(25);
@@ -960,6 +976,23 @@ function Payoff({
     list.splice(targetIndex, 0, moved);
     triggerHaptic(15);
     onReorder(list);
+  };
+
+  /** A mouse drop on a rendered row. Rows render from
+   *  rank 2 down, so the first row doubles as the gate to
+   *  rank 1: a drop in its top half promotes the dragged
+   *  song to #1; its bottom half seats it at rank 2. */
+  const handleRowDrop = (
+    e: React.DragEvent<HTMLElement>,
+    index: number
+  ) => {
+    e.stopPropagation();
+    let target = index;
+    if (index === 1) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (e.clientY < rect.top + rect.height / 2) target = 0;
+    }
+    handleDrop(target);
   };
 
   const handleTouchStart = (
@@ -1016,9 +1049,18 @@ function Payoff({
     if (!cardEl) return;
     const targetIndexStr = cardEl.getAttribute('data-index');
     if (targetIndexStr === null) return;
-    const targetIndex = parseInt(targetIndexStr, 10);
-    if (isNaN(targetIndex) || targetIndex === drag.currentIndex)
-      return;
+    let targetIndex = parseInt(targetIndexStr, 10);
+    if (isNaN(targetIndex)) return;
+    // The render window starts at rank 2, but the top
+    // spot is in play: crossing the first row's midpoint
+    // on the way up promotes the dragged song to #1.
+    if (targetIndex === 1) {
+      const rect = cardEl.getBoundingClientRect();
+      if (touch.clientY < rect.top + rect.height / 2) {
+        targetIndex = 0;
+      }
+    }
+    if (targetIndex === drag.currentIndex) return;
     triggerHaptic(12);
     const [moved] = drag.list.splice(drag.currentIndex, 1);
     drag.list.splice(targetIndex, 0, moved);
@@ -1039,9 +1081,6 @@ function Payoff({
   };
 
   const top = order[0];
-  // The hero already shows #1, so the list under it starts
-  // at rank 2 and runs through rank 5.
-  const runnersUp = order.slice(1, 5);
   const topTen = order.slice(0, 10);
   const blueInTopTen = topTen.filter(
     (s) => s.album === BLUE_ALBUM
@@ -1099,29 +1138,6 @@ function Payoff({
         </div>
       )}
 
-      {runnersUp.length > 0 && (
-        <ol className="mt-5 shrink-0 space-y-1.5">
-          {runnersUp.map((song, i) => (
-            <li
-              key={song.id}
-              className="flex items-start gap-3 rounded-xl bg-[#F8FAFC] px-3.5 py-2.5"
-            >
-              <span className="w-6 shrink-0 text-sm font-black leading-5 text-[#0072CE]">
-                {i + 2}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-black text-[#0C1220]">
-                  {song.title}
-                </span>
-                <span className="block text-xs font-bold text-slate-500">
-                  {song.album}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-
       {topTen.length > 0 && (
         <div className="mt-5 shrink-0">
           <div className="flex items-baseline justify-between gap-3">
@@ -1152,106 +1168,7 @@ function Payoff({
         </div>
       )}
 
-      {order.length > 5 && (
-        <details
-          className="mt-3 shrink-0"
-          onToggle={(e) =>
-            setListOpen(
-              (e.currentTarget as HTMLDetailsElement).open
-            )
-          }
-        >
-          <summary className="cursor-pointer text-sm font-black text-[#0072CE]">
-            Full list
-          </summary>
-          <ol
-            className="mt-2 space-y-1"
-            onDragOver={handleDragOverRow}
-            onDrop={() => handleDrop(order.length)}
-          >
-            {displayOrder.map((song, i) => {
-              const isMouseDrag =
-                dragState?.type === 'mouse' &&
-                dragState.songId === song.id;
-              const isTouchDrag =
-                dragState?.type === 'touch' &&
-                dragState.songId === song.id;
-              return (
-                <li
-                  key={song.id}
-                  data-song-card="true"
-                  data-index={i}
-                  draggable
-                  onDragStart={() => handleDragStart(song)}
-                  onDragOver={handleDragOverRow}
-                  onDrop={(e) => {
-                    e.stopPropagation();
-                    handleDrop(i);
-                  }}
-                  onDragEnd={() => setDragState(null)}
-                  className={`flex items-start gap-3 rounded-lg px-1 py-1 transition-all duration-150 ${
-                    isMouseDrag
-                      ? 'bg-slate-100 opacity-40'
-                      : isTouchDrag
-                        ? 'relative z-30 scale-[1.02] bg-slate-900 shadow-2xl ring-2 ring-[#FFC72C]'
-                        : ''
-                  }`}
-                >
-                  <span
-                    className={`w-6 shrink-0 text-xs font-black leading-5 ${
-                      isTouchDrag
-                        ? 'text-[#FFC72C]'
-                        : 'text-slate-400'
-                    }`}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={`block text-sm font-bold ${
-                        isTouchDrag
-                          ? 'text-white'
-                          : 'text-[#0C1220]'
-                      }`}
-                    >
-                      {song.title}
-                    </span>
-                    <span
-                      className={`block text-xs font-semibold ${
-                        isTouchDrag
-                          ? 'text-slate-300'
-                          : 'text-slate-500'
-                      }`}
-                    >
-                      {song.album}
-                    </span>
-                  </span>
-                  {listOpen && (
-                    <span
-                      onTouchStart={(e) =>
-                        handleTouchStart(e, song, i)
-                      }
-                      onTouchMove={handleTouchMove}
-                      onTouchEnd={handleTouchEnd}
-                      onTouchCancel={handleTouchEnd}
-                      aria-label={`Drag to reorder ${song.title}`}
-                      className={`flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center text-lg transition-transform active:cursor-grabbing ${
-                        isTouchDrag
-                          ? 'scale-125 text-[#FFC72C]'
-                          : 'text-[#0C1220]'
-                      }`}
-                    >
-                      ≡
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </details>
-      )}
-
-      <div className="mt-auto shrink-0 space-y-2.5 pt-6">
+      <div className="mt-5 shrink-0">
         <button
           type="button"
           onClick={onKeepGoing}
@@ -1259,18 +1176,101 @@ function Payoff({
         >
           Sort more songs
         </button>
-        <div className="pt-1 text-center">
-          <p className="text-xs font-semibold text-slate-400">
-            Need a break?
-          </p>
-          <button
-            type="button"
-            onClick={onShack}
-            className="mt-0.5 cursor-pointer text-sm font-black text-[#0072CE] transition-all hover:text-[#0A7AD6] active:scale-[0.98]"
-          >
-            Play the Back to the Shack trivia game
-          </button>
-        </div>
+      </div>
+
+      {displayOrder.length > 1 && (
+        <ol
+          className="mt-5 shrink-0 space-y-1"
+          onDragOver={handleDragOverRow}
+          onDrop={() => handleDrop(order.length)}
+        >
+          {visibleRows.map(({ song, i }) => {
+            const isMouseDrag =
+              dragState?.type === 'mouse' &&
+              dragState.songId === song.id;
+            const isTouchDrag =
+              dragState?.type === 'touch' &&
+              dragState.songId === song.id;
+            return (
+              <li
+                key={song.id}
+                data-song-card="true"
+                data-index={i}
+                draggable
+                onDragStart={() => handleDragStart(song)}
+                onDragOver={handleDragOverRow}
+                onDrop={(e) => handleRowDrop(e, i)}
+                onDragEnd={() => setDragState(null)}
+                className={`flex items-start gap-3 rounded-lg px-1 py-1 transition-all duration-150 ${
+                  isMouseDrag
+                    ? 'bg-slate-100 opacity-40'
+                    : isTouchDrag
+                      ? 'relative z-30 scale-[1.02] bg-slate-900 shadow-2xl ring-2 ring-[#FFC72C]'
+                      : ''
+                }`}
+              >
+                <span
+                  className={`w-6 shrink-0 text-xs font-black leading-5 ${
+                    isTouchDrag
+                      ? 'text-[#FFC72C]'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block text-sm font-bold ${
+                      isTouchDrag
+                        ? 'text-white'
+                        : 'text-[#0C1220]'
+                    }`}
+                  >
+                    {song.title}
+                  </span>
+                  <span
+                    className={`block text-xs font-semibold ${
+                      isTouchDrag
+                        ? 'text-slate-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    {song.album}
+                  </span>
+                </span>
+                <span
+                  onTouchStart={(e) =>
+                    handleTouchStart(e, song, i)
+                  }
+                  onTouchMove={handleTouchMove}
+                  onTouchEnd={handleTouchEnd}
+                  onTouchCancel={handleTouchEnd}
+                  aria-label={`Drag to reorder ${song.title}`}
+                  className={`flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center text-lg transition-transform active:cursor-grabbing ${
+                    isTouchDrag
+                      ? 'scale-125 text-[#FFC72C]'
+                      : 'text-[#0C1220]'
+                  }`}
+                >
+                  ≡
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      <div className="mt-auto shrink-0 pt-6 text-center">
+        <p className="text-xs font-semibold text-slate-400">
+          Need a break?
+        </p>
+        <button
+          type="button"
+          onClick={onShack}
+          className="mt-0.5 cursor-pointer text-sm font-black text-[#0072CE] transition-all hover:text-[#0A7AD6] active:scale-[0.98]"
+        >
+          Play the Back to the Shack trivia game
+        </button>
       </div>
     </div>
   );

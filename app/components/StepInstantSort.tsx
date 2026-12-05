@@ -43,11 +43,12 @@ import type { Insight, InsightFacts } from '../lib/instantInsights';
  * titles, and results only — nothing narrates the mechanics.
  *
  * The one voice in the deck is the live insight ticker
- * (app/lib/instantInsights.ts): one observation at a time above
- * the header on song cards — movement, milestones, taste
- * discoveries, and the state of the crown — rotating as the
- * sorting produces new things worth saying. It replaced the
- * top-so-far card; face-offs and the payoff stay clean.
+ * (app/lib/instantInsights.ts): one observation at a time as a
+ * line of light text under the progress bar on song cards —
+ * movement, milestones, taste discoveries, and the state of
+ * the crown — rotating as the sorting produces new things
+ * worth saying. It replaced the top-so-far card; face-offs
+ * and the payoff stay clean.
  */
 
 const BLUE_ALBUM = 'The Blue Album';
@@ -163,7 +164,6 @@ export default function StepInstantSort({
   // gone for exactly that long.
   const [ticker, setTicker] = useState<Insight | null>(null);
   const [tickerDismissed, setTickerDismissed] = useState(false);
-  const [tickerFaded, setTickerFaded] = useState(true);
   const [reduceMotion, setReduceMotion] = useState(false);
   const shownInsightIdsRef = useRef<Set<string>>(new Set());
   const prevTopRef = useRef<Song[] | null>(null);
@@ -284,7 +284,8 @@ export default function StepInstantSort({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ticker, tickerDismissed]);
 
-  // Reduced motion: read it live, and no fade when it's set.
+  // Reduced motion: read it live; the ticker line renders
+  // statically (no slide-in, no scroll) when it's set.
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReduceMotion(mq.matches);
@@ -293,26 +294,6 @@ export default function StepInstantSort({
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-
-  // Fade each new insight in (a double rAF so the card paints
-  // at opacity 0 before the transition starts).
-  useEffect(() => {
-    if (!ticker || reduceMotion) {
-      setTickerFaded(true);
-      return;
-    }
-    setTickerFaded(false);
-    let inner = 0;
-    const outer = window.requestAnimationFrame(() => {
-      inner = window.requestAnimationFrame(() =>
-        setTickerFaded(true)
-      );
-    });
-    return () => {
-      window.cancelAnimationFrame(outer);
-      window.cancelAnimationFrame(inner);
-    };
-  }, [ticker, reduceMotion]);
 
   const dismissTicker = () => {
     setTickerDismissed(true);
@@ -485,8 +466,9 @@ export default function StepInstantSort({
   // The deck header — counter and progress — sits on the
   // album color: white text, a translucent track. The safe-
   // area top padding lives on the wrappers in each card
-  // branch, because on song cards the insight ticker rides
-  // above the header and takes the top slot itself. Face-off
+  // branch. On song cards the insight ticker sits directly
+  // under the progress bar, in a fixed-height slot so the
+  // layout never shifts as insights come and go. Face-off
   // cards get the header standing in flow above the two
   // panels on the top song's color, so the panels split the
   // remaining height into two equal halves and each title
@@ -530,39 +512,19 @@ export default function StepInstantSort({
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
             >
-              {ticker && !tickerDismissed && (
-                <div className="px-4 pb-2.5 sm:px-6">
-                  <div
-                    key={ticker.id}
-                    className="flex h-[68px] items-center gap-2.5 rounded-2xl bg-white px-3.5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
-                    style={{
-                      opacity: tickerFaded ? 1 : 0,
-                      transition: reduceMotion
-                        ? 'none'
-                        : 'opacity 300ms ease',
-                    }}
-                  >
-                    <span
-                      className="shrink-0 text-xl leading-none"
-                      aria-hidden="true"
-                    >
-                      {ticker.emoji}
-                    </span>
-                    <p className="min-w-0 flex-1 text-sm font-bold leading-snug text-[#0C1220] line-clamp-2">
-                      {ticker.text}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={dismissTicker}
-                      aria-label="Dismiss insight"
-                      className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs font-black text-slate-400 transition-all hover:text-[#0C1220] active:scale-[0.95]"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              )}
               {renderHeader()}
+              <div className="px-4 sm:px-6">
+                <div className={reduceMotion ? 'min-h-7' : 'h-7'}>
+                  {ticker && !tickerDismissed && (
+                    <TickerLine
+                      key={ticker.id}
+                      insight={ticker}
+                      reduceMotion={reduceMotion}
+                      onDismiss={dismissTicker}
+                    />
+                  )}
+                </div>
+              </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
               <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
@@ -645,6 +607,139 @@ export default function StepInstantSort({
             onShack={() => navigateTo('lore')}
           />
         )}
+    </div>
+  );
+}
+
+/**
+ * One ticker insight as a line of light text on the album
+ * color — no card, just the emoji, the words in white, and a
+ * quiet ✕. It slides in vertically (a short drop with a fade,
+ * ~300ms) whenever a new insight takes the slot. The line is
+ * single-line and never wraps or ellipsizes: if the text is
+ * wider than the slot, it pauses a beat after the slide-in
+ * and then scrolls left once, at a steady reading pace, until
+ * the end of the message has been fully in view — then it
+ * stops and sits there until the rotation replaces it. With
+ * reduced motion there is no slide and no scroll: the text
+ * renders statically and may wrap to two lines.
+ */
+function TickerLine({
+  insight,
+  reduceMotion,
+  onDismiss,
+}: {
+  insight: Insight;
+  reduceMotion: boolean;
+  onDismiss: () => void;
+}) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [entered, setEntered] = useState(false);
+  const [shift, setShift] = useState(0);
+  const [scrollMs, setScrollMs] = useState(0);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    // Slide in: paint dropped and transparent, then release
+    // on a double rAF so the transition actually runs.
+    let inner = 0;
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => setEntered(true));
+    });
+    // After the slide-in (300ms) plus a ~900ms pause, measure
+    // the text against its window; if it overflows, scroll it
+    // left once at ~45px/s until the end is fully in view.
+    const scrollTimer = window.setTimeout(() => {
+      const viewport = viewportRef.current;
+      const text = textRef.current;
+      if (!viewport || !text) return;
+      const overflow = text.scrollWidth - viewport.clientWidth;
+      if (overflow > 0) {
+        setScrollMs(Math.max(700, Math.round((overflow / 45) * 1000)));
+        setShift(-overflow);
+      }
+    }, 1200);
+    // A resize that makes the text fit again snaps it home.
+    const onResize = () => {
+      const viewport = viewportRef.current;
+      const text = textRef.current;
+      if (!viewport || !text) return;
+      if (text.scrollWidth - viewport.clientWidth <= 0) {
+        setScrollMs(0);
+        setShift(0);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.cancelAnimationFrame(outer);
+      window.cancelAnimationFrame(inner);
+      window.clearTimeout(scrollTimer);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [insight.id, reduceMotion]);
+
+  const dismissButton = (
+    <button
+      type="button"
+      onClick={onDismiss}
+      aria-label="Dismiss insight"
+      className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-[11px] font-black text-white/50 transition-all hover:text-white active:scale-[0.95]"
+    >
+      ✕
+    </button>
+  );
+
+  if (reduceMotion) {
+    return (
+      <div className="flex items-center gap-2 py-0.5">
+        <span
+          className="shrink-0 text-base leading-none"
+          aria-hidden="true"
+        >
+          {insight.emoji}
+        </span>
+        <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-white line-clamp-2">
+          {insight.text}
+        </p>
+        {dismissButton}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="flex h-full items-center gap-2"
+      style={{
+        opacity: entered ? 1 : 0,
+        transform: entered ? 'translateY(0)' : 'translateY(10px)',
+        transition: 'opacity 300ms ease, transform 300ms ease',
+      }}
+    >
+      <span
+        className="shrink-0 text-base leading-none"
+        aria-hidden="true"
+      >
+        {insight.emoji}
+      </span>
+      <div
+        ref={viewportRef}
+        className="min-w-0 flex-1 overflow-hidden"
+      >
+        <span
+          ref={textRef}
+          className="inline-block whitespace-nowrap text-sm font-medium text-white"
+          style={{
+            transform: `translateX(${shift}px)`,
+            transition: scrollMs
+              ? `transform ${scrollMs}ms linear`
+              : 'none',
+          }}
+        >
+          {insight.text}
+        </span>
+      </div>
+      {dismissButton}
     </div>
   );
 }

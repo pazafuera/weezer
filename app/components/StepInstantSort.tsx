@@ -613,7 +613,7 @@ export default function StepInstantSort({
 
 /**
  * One ticker insight as a line of light text on the album
- * color — no card, just the emoji, the words in white, and a
+ * color — no card, just the words in white, and a
  * quiet ✕. It slides in vertically (a short drop with a fade,
  * ~300ms) whenever a new insight takes the slot. The line is
  * single-line and never wraps or ellipsizes: if the text is
@@ -693,12 +693,6 @@ function TickerLine({
   if (reduceMotion) {
     return (
       <div className="flex items-center gap-2 py-0.5">
-        <span
-          className="shrink-0 text-base leading-none"
-          aria-hidden="true"
-        >
-          {insight.emoji}
-        </span>
         <p className="min-w-0 flex-1 text-sm font-medium leading-snug text-white line-clamp-2">
           {insight.text}
         </p>
@@ -716,12 +710,6 @@ function TickerLine({
         transition: 'opacity 300ms ease, transform 300ms ease',
       }}
     >
-      <span
-        className="shrink-0 text-base leading-none"
-        aria-hidden="true"
-      >
-        {insight.emoji}
-      </span>
       <div
         ref={viewportRef}
         className="min-w-0 flex-1 overflow-hidden"
@@ -792,7 +780,7 @@ function Payoff({
       <div className="shrink-0">
         <div className="h-1 w-10 rounded-full bg-[#FFC72C]" />
         <h1 className="mt-3 text-4xl font-black leading-tight text-[#0C1220]">
-          Sweet! You&apos;ve ranked <span className="text-[#0072CE]">20</span> songs!
+          Sweet! You&apos;ve sorted <span className="text-[#0072CE]">20</span> songs!
         </h1>
       </div>
 

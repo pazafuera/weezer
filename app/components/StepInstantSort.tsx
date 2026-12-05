@@ -42,10 +42,11 @@ import type { Insight, InsightFacts } from '../lib/instantInsights';
  * top when the 20 are dealt, then the payoff offers the full
  * catalog ("Sort more songs") or the trivia game. The payoff's
  * full list is where the order gets sharp: every row drags
- * (Step2Refine's handle pattern — touch drags start on the
- * handle, the list splices live under the finger, and the
- * drop commits once through the same syncRankingsToDatabase
- * funnel the face-off wins use). Copy is labels,
+ * (a pointer-based reorder — the dragged row lifts into a
+ * floating card that follows the finger while the siblings
+ * slide to open the gap, and the drop commits once through
+ * the same syncRankingsToDatabase funnel the face-off wins
+ * use). Copy is labels,
  * titles, and results only — nothing narrates the mechanics.
  *
  * The one voice in the deck is the live insight ticker
@@ -898,34 +899,51 @@ function Payoff({
   onShack: () => void;
 }) {
   // ── Drag ranking ────────────────────────────────────
-  // Step2Refine's "Just drag" pattern, adapted to this
-  // list. The list is always shown — ranks 2–20 under the
-  // hero, a ≡ handle on every row. Mouse drags ride HTML5
-  // drag-and-drop and move on drop; touch drags start on
-  // the handle (touch-none, so a touch there never
-  // scrolls the page), activate after an 8px move, and
-  // splice a working copy of the list live under the
-  // finger via elementFromPoint. Either way the new order
-  // commits once — on drop / touch-end — through
-  // onReorder. The drag runs over the full order, hero
-  // included: the first row's top half is the gate to
-  // rank 1, so a song can be promoted straight to #1.
-  // (Refine's custom mouse drag ghost queries refine-row
-  // DOM that these rows don't have, so the mouse side
-  // keeps the browser's native drag image; the source
-  // row still dims the way refine's does.)
+  // A pointer-based reorder, built to feel native: one
+  // implementation for touch and mouse (the HTML5 drag
+  // path is retired). Pointerdown on a row's ≡ handle
+  // starts a session — the handle is touch-none, so a
+  // drag that starts there never scrolls the page — and
+  // past a few px the dragged row lifts into a floating
+  // card that follows the pointer 1:1 while the siblings
+  // slide on GPU transforms to open a gap at the target
+  // slot (FLIP-style; the DOM order never changes mid-
+  // drag). A haptic ticks each time the target slot
+  // changes, the payoff's scroll container auto-scrolls
+  // near its edges with the card staying glued to the
+  // finger, and on release the card settles into the gap
+  // before the new order commits once through onReorder
+  // — or settles back with no write when nothing changed.
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [dragState, setDragState] = useState<{
+  const listRef = useRef<HTMLOListElement>(null);
+
+  type DragSession = {
+    pointerId: number;
     songId: string;
-    type: 'mouse' | 'touch';
-  } | null>(null);
-  const [dragOrder, setDragOrder] = useState<Song[] | null>(null);
-  const touchDragRef = useRef<{
+    from: number;
+    to: number;
+    tops: number[];
+    heights: number[];
+    shift: number;
+    startPointerY: number;
+    startClientY: number;
+    lastClientY: number;
+    dy: number;
+    activated: boolean;
+    settling: boolean;
+  };
+  const dragRef = useRef<DragSession | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
+  const [dragView, setDragView] = useState<{
     songId: string;
-    currentIndex: number;
-    startY: number;
-    isActivated: boolean;
-    list: Song[];
+    from: number;
+    to: number;
+    dy: number;
+    shift: number;
+    tops: number[];
+    settling: boolean;
   } | null>(null);
 
   const triggerHaptic = (duration = 15) => {
@@ -938,147 +956,199 @@ function Payoff({
     }
   };
 
-  const displayOrder = dragOrder ?? order;
-  // The list renders ranks 2–20 (the hero owns rank 1) —
-  // with one exception: mid-touch-drag, a song promoted
-  // to the top renders as the first row, so the row under
-  // the finger never vanishes into the hero's slot.
-  const visibleRows = displayOrder
-    .map((song, i) => ({ song, i }))
-    .filter(
-      ({ song, i }) =>
-        i > 0 ||
-        (dragState?.type === 'touch' &&
-          dragState.songId === song.id)
-    );
-
-  const handleDragStart = (song: Song) => {
-    triggerHaptic(25);
-    setTimeout(
-      () => setDragState({ songId: song.id, type: 'mouse' }),
-      0
-    );
+  const syncDragView = () => {
+    const d = dragRef.current;
+    if (!d) return;
+    setDragView({
+      songId: d.songId,
+      from: d.from,
+      to: d.to,
+      dy: d.dy,
+      shift: d.shift,
+      tops: d.tops,
+      settling: d.settling,
+    });
   };
 
-  const handleDragOverRow = (e: React.DragEvent) =>
-    e.preventDefault();
-
-  const handleDrop = (targetIndex: number) => {
-    if (!dragState || dragState.type !== 'mouse') return;
-    const list = [...order];
-    const currentIndex = list.findIndex(
-      (s) => s.id === dragState.songId
+  /** Recompute the dragged row's travel and target slot
+   *  from the live pointer + scroll state. Pointer Y is
+   *  read in list coordinates (clientY minus the list's
+   *  current viewport top), so when edge auto-scroll
+   *  moves the content the card stays glued to the
+   *  finger and the target keeps tracking. */
+  const updateDragFromPointer = () => {
+    const d = dragRef.current;
+    const list = listRef.current;
+    if (!d || !list) return;
+    const pointerY =
+      d.lastClientY - list.getBoundingClientRect().top;
+    const n = d.tops.length;
+    const h = d.heights[d.from];
+    const total = d.tops[n - 1] + d.heights[n - 1];
+    let dy = pointerY - d.startPointerY;
+    dy = Math.max(
+      -d.tops[d.from],
+      Math.min(total - h - d.tops[d.from], dy)
     );
-    setDragState(null);
-    if (currentIndex === -1 || currentIndex === targetIndex)
-      return;
-    const [moved] = list.splice(currentIndex, 1);
-    list.splice(targetIndex, 0, moved);
-    triggerHaptic(15);
-    onReorder(list);
-  };
-
-  /** A mouse drop on a rendered row. Rows render from
-   *  rank 2 down, so the first row doubles as the gate to
-   *  rank 1: a drop in its top half promotes the dragged
-   *  song to #1; its bottom half seats it at rank 2. */
-  const handleRowDrop = (
-    e: React.DragEvent<HTMLElement>,
-    index: number
-  ) => {
-    e.stopPropagation();
-    let target = index;
-    if (index === 1) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      if (e.clientY < rect.top + rect.height / 2) target = 0;
+    d.dy = dy;
+    const center = d.tops[d.from] + dy + h / 2;
+    let to = 0;
+    for (let k = 0; k < n; k++) {
+      if (k === d.from) continue;
+      const slotTop =
+        k > d.from ? d.tops[k] - d.shift : d.tops[k];
+      if (slotTop + d.heights[k] / 2 < center) to += 1;
     }
-    handleDrop(target);
+    if (to !== d.to) {
+      d.to = to;
+      triggerHaptic(12);
+    }
+    syncDragView();
   };
 
-  const handleTouchStart = (
-    e: React.TouchEvent,
+  /** Edge auto-scroll: while the pointer rides within
+   *  the scroll container's top/bottom edge, scroll it
+   *  smoothly (speed ramps with how deep into the edge
+   *  the pointer is) and re-derive the drag from the
+   *  last known pointer position. */
+  const runAutoScroll = () => {
+    const d = dragRef.current;
+    const scroller = scrollRef.current;
+    if (!d || !d.activated || d.settling || !scroller) {
+      scrollRafRef.current = null;
+      return;
+    }
+    const rect = scroller.getBoundingClientRect();
+    const edge = 72;
+    const maxStep = 12;
+    let step = 0;
+    if (d.lastClientY < rect.top + edge) {
+      step = -Math.max(
+        1,
+        Math.ceil(((rect.top + edge - d.lastClientY) / edge) * maxStep)
+      );
+    } else if (d.lastClientY > rect.bottom - edge) {
+      step = Math.max(
+        1,
+        Math.ceil(
+          ((d.lastClientY - (rect.bottom - edge)) / edge) * maxStep
+        )
+      );
+    }
+    if (step !== 0) {
+      const before = scroller.scrollTop;
+      scroller.scrollTop += step;
+      if (scroller.scrollTop !== before) updateDragFromPointer();
+    }
+    scrollRafRef.current = requestAnimationFrame(runAutoScroll);
+  };
+
+  const stopAutoScroll = () => {
+    if (scrollRafRef.current !== null) {
+      cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
+    }
+  };
+
+  useEffect(
+    () => () => {
+      dragCleanupRef.current?.();
+      stopAutoScroll();
+      if (settleTimerRef.current !== null) {
+        window.clearTimeout(settleTimerRef.current);
+      }
+    },
+    []
+  );
+
+  const handleHandlePointerDown = (
+    e: React.PointerEvent,
     song: Song,
     index: number
   ) => {
-    const touch = e.touches[0];
-    if (!touch) return;
-    touchDragRef.current = {
+    if (dragRef.current) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    const list = listRef.current;
+    if (!list) return;
+    e.preventDefault();
+    const rows = list.querySelectorAll<HTMLElement>('[data-row]');
+    if (rows.length !== order.length) return;
+    const tops: number[] = [];
+    const heights: number[] = [];
+    rows.forEach((el) => {
+      tops.push(el.offsetTop);
+      heights.push(el.offsetHeight);
+    });
+    const gap =
+      tops.length > 1 ? tops[1] - tops[0] - heights[0] : 4;
+    dragRef.current = {
+      pointerId: e.pointerId,
       songId: song.id,
-      currentIndex: index,
-      startY: touch.clientY,
-      isActivated: false,
-      list: [...order],
+      from: index,
+      to: index,
+      tops,
+      heights,
+      shift: heights[index] + gap,
+      startPointerY:
+        e.clientY - list.getBoundingClientRect().top,
+      startClientY: e.clientY,
+      lastClientY: e.clientY,
+      dy: 0,
+      activated: false,
+      settling: false,
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const d = dragRef.current;
+      if (!d || d.settling || ev.pointerId !== d.pointerId)
+        return;
+      d.lastClientY = ev.clientY;
+      if (!d.activated) {
+        if (Math.abs(ev.clientY - d.startClientY) <= 5) return;
+        d.activated = true;
+        triggerHaptic(25);
+        scrollRafRef.current =
+          requestAnimationFrame(runAutoScroll);
+      }
+      updateDragFromPointer();
+    };
+    const onUp = (ev: PointerEvent) => {
+      const d = dragRef.current;
+      if (!d || ev.pointerId !== d.pointerId) return;
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+      if (!d.activated) {
+        dragRef.current = null;
+        return;
+      }
+      // Settle: glide the card into the gap slot, then
+      // commit through the funnel — only if it moved.
+      d.settling = true;
+      stopAutoScroll();
+      d.dy = d.tops[d.to] - d.tops[d.from];
+      syncDragView();
+      triggerHaptic(15);
+      const changed = d.to !== d.from;
+      const finalOrder = [...order];
+      const [moved] = finalOrder.splice(d.from, 1);
+      finalOrder.splice(d.to, 0, moved);
+      settleTimerRef.current = window.setTimeout(() => {
+        settleTimerRef.current = null;
+        dragRef.current = null;
+        if (changed) onReorder(finalOrder);
+        setDragView(null);
+      }, 190);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    dragCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const drag = touchDragRef.current;
-    if (!drag) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-
-    const deltaY = Math.abs(touch.clientY - drag.startY);
-    if (!drag.isActivated) {
-      if (deltaY > 8) {
-        drag.isActivated = true;
-        triggerHaptic(25);
-        setDragOrder([...drag.list]);
-        setDragState({ songId: drag.songId, type: 'touch' });
-      } else return;
-    }
-
-    // Edge auto-scroll — against the payoff's own scroll
-    // container (Refine scrolls the window; this screen
-    // scrolls inside its flex column).
-    const scroller = scrollRef.current;
-    if (scroller) {
-      const rect = scroller.getBoundingClientRect();
-      const edgeThreshold = 120;
-      if (touch.clientY < rect.top + edgeThreshold) {
-        scroller.scrollTop -= 15;
-      } else if (touch.clientY > rect.bottom - edgeThreshold) {
-        scroller.scrollTop += 15;
-      }
-    }
-
-    const targetEl = document.elementFromPoint(
-      touch.clientX,
-      touch.clientY
-    );
-    const cardEl = targetEl?.closest('[data-song-card]');
-    if (!cardEl) return;
-    const targetIndexStr = cardEl.getAttribute('data-index');
-    if (targetIndexStr === null) return;
-    let targetIndex = parseInt(targetIndexStr, 10);
-    if (isNaN(targetIndex)) return;
-    // The render window starts at rank 2, but the top
-    // spot is in play: crossing the first row's midpoint
-    // on the way up promotes the dragged song to #1.
-    if (targetIndex === 1) {
-      const rect = cardEl.getBoundingClientRect();
-      if (touch.clientY < rect.top + rect.height / 2) {
-        targetIndex = 0;
-      }
-    }
-    if (targetIndex === drag.currentIndex) return;
-    triggerHaptic(12);
-    const [moved] = drag.list.splice(drag.currentIndex, 1);
-    drag.list.splice(targetIndex, 0, moved);
-    drag.currentIndex = targetIndex;
-    setDragOrder([...drag.list]);
-  };
-
-  const handleTouchEnd = () => {
-    const drag = touchDragRef.current;
-    if (!drag) return;
-    touchDragRef.current = null;
-    setDragState(null);
-    setDragOrder(null);
-    if (!drag.isActivated) return;
-    triggerHaptic(15);
-    const changed = drag.list.some((s, i) => s.id !== order[i]?.id);
-    if (changed) onReorder(drag.list);
-  };
 
   const top = order[0];
   const topTen = order.slice(0, 10);
@@ -1178,87 +1248,100 @@ function Payoff({
         </button>
       </div>
 
-      {displayOrder.length > 1 && (
-        <ol
-          className="mt-5 shrink-0 space-y-1"
-          onDragOver={handleDragOverRow}
-          onDrop={() => handleDrop(order.length)}
-        >
-          {visibleRows.map(({ song, i }) => {
-            const isMouseDrag =
-              dragState?.type === 'mouse' &&
-              dragState.songId === song.id;
-            const isTouchDrag =
-              dragState?.type === 'touch' &&
-              dragState.songId === song.id;
-            return (
-              <li
-                key={song.id}
-                data-song-card="true"
-                data-index={i}
-                draggable
-                onDragStart={() => handleDragStart(song)}
-                onDragOver={handleDragOverRow}
-                onDrop={(e) => handleRowDrop(e, i)}
-                onDragEnd={() => setDragState(null)}
-                className={`flex items-start gap-3 rounded-lg px-1 py-1 transition-all duration-150 ${
-                  isMouseDrag
-                    ? 'bg-slate-100 opacity-40'
-                    : isTouchDrag
-                      ? 'relative z-30 scale-[1.02] bg-slate-900 shadow-2xl ring-2 ring-[#FFC72C]'
-                      : ''
-                }`}
+      {order.length > 1 && (
+        <>
+          <div className="mt-6 shrink-0">
+            <h2 className="text-base font-black text-[#0C1220]">
+              Rank your songs
+            </h2>
+            <p className="mt-0.5 text-xs font-semibold text-slate-500">
+              Drag any song to move it.
+            </p>
+          </div>
+          <div className="relative mt-3 shrink-0">
+            <ol ref={listRef} className="space-y-1">
+              {order.map((song, i) => {
+                const isDragged = dragView?.songId === song.id;
+                let shiftY = 0;
+                if (dragView && !isDragged) {
+                  const { from, to, shift } = dragView;
+                  if (from < to && i > from && i <= to)
+                    shiftY = -shift;
+                  else if (to < from && i >= to && i < from)
+                    shiftY = shift;
+                }
+                return (
+                  <li
+                    key={song.id}
+                    data-row
+                    className="flex items-start gap-3 rounded-lg px-1 py-1"
+                    style={{
+                      transform: shiftY
+                        ? `translateY(${shiftY}px)`
+                        : undefined,
+                      transition: dragView
+                        ? 'transform 200ms ease'
+                        : undefined,
+                      visibility: isDragged
+                        ? 'hidden'
+                        : undefined,
+                    }}
+                  >
+                    <span className="w-6 shrink-0 text-xs font-black leading-5 text-slate-400">
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-[#0C1220]">
+                        {song.title}
+                      </span>
+                      <span className="block text-xs font-semibold text-slate-500">
+                        {song.album}
+                      </span>
+                    </span>
+                    <span
+                      onPointerDown={(e) =>
+                        handleHandlePointerDown(e, song, i)
+                      }
+                      aria-label={`Drag to reorder ${song.title}`}
+                      className="flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center text-lg text-[#0C1220] active:cursor-grabbing"
+                    >
+                      ≡
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            {dragView && (
+              <div
+                className="pointer-events-none absolute left-0 right-0 z-30 flex items-start gap-3 rounded-lg bg-white px-1 py-1 shadow-[0_18px_36px_rgba(12,18,32,0.28)] ring-1 ring-black/5"
+                style={{
+                  top: dragView.tops[dragView.from],
+                  transform: `translateY(${dragView.dy}px) scale(1.02)`,
+                  transition: dragView.settling
+                    ? 'transform 180ms ease'
+                    : undefined,
+                }}
               >
-                <span
-                  className={`w-6 shrink-0 text-xs font-black leading-5 ${
-                    isTouchDrag
-                      ? 'text-[#FFC72C]'
-                      : 'text-slate-400'
-                  }`}
-                >
-                  {i + 1}
+                <span className="w-6 shrink-0 text-xs font-black leading-5 text-[#0072CE]">
+                  {dragView.to + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span
-                    className={`block text-sm font-bold ${
-                      isTouchDrag
-                        ? 'text-white'
-                        : 'text-[#0C1220]'
-                    }`}
-                  >
-                    {song.title}
+                  <span className="block text-sm font-bold text-[#0C1220]">
+                    {order[dragView.from]?.title}
                   </span>
-                  <span
-                    className={`block text-xs font-semibold ${
-                      isTouchDrag
-                        ? 'text-slate-300'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    {song.album}
+                  <span className="block text-xs font-semibold text-slate-500">
+                    {order[dragView.from]?.album}
                   </span>
                 </span>
-                <span
-                  onTouchStart={(e) =>
-                    handleTouchStart(e, song, i)
-                  }
-                  onTouchMove={handleTouchMove}
-                  onTouchEnd={handleTouchEnd}
-                  onTouchCancel={handleTouchEnd}
-                  aria-label={`Drag to reorder ${song.title}`}
-                  className={`flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center text-lg transition-transform active:cursor-grabbing ${
-                    isTouchDrag
-                      ? 'scale-125 text-[#FFC72C]'
-                      : 'text-[#0C1220]'
-                  }`}
-                >
+                <span className="flex h-8 w-6 shrink-0 items-center justify-center text-lg text-[#0C1220]">
                   ≡
                 </span>
-              </li>
-            );
-          })}
-        </ol>
+              </div>
+            )}
+          </div>
+        </>
       )}
+
 
       <div className="mt-auto shrink-0 pt-6 text-center">
         <p className="text-xs font-semibold text-slate-400">

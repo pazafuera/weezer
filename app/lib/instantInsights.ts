@@ -55,6 +55,9 @@ export interface InsightFacts {
   pinkDealt: number;
   blueTotal: number;
   pinkTotal: number;
+  /** Songs dealt any verdict, per album — the widened-phase
+   *  detectors read first-verdict transitions off this. */
+  albumDealt: Record<string, number>;
 }
 
 export interface InsightSnapshot {
@@ -72,6 +75,12 @@ export interface InsightSnapshot {
   prevFacts: InsightFacts | null;
   /** Insight ids already shown this session. */
   shownIds: ReadonlySet<string>;
+  /** Which deck the snapshot comes from: the opening Blue +
+   *  Pinkerton scope, or the widened full catalog. Several
+   *  detectors belong to one phase only — album completions
+   *  are ticker lines in the duo and milestone cards once
+   *  widened; the widened-only voices stay quiet in the duo. */
+  phase: 'duo' | 'all';
 }
 
 const BLUE_ALBUM = 'The Blue Album';
@@ -97,12 +106,15 @@ export function deriveInsightFacts(
     pinkDealt: 0,
     blueTotal: 0,
     pinkTotal: 0,
+    albumDealt: {},
   };
   for (const song of scopedSongs) {
     if (song.album === BLUE_ALBUM) facts.blueTotal += 1;
     if (song.album === PINKERTON) facts.pinkTotal += 1;
     const bucket = triageMap[song.id];
     if (bucket === undefined) continue;
+    facts.albumDealt[song.album] =
+      (facts.albumDealt[song.album] ?? 0) + 1;
     if (song.album === BLUE_ALBUM) facts.blueDealt += 1;
     if (song.album === PINKERTON) facts.pinkDealt += 1;
     if (REAL_BUCKETS.indexOf(bucket as BucketType) === -1) continue;
@@ -130,6 +142,28 @@ interface Detector {
   priority: number;
   detect: (snap: InsightSnapshot) => Insight | null;
 }
+
+/** A widened-phase bucket-count milestone: the Banger pile
+ *  reaching a round number. Eligible from the moment the
+ *  count reaches the mark (fresh on the crossing check), so
+ *  an unshown one can still surface as rhythm filler while
+ *  the count sits on the number. */
+const bangerCountMilestone = (n: number): Detector => ({
+  key: `bangers-${n}`,
+  priority: 2,
+  detect: (snap) => {
+    if (snap.phase !== 'all') return null;
+    if (snap.facts.bangerCount < n) return null;
+    return {
+      id: `ms:bangers:${n}`,
+      emoji: '🤘',
+      text: `That's ${n} Bangers.`,
+      priority: 2,
+      fresh:
+        snap.prevFacts !== null && snap.prevFacts.bangerCount < n,
+    };
+  },
+});
 
 const DETECTORS: Detector[] = [
   // ── Priority 1: ranking movement ──────────────────────────
@@ -192,6 +226,9 @@ const DETECTORS: Detector[] = [
     key: 'blue-complete',
     priority: 2,
     detect: (snap) => {
+      // Duo phase only — once widened, an album completion
+      // is a milestone card in the deck, not a ticker line.
+      if (snap.phase === 'all') return null;
       if (
         CATALOG_BLUE_TOTAL === 0 ||
         snap.facts.blueDealt < CATALOG_BLUE_TOTAL
@@ -213,6 +250,7 @@ const DETECTORS: Detector[] = [
     key: 'pinkerton-complete',
     priority: 2,
     detect: (snap) => {
+      if (snap.phase === 'all') return null;
       if (
         CATALOG_PINK_TOTAL === 0 ||
         snap.facts.pinkDealt < CATALOG_PINK_TOTAL
@@ -227,6 +265,39 @@ const DETECTORS: Detector[] = [
         fresh:
           snap.prevFacts !== null &&
           snap.prevFacts.pinkDealt < CATALOG_PINK_TOTAL,
+      };
+    },
+  },
+
+  // Widened-phase Banger counts, biggest first so the
+  // largest reached mark wins a same-priority tie.
+  bangerCountMilestone(50),
+  bangerCountMilestone(25),
+  bangerCountMilestone(10),
+  {
+    // Widened phase only, and eligible only on the check
+    // right after the verdict lands (the previous facts
+    // advance every check, so the transition can be seen
+    // exactly once) — a "first song on the board" line
+    // served twenty songs late would be stale.
+    key: 'first-album-song',
+    priority: 2,
+    detect: (snap) => {
+      if (snap.phase !== 'all' || !snap.prevFacts) return null;
+      const prevDealt = snap.prevFacts.albumDealt;
+      const song = snap.scopedSongs.find(
+        (s) =>
+          snap.triageMap[s.id] !== undefined &&
+          (prevDealt[s.album] ?? 0) === 0 &&
+          snap.facts.albumDealt[s.album] === 1
+      );
+      if (!song) return null;
+      return {
+        id: `disc:first-album:${song.album}`,
+        emoji: '💿',
+        text: `First ${song.album} song on the board: ${song.title}.`,
+        priority: 2,
+        fresh: true,
       };
     },
   },
@@ -336,6 +407,29 @@ const DETECTORS: Detector[] = [
         id: `fav:top3:${top3.map((s) => s.id).join('|')}`,
         emoji: '🎵',
         text: `Your top three: ${top3.map((s) => s.title).join(', ')}.`,
+        priority: 4,
+        fresh: false,
+      };
+    },
+  },
+  {
+    // Widened phase only: the state of the top 10, named by
+    // its first three. The id folds in the top-three
+    // composition, so a reshuffled crown can speak again and
+    // an unchanged one never repeats.
+    key: 'top-ten-snapshot',
+    priority: 4,
+    detect: (snap) => {
+      if (snap.phase !== 'all') return null;
+      const top10 = snap.orderedTop.slice(0, 10);
+      if (top10.length < 10) return null;
+      const top3 = top10.slice(0, 3);
+      return {
+        id: `fav:top10:${top3.map((s) => s.id).join('|')}`,
+        emoji: '🏆',
+        text: `Your top 10 right now: ${top3
+          .map((s) => s.title)
+          .join(', ')}…`,
         priority: 4,
         fresh: false,
       };

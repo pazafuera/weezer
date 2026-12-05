@@ -9,6 +9,7 @@ import type { TriageValue } from '../context/WeezerContext';
 import {
   FULL_SONG_POOL,
   SINGLE_SONG_IDS,
+  getAlbumThemeByName,
 } from '../data/constants';
 import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
@@ -58,6 +59,17 @@ import type { Insight, InsightFacts } from '../lib/instantInsights';
  * sooner when a pick uncovers something interesting, and
  * each one lives for exactly that card. It replaced the
  * top-so-far card; face-offs and the payoff stay clean.
+ *
+ * The widened deck takes breaks the first 20 never needed.
+ * Milestone cards — an album finished, a count checkpoint
+ * (50 / 100 / 150 / 200) — interrupt as full-screen beats
+ * with the freshest insight riding along, because at 218
+ * scope the ticker alone is too easy to miss. And every
+ * second widened face-off stops settling neighbors and
+ * calibrates the newest verdict instead: the song just
+ * rated against an established song near the seat it
+ * landed in, so new tranches keep sharpening the order
+ * the earlier ones built.
  */
 
 const BLUE_ALBUM = 'The Blue Album';
@@ -129,7 +141,40 @@ const VERDICTS: {
 type Card =
   | { kind: 'song'; song: Song }
   | { kind: 'faceoff'; a: Song; b: Song; closing: boolean }
+  | { kind: 'milestone'; milestone: MilestoneData }
   | { kind: 'payoff' };
+
+/** A widened-phase milestone beat: an album completed or a
+ *  count checkpoint crossed. `theme` is the finished album's
+ *  colors; null is the count checkpoint, which stands on the
+ *  deck's pale-blue home field instead. */
+interface MilestoneData {
+  id: string;
+  headline: string;
+  sub: string;
+  theme: { bg: string; text: string } | null;
+  /** The freshest eligible insight at trigger time, shown
+   *  above the buttons — the can't-miss surface for it. */
+  insightText: string | null;
+}
+
+/** Total-sorted counts that earn a checkpoint card. */
+const CHECKPOINTS = [50, 100, 150, 200];
+
+/** The album-complete sub-line's bucket tallies, in bucket
+ *  order — only buckets the fan actually used appear. */
+const ALBUM_COUNT_LINES: {
+  bucket: TriageValue;
+  one: string;
+  many: string;
+}[] = [
+  { bucket: 'banger', one: 'Banger', many: 'Bangers' },
+  { bucket: 'slaps', one: 'Slaps', many: 'Slaps' },
+  { bucket: 'mid', one: 'Mid', many: 'Mids' },
+  { bucket: 'skip', one: 'Skip', many: 'Skips' },
+  { bucket: 'trash', one: 'Trash', many: 'Trash' },
+  { bucket: 'unknown', one: "Don't Know It", many: "Don't Know It" },
+];
 
 const pairKey = (a: string, b: string): string =>
   a < b ? `${a}|${b}` : `${b}|${a}`;
@@ -172,6 +217,19 @@ export default function StepInstantSort({
   const verdictsSinceFaceoffRef = useRef(0);
   const closingServedRef = useRef(0);
   const lockRef = useRef(false);
+
+  // ── Widened-phase rhythm ────────────────────────────────
+  /** Face-offs served since the deck widened — the count
+   *  the odd/even alternation reads (odd settles neighbors,
+   *  even calibrates the newest verdict). */
+  const widenedFaceoffsRef = useRef(0);
+  /** A milestone that triggered on the verdict that queued
+   *  a face-off: it waits the pair out and takes its card
+   *  the moment the face-off resolves. */
+  const pendingMilestoneRef = useRef<MilestoneData | null>(null);
+  /** Milestone ids already earned this session — a trigger
+   *  is a one-way flip, and this is the belt to its braces. */
+  const shownMilestoneIdsRef = useRef<Set<string>>(new Set());
 
   // ── Live insight ticker ─────────────────────────────────
   // The deck's only in-flight commentary (it replaced the
@@ -270,6 +328,7 @@ export default function StepInstantSort({
       facts,
       prevFacts: prevFactsRef.current,
       shownIds: shownInsightIdsRef.current,
+      phase: scope,
     });
     prevTopRef.current = ordered;
     prevFactsRef.current = facts;
@@ -360,6 +419,158 @@ export default function StepInstantSort({
     return { a: ranked[0], b: ranked[1] };
   };
 
+  /** A calibration pair for the widened phase: the song
+   *  just verdicted against an established song near the
+   *  seat it landed in — within five places either way on
+   *  the current order, an earlier-tranche song (the
+   *  opening twenty) preferred, then the nearest seat.
+   *  Already-settled pairings are skipped (they teach
+   *  nothing twice). Null when the verdict has no seat to
+   *  calibrate (Don't Know It) or no candidate qualifies —
+   *  the caller falls back to the neighbor pair. The pair
+   *  comes back in rank order, higher seat first, like
+   *  every other face-off. */
+  const pickCalibrationPair = (
+    list: Song[],
+    map: Record<string, TriageValue>,
+    recent: Song
+  ): { a: Song; b: Song } | null => {
+    if (!isRealBucket(map[recent.id])) return null;
+    const ranked = rankedInScope(list, map);
+    const seat = ranked.findIndex((s) => s.id === recent.id);
+    if (seat === -1) return null;
+    const settled = settledPairsRef.current;
+    const candidates: {
+      song: Song;
+      idx: number;
+      dist: number;
+      established: boolean;
+    }[] = [];
+    const lo = Math.max(0, seat - 5);
+    const hi = Math.min(ranked.length - 1, seat + 5);
+    for (let i = lo; i <= hi; i++) {
+      if (i === seat) continue;
+      const other = ranked[i];
+      if (settled.has(pairKey(recent.id, other.id))) continue;
+      candidates.push({
+        song: other,
+        idx: i,
+        dist: Math.abs(i - seat),
+        established: DUO_IDS.has(other.id),
+      });
+    }
+    if (candidates.length === 0) return null;
+    candidates.sort(
+      (x, y) =>
+        Number(y.established) - Number(x.established) ||
+        x.dist - y.dist ||
+        x.idx - y.idx
+    );
+    const pick = candidates[0];
+    return pick.idx < seat
+      ? { a: pick.song, b: recent }
+      : { a: recent, b: pick.song };
+  };
+
+  /** Did this verdict earn a milestone card? Two widened-
+   *  phase triggers, both one-way flips measured between
+   *  the pre- and post-verdict maps: the verdicted song's
+   *  album became fully rated, or the total sorted count
+   *  crossed a checkpoint. Both on one verdict make ONE
+   *  card — the album's headline, the checkpoint folded
+   *  into its sub-line. The card also adopts the freshest
+   *  eligible insight (marked shown, so the ticker won't
+   *  repeat it) — milestones are where an insight can't
+   *  be missed. */
+  const detectMilestone = (
+    song: Song,
+    prevMap: Record<string, TriageValue>,
+    nextMap: Record<string, TriageValue>,
+    nextMaster: Song[]
+  ): MilestoneData | null => {
+    const albumSongs = FULL_SONG_POOL.filter(
+      (s) => s.album === song.album
+    );
+    const albumHit =
+      albumSongs.length > 0 &&
+      !albumSongs.every((s) => prevMap[s.id] !== undefined) &&
+      albumSongs.every((s) => nextMap[s.id] !== undefined)
+        ? song.album
+        : null;
+    const prevDealt = FULL_ORDER.filter(
+      (s) => prevMap[s.id] !== undefined
+    ).length;
+    const nextDealt = FULL_ORDER.filter(
+      (s) => nextMap[s.id] !== undefined
+    ).length;
+    const checkpoint =
+      CHECKPOINTS.find(
+        (n) => prevDealt < n && nextDealt >= n
+      ) ?? null;
+
+    const shown = shownMilestoneIdsRef.current;
+    const albumFresh =
+      albumHit !== null && !shown.has(`album:${albumHit}`);
+    const checkpointFresh =
+      checkpoint !== null && !shown.has(`checkpoint:${checkpoint}`);
+    if (!albumFresh && !checkpointFresh) return null;
+
+    let headline: string;
+    let sub: string;
+    let theme: { bg: string; text: string } | null = null;
+    let id: string;
+    if (albumFresh && albumHit !== null) {
+      id = `album:${albumHit}`;
+      headline = `That's every ${albumHit} song.`;
+      const parts: string[] = [];
+      for (const line of ALBUM_COUNT_LINES) {
+        const count = albumSongs.filter(
+          (s) => nextMap[s.id] === line.bucket
+        ).length;
+        if (count > 0) {
+          parts.push(`${count} ${count === 1 ? line.one : line.many}`);
+        }
+      }
+      sub = parts.join(' · ');
+      if (checkpointFresh && checkpoint !== null) {
+        sub = `${sub} · That's also song #${checkpoint}.`;
+        id += `+checkpoint:${checkpoint}`;
+      }
+      theme = getAlbumThemeByName(albumHit);
+    } else if (checkpoint !== null) {
+      id = `checkpoint:${checkpoint}`;
+      headline = `${checkpoint} songs sorted.`;
+      const top = rankedInScope(nextMaster, nextMap)[0];
+      sub = `${FULL_ORDER.length - checkpoint} to go.`;
+      if (top) sub += ` Current #1: ${top.title}.`;
+    } else {
+      return null;
+    }
+    shown.add(id);
+    if (albumFresh && albumHit !== null) {
+      shown.add(`album:${albumHit}`);
+    }
+    if (checkpointFresh && checkpoint !== null) {
+      shown.add(`checkpoint:${checkpoint}`);
+    }
+
+    const facts = deriveInsightFacts(scopeSongs, nextMap);
+    const eligible = getEligibleInsights({
+      scopedSongs: scopeSongs,
+      triageMap: nextMap,
+      orderedTop: rankedInScope(nextMaster, nextMap),
+      prevOrderedTop: prevTopRef.current,
+      facts,
+      prevFacts: prevFactsRef.current,
+      shownIds: shownInsightIdsRef.current,
+      phase: scope,
+    });
+    const pick = eligible.find((i) => i.fresh) ?? eligible[0] ?? null;
+    if (pick) shownInsightIdsRef.current.add(pick.id);
+
+    return { id, headline, sub, theme, insightText: pick?.text ?? null };
+  };
+
   const lock = (): boolean => {
     if (lockRef.current) return true;
     lockRef.current = true;
@@ -416,20 +627,52 @@ export default function StepInstantSort({
       (s) => nextMap[s.id] !== undefined
     ).length;
 
+    // Widened-phase milestones are read off this verdict
+    // before the next card is chosen: the card pre-empts
+    // the next song, but never a face-off — when a pair is
+    // due it queues behind it instead.
+    const milestone =
+      scope === 'all'
+        ? detectMilestone(song, triageMap, nextMap, nextMaster)
+        : null;
+
     if (scope === 'duo' && dealt >= DUO_DECK.length) {
       closingServedRef.current = 0;
       serveClosingOrPayoff(nextMaster, nextMap);
       return;
     }
     if (scope === 'all' && dealt >= FULL_ORDER.length) {
-      window.setTimeout(() => onFinishAll(), 0);
+      if (milestone) {
+        setCard({ kind: 'milestone', milestone });
+      } else {
+        // Deferred a tick so the page's finish handler reads
+        // the state this last verdict committed.
+        window.setTimeout(() => onFinishAll(), 0);
+      }
       return;
     }
     verdictsSinceFaceoffRef.current += 1;
     if (verdictsSinceFaceoffRef.current >= 5) {
-      const pair = pickPair(nextMaster, nextMap);
+      let pair: { a: Song; b: Song } | null = null;
+      if (scope === 'all') {
+        // Alternate the widened face-offs: odd ones settle
+        // neighbors as always; even ones calibrate the song
+        // just verdicted against an established song near
+        // its seat (neighbor pair when no candidate
+        // qualifies). Only a served face-off advances the
+        // count.
+        const nextFaceoff = widenedFaceoffsRef.current + 1;
+        if (nextFaceoff % 2 === 0) {
+          pair = pickCalibrationPair(nextMaster, nextMap, song);
+        }
+        if (!pair) pair = pickPair(nextMaster, nextMap);
+        if (pair) widenedFaceoffsRef.current = nextFaceoff;
+      } else {
+        pair = pickPair(nextMaster, nextMap);
+      }
       if (pair) {
         verdictsSinceFaceoffRef.current = 0;
+        if (milestone) pendingMilestoneRef.current = milestone;
         setCard({
           kind: 'faceoff',
           a: pair.a,
@@ -438,6 +681,10 @@ export default function StepInstantSort({
         });
         return;
       }
+    }
+    if (milestone) {
+      setCard({ kind: 'milestone', milestone });
+      return;
     }
     serveNextSong(nextMap, scopeSongs);
   };
@@ -463,6 +710,14 @@ export default function StepInstantSort({
     if (card.kind === 'faceoff' && card.closing) {
       closingServedRef.current += 1;
       serveClosingOrPayoff(reordered, triageMap);
+      return;
+    }
+    // A milestone that triggered on the verdict that queued
+    // this face-off takes its card now the pair is settled.
+    if (pendingMilestoneRef.current) {
+      const milestone = pendingMilestoneRef.current;
+      pendingMilestoneRef.current = null;
+      setCard({ kind: 'milestone', milestone });
       return;
     }
     serveNextSong(triageMap, scopeSongs);
@@ -491,6 +746,23 @@ export default function StepInstantSort({
     setScope('all');
     verdictsSinceFaceoffRef.current = 0;
     const next = FULL_ORDER.find((s) => triageMap[s.id] === undefined);
+    if (next) {
+      setCard({ kind: 'song', song: next });
+    } else {
+      window.setTimeout(() => onFinishAll(), 0);
+    }
+  };
+
+  /** "Keep going" on a milestone card: deal whatever the
+   *  widened deck has left — or, when the milestone rode
+   *  the final verdict, take the finish path. ("Take a
+   *  break" is the plain exit; every verdict is already
+   *  persisted by its own write, so there is nothing
+   *  extra to save.) */
+  const handleMilestoneContinue = () => {
+    const next = FULL_ORDER.find(
+      (s) => triageMap[s.id] === undefined
+    );
     if (next) {
       setCard({ kind: 'song', song: next });
     } else {
@@ -656,6 +928,14 @@ export default function StepInstantSort({
               </span>
             </div>
           </div>
+        )}
+
+        {card.kind === 'milestone' && (
+          <MilestoneCard
+            milestone={card.milestone}
+            onKeepGoing={handleMilestoneContinue}
+            onBreak={handleExit}
+          />
         )}
 
         {card.kind === 'payoff' && (
@@ -883,6 +1163,94 @@ function TickerLine({
         </span>
       </div>
       {dismissButton}
+    </div>
+  );
+}
+
+/**
+ * A milestone beat in the widened deck: full-screen and
+ * edge-to-edge like the payoff, in the payoff's type voice.
+ * An album completion stands on the album's own colors; a
+ * count checkpoint stands on the deck's pale-blue home
+ * field. The freshest insight rides as a small line above
+ * the buttons — this is the surface where it can't be
+ * missed. "Keep going" resumes the deck; "Take a break"
+ * leaves for the dashboard with nothing left to save.
+ */
+function MilestoneCard({
+  milestone,
+  onKeepGoing,
+  onBreak,
+}: {
+  milestone: MilestoneData;
+  onKeepGoing: () => void;
+  onBreak: () => void;
+}) {
+  const theme = milestone.theme;
+  const fg = theme ? theme.text : '#0C1220';
+  // The primary pill must contrast with the field: white on
+  // the dark album fields and the pale checkpoint field
+  // takes the brand blue; a light album field takes ink.
+  const primaryBg =
+    theme === null ? '#0072CE' : theme.text === '#fff' ? '#FFFFFF' : '#0C1220';
+  const primaryFg =
+    theme === null ? '#FFFFFF' : theme.text === '#fff' ? '#0C1220' : '#FFFFFF';
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col px-6"
+      style={{
+        backgroundColor: theme ? theme.bg : '#E9F4FC',
+        ...(theme
+          ? {}
+          : {
+              backgroundImage:
+                'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+              backgroundSize: '22px 22px',
+            }),
+        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+      }}
+    >
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
+        <h2
+          className="text-4xl font-black leading-[1.05] sm:text-5xl"
+          style={{ color: fg }}
+        >
+          {milestone.headline}
+        </h2>
+        <p
+          className="mt-3 text-base font-bold opacity-80"
+          style={{ color: fg }}
+        >
+          {milestone.sub}
+        </p>
+      </div>
+      <div className="shrink-0 text-center">
+        {milestone.insightText && (
+          <p
+            className="mb-4 text-sm font-semibold opacity-70"
+            style={{ color: fg }}
+          >
+            {milestone.insightText}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={onKeepGoing}
+          className="w-full cursor-pointer rounded-full px-6 py-4 text-lg font-black shadow-[0_14px_30px_rgba(12,18,32,0.18)] transition-all active:scale-[0.98]"
+          style={{ backgroundColor: primaryBg, color: primaryFg }}
+        >
+          Keep going
+        </button>
+        <button
+          type="button"
+          onClick={onBreak}
+          className="mt-2 cursor-pointer px-4 py-2 text-sm font-black opacity-70 transition-all hover:opacity-100 active:scale-[0.98]"
+          style={{ color: fg }}
+        >
+          Take a break
+        </button>
+      </div>
     </div>
   );
 }

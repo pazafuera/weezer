@@ -24,9 +24,11 @@ import { loadSortPath, saveSortPath } from '../lib/sortPath';
  *
  * The step renders as a fixed full-viewport overlay (z-40:
  * over the shell's header and footer, under its z-50 drawer
- * and claim prompts) with its own field and safe-area
- * padding; a quiet ✕ in the deck header exits to the
- * dashboard.
+ * and claim prompts) whose surfaces fill the screen edge to
+ * edge — the album color on song and face-off cards, white
+ * on the payoff — with safe-area insets only where content
+ * meets the notch or home indicator; a quiet ✕ in the deck
+ * header exits to the dashboard.
  *
  * Scope opens at the Blue Album + Pinkerton (20 songs, dealt
  * alternating albums in track order). Face-offs interrupt
@@ -350,72 +352,71 @@ export default function StepInstantSort({
   // splash and the game send people too.
   const handleExit = () => navigateTo('dashboard');
 
-  return (
+  // The deck header — counter, progress, top-so-far — sits
+  // on the album color: white text, a translucent track,
+  // and the strip's white rows unchanged. On face-off cards
+  // it overlays the top panel (taps pass through to the
+  // panel beneath; only the ✕ takes them).
+  const headerContent = (
     <div
-      className="fixed inset-0 z-40 flex h-[100dvh] flex-col bg-[#E9F4FC] px-4 sm:px-6 lg:px-8"
-      style={{
-        backgroundImage:
-          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
-        backgroundSize: '22px 22px',
-        paddingTop: 'max(1rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
-      }}
+      className="px-4 pb-3 sm:px-6"
+      style={{ paddingTop: 'max(1rem, env(safe-area-inset-top))' }}
     >
-      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
-        {card.kind !== 'payoff' && (
-          <div className="shrink-0 pb-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="shrink-0 text-base font-black text-[#0C1220]">
-                Song {position} of {total}
-              </span>
-              <button
-                type="button"
-                onClick={handleExit}
-                aria-label="Close"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#0C1220]/15">
+      <div className="flex items-center justify-between gap-3">
+        <span className="shrink-0 text-base font-black text-white">
+          Song {position} of {total}
+        </span>
+        <button
+          type="button"
+          onClick={handleExit}
+          aria-label="Close"
+          className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
+        >
+          ✕
+        </button>
+      </div>
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
+        <div
+          className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
+          style={{
+            width: `${Math.round((dealtCount / total) * 100)}%`,
+          }}
+        />
+      </div>
+      {topSoFar.length > 0 && (
+        <div className="mt-2.5">
+          <span className="text-[11px] font-black uppercase tracking-[0.14em] text-white/70">
+            Your top so far
+          </span>
+          <div className="mt-1.5 flex flex-col gap-1">
+            {topSoFar.map((song, i) => (
               <div
-                className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
-                style={{
-                  width: `${Math.round((dealtCount / total) * 100)}%`,
-                }}
-              />
-            </div>
-            {topSoFar.length > 0 && (
-              <div className="mt-2.5">
-                <span className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">
-                  Your top so far
+                key={song.id}
+                className="flex items-baseline gap-2 rounded-xl bg-white px-3 py-1.5 shadow-[0_4px_12px_rgba(12,18,32,0.06)]"
+              >
+                <span className="shrink-0 text-sm font-black text-[#0072CE]">
+                  {i + 1}
                 </span>
-                <div className="mt-1.5 flex flex-col gap-1">
-                  {topSoFar.map((song, i) => (
-                    <div
-                      key={song.id}
-                      className="flex items-baseline gap-2 rounded-xl bg-white px-3 py-1.5 shadow-[0_4px_12px_rgba(12,18,32,0.06)]"
-                    >
-                      <span className="shrink-0 text-sm font-black text-[#0072CE]">
-                        {i + 1}
-                      </span>
-                      <span className="text-sm font-bold leading-snug text-[#0C1220]">
-                        {song.title}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <span className="text-sm font-bold leading-snug text-[#0C1220]">
+                  {song.title}
+                </span>
               </div>
-            )}
+            ))}
           </div>
-        )}
+        </div>
+      )}
+    </div>
+  );
 
+  return (
+    <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col bg-white">
         {card.kind === 'song' && (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
-            <div
-              className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center"
-              style={{ backgroundColor: bandFor(card.song) }}
-            >
+          <div
+            className="flex min-h-0 flex-1 flex-col"
+            style={{ backgroundColor: bandFor(card.song) }}
+          >
+            <div className="shrink-0">{headerContent}</div>
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
               <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {card.song.album} · {card.song.year}
               </span>
@@ -423,27 +424,35 @@ export default function StepInstantSort({
                 {card.song.title}
               </h2>
             </div>
-            <div className="grid shrink-0 grid-cols-3 gap-2.5 p-4">
-              {VERDICTS.map((v) => (
-                <button
-                  key={v.bucket}
-                  type="button"
-                  onClick={() => handleVerdict(card.song, v.bucket)}
-                  className="cursor-pointer rounded-2xl bg-[#F1F5F9] px-2 py-4 text-sm font-black text-[#0C1220] transition-all hover:bg-[#E2E8F0] active:scale-[0.98]"
-                >
-                  <span className="mr-1.5" aria-hidden="true">
-                    {v.emoji}
-                  </span>
-                  {v.label}
-                </button>
-              ))}
+            <div className="shrink-0 rounded-t-[28px] bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
+              <div
+                className="grid grid-cols-3 gap-2.5 px-4 pt-4 sm:px-6"
+                style={{
+                  paddingBottom:
+                    'max(1rem, env(safe-area-inset-bottom))',
+                }}
+              >
+                {VERDICTS.map((v) => (
+                  <button
+                    key={v.bucket}
+                    type="button"
+                    onClick={() => handleVerdict(card.song, v.bucket)}
+                    className="cursor-pointer rounded-2xl bg-[#F1F5F9] px-2 py-4 text-sm font-black text-[#0C1220] transition-all hover:bg-[#E2E8F0] active:scale-[0.98]"
+                  >
+                    <span className="mr-1.5" aria-hidden="true">
+                      {v.emoji}
+                    </span>
+                    {v.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
 
         {card.kind === 'faceoff' && (
-          <div className="relative flex min-h-0 flex-1 flex-col gap-3 rounded-[28px] bg-white p-3 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
-            {[card.a, card.b].map((song) => (
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {[card.a, card.b].map((song, i) => (
               <button
                 key={song.id}
                 type="button"
@@ -453,7 +462,9 @@ export default function StepInstantSort({
                     song.id === card.a.id ? card.b : card.a
                   )
                 }
-                className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-[20px] px-6 py-6 text-center transition-all active:scale-[0.99]"
+                className={`flex min-h-0 flex-1 cursor-pointer flex-col items-center px-6 text-center transition-all active:scale-[0.99] ${
+                  i === 0 ? 'justify-end pb-10' : 'justify-start pt-10'
+                }`}
                 style={{ backgroundColor: bandFor(song) }}
               >
                 <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
@@ -464,9 +475,12 @@ export default function StepInstantSort({
                 </span>
               </button>
             ))}
-            <span className="pointer-events-none absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]">
+            <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]">
               VS
             </span>
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
+              {headerContent}
+            </div>
           </div>
         )}
 
@@ -477,7 +491,6 @@ export default function StepInstantSort({
             onShack={() => navigateTo('lore')}
           />
         )}
-      </div>
     </div>
   );
 }
@@ -500,7 +513,13 @@ function Payoff({
   const pinkInTopTen = topTen.length - blueInTopTen;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[28px] bg-white p-5 shadow-[0_14px_30px_rgba(12,18,32,0.08)] sm:p-6">
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-white px-5 sm:px-6"
+      style={{
+        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+      }}
+    >
       {top && (
         <div
           className="shrink-0 rounded-[20px] px-5 py-5 text-center"

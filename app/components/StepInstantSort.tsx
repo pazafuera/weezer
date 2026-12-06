@@ -71,9 +71,12 @@ import { exportNodeAsPng } from './shareables/exportImage';
  *
  * The widened deck takes breaks the first 20 never needed.
  * Milestone cards — an album finished, a count checkpoint
- * (50 / 100 / 150 / 200) — interrupt as full-screen beats
- * with the freshest insight riding along, because at 218
- * scope the ticker alone is too easy to miss. And every
+ * (every 20 from 40 to 200) — interrupt as full-screen
+ * beats with the freshest insight riding along, because at
+ * 218 scope the ticker alone is too easy to miss. Cards
+ * never land back to back: an album that finishes within
+ * 10 verdicts of the last card is held, then served once
+ * the gap has passed or folded into the next checkpoint. And every
  * second widened face-off stops settling neighbors and
  * calibrates the newest verdict instead: the song just
  * rated against an established song near the seat it
@@ -356,7 +359,7 @@ interface MilestoneData {
   headline: string;
   sub: string;
   theme: { bg: string; text: string } | null;
-  /** The count checkpoint this card marks (50/100/150/200),
+  /** The count checkpoint this card marks (40/60/…/200),
    *  or null on an album-only card. A combined card carries
    *  both a theme and a checkpoint. Checkpoint cards show
    *  the fan's current top 10 as a drag list. */
@@ -366,8 +369,28 @@ interface MilestoneData {
   insightText: string | null;
 }
 
-/** Total-sorted counts that earn a checkpoint card. */
-const CHECKPOINTS = [50, 100, 150, 200];
+/** Total-sorted counts that earn a checkpoint card —
+ *  every 20 verdicts through the widened phase, with the
+ *  payoff at 20 anchoring the rhythm. (218 is the deck's
+ *  finish, not a checkpoint.) */
+const CHECKPOINTS = [40, 60, 80, 100, 120, 140, 160, 180, 200];
+
+/** The anti-clump rule: no two milestone cards land within
+ *  this many verdicts of each other. An album that finishes
+ *  inside the window is held — served once the gap has
+ *  passed, or folded into the next checkpoint card.
+ *  Checkpoints themselves are never held. */
+const MIN_MILESTONE_GAP = 10;
+
+/** An album completion, captured at the verdict that
+ *  finished it: the album's name and its bucket-tally line.
+ *  The tallies are final the moment the album completes —
+ *  every song is rated, and verdicts never revisit one —
+ *  so a held album can wait with its numbers already true. */
+interface AlbumFinish {
+  album: string;
+  tallies: string;
+}
 
 /** The album-complete sub-line's bucket tallies, in bucket
  *  order — only buckets the fan actually used appear. */
@@ -439,6 +462,16 @@ export default function StepInstantSort({
   /** Milestone ids already earned this session — a trigger
    *  is a one-way flip, and this is the belt to its braces. */
   const shownMilestoneIdsRef = useRef<Set<string>>(new Set());
+  /** Album completions held by the anti-clump rule: earned
+   *  inside the minimum gap after the last card shown.
+   *  They wait here — never dropped — until the gap passes
+   *  and a verdict serves them, or a checkpoint folds them
+   *  into its own card. */
+  const heldAlbumsRef = useRef<AlbumFinish[]>([]);
+  /** Total dealt when the last milestone card was served —
+   *  the clock the anti-clump gap is measured against.
+   *  Null until the widened phase shows its first card. */
+  const lastMilestoneDealtRef = useRef<number | null>(null);
 
   // ── Live insight ticker ─────────────────────────────────
   // The deck's only in-flight commentary (it replaced the
@@ -833,56 +866,39 @@ export default function StepInstantSort({
       : { a: recent, b: pick.song };
   };
 
-  /** Did this verdict earn a milestone card? Two widened-
-   *  phase triggers, both one-way flips measured between
-   *  the pre- and post-verdict maps: the verdicted song's
-   *  album became fully rated, or the total sorted count
-   *  crossed a checkpoint. Both on one verdict make ONE
-   *  card — the album's headline, the checkpoint folded
-   *  into its sub-line. The card also adopts the freshest
-   *  eligible insight (marked shown, so the ticker won't
-   *  repeat it) — milestones are where an insight can't
-   *  be missed. */
-  const detectMilestone = (
+  /** Plan this verdict's milestone card, if any. Two
+   *  widened-phase triggers, both one-way flips measured
+   *  between the pre- and post-verdict maps: the verdicted
+   *  song's album became fully rated, or the total sorted
+   *  count crossed a checkpoint. Pacing: checkpoints are
+   *  the ladder's anchors and serve the moment they cross;
+   *  an album card serves only once MIN_MILESTONE_GAP
+   *  verdicts have passed since the last card shown —
+   *  inside the window the album is HELD, and a later
+   *  verdict serves it once the gap has passed, while the
+   *  next checkpoint folds it (and any album finishing on
+   *  that same verdict) into one combined card. Two albums
+   *  held together serve as one card naming both. The card
+   *  adopts the freshest eligible insight at serve time
+   *  (marked shown, so the ticker won't repeat it) —
+   *  milestones are where an insight can't be missed. */
+  const planMilestone = (
     song: Song,
     prevMap: Record<string, TriageValue>,
     nextMap: Record<string, TriageValue>,
     nextMaster: Song[]
   ): MilestoneData | null => {
+    // ── Detection: what did this verdict finish? ─────────
     const albumSongs = FULL_SONG_POOL.filter(
       (s) => s.album === song.album
     );
-    const albumHit =
+    let finished: AlbumFinish | null = null;
+    if (
       albumSongs.length > 0 &&
       !albumSongs.every((s) => prevMap[s.id] !== undefined) &&
-      albumSongs.every((s) => nextMap[s.id] !== undefined)
-        ? song.album
-        : null;
-    const prevDealt = FULL_ORDER.filter(
-      (s) => prevMap[s.id] !== undefined
-    ).length;
-    const nextDealt = FULL_ORDER.filter(
-      (s) => nextMap[s.id] !== undefined
-    ).length;
-    const checkpoint =
-      CHECKPOINTS.find(
-        (n) => prevDealt < n && nextDealt >= n
-      ) ?? null;
-
-    const shown = shownMilestoneIdsRef.current;
-    const albumFresh =
-      albumHit !== null && !shown.has(`album:${albumHit}`);
-    const checkpointFresh =
-      checkpoint !== null && !shown.has(`checkpoint:${checkpoint}`);
-    if (!albumFresh && !checkpointFresh) return null;
-
-    let headline: string;
-    let sub: string;
-    let theme: { bg: string; text: string } | null = null;
-    let id: string;
-    if (albumFresh && albumHit !== null) {
-      id = `album:${albumHit}`;
-      headline = `That's every ${albumHit} song.`;
+      albumSongs.every((s) => nextMap[s.id] !== undefined) &&
+      !shownMilestoneIdsRef.current.has(`album:${song.album}`)
+    ) {
       const parts: string[] = [];
       for (const line of ALBUM_COUNT_LINES) {
         const count = albumSongs.filter(
@@ -892,28 +908,105 @@ export default function StepInstantSort({
           parts.push(`${count} ${count === 1 ? line.one : line.many}`);
         }
       }
-      sub = parts.join(' · ');
-      if (checkpointFresh && checkpoint !== null) {
-        sub = `${sub} · That's also song #${checkpoint}.`;
-        id += `+checkpoint:${checkpoint}`;
+      finished = { album: song.album, tallies: parts.join(' · ') };
+    }
+    const prevDealt = FULL_ORDER.filter(
+      (s) => prevMap[s.id] !== undefined
+    ).length;
+    const nextDealt = FULL_ORDER.filter(
+      (s) => nextMap[s.id] !== undefined
+    ).length;
+    const crossed =
+      CHECKPOINTS.find((n) => prevDealt < n && nextDealt >= n) ??
+      null;
+    const checkpoint =
+      crossed !== null &&
+      !shownMilestoneIdsRef.current.has(`checkpoint:${crossed}`)
+        ? crossed
+        : null;
+
+    // ── Pacing: serve now, hold, or fold? ────────────────
+    const lastShown = lastMilestoneDealtRef.current;
+    const gapPassed =
+      lastShown === null ||
+      nextDealt - lastShown >= MIN_MILESTONE_GAP;
+    // On the deck's final verdict there is no later verdict
+    // to serve a held album — whatever is held rides the
+    // last card out, gap or no gap, rather than being lost.
+    const finalVerdict = nextDealt >= FULL_ORDER.length;
+
+    let albums: AlbumFinish[] = [];
+    let serveCheckpoint: number | null = null;
+    if (checkpoint !== null) {
+      // A checkpoint anchors: held albums fold into it,
+      // along with an album finishing on this very verdict.
+      albums = [...heldAlbumsRef.current];
+      if (finished) albums.push(finished);
+      heldAlbumsRef.current = [];
+      serveCheckpoint = checkpoint;
+    } else if (finished !== null && !gapPassed && !finalVerdict) {
+      // Too soon after the last card: hold this album. It
+      // is not marked shown and not dropped — a later
+      // verdict serves it once the gap has passed.
+      heldAlbumsRef.current = [...heldAlbumsRef.current, finished];
+      return null;
+    } else if (
+      heldAlbumsRef.current.length > 0 &&
+      (gapPassed || finalVerdict)
+    ) {
+      // The gap has passed: held albums take their card,
+      // with this verdict's own finish riding along.
+      albums = heldAlbumsRef.current;
+      heldAlbumsRef.current = [];
+      if (finished) albums.push(finished);
+    } else if (finished !== null) {
+      albums = [finished];
+    } else {
+      return null;
+    }
+
+    // ── Compose the card ─────────────────────────────────
+    const shown = shownMilestoneIdsRef.current;
+    let headline: string;
+    let sub: string;
+    let theme: { bg: string; text: string } | null = null;
+    let id: string;
+    if (albums.length > 0) {
+      id = albums.map((a) => `album:${a.album}`).join('+');
+      const names =
+        albums.length === 1
+          ? albums[0].album
+          : `${albums
+              .slice(0, -1)
+              .map((a) => a.album)
+              .join(', ')} and ${albums[albums.length - 1].album}`;
+      headline = `That's every ${names} song.`;
+      sub =
+        albums.length === 1
+          ? albums[0].tallies
+          : albums
+              .map((a) => `${a.album}: ${a.tallies}`)
+              .join(' · ');
+      if (serveCheckpoint !== null) {
+        sub = `${sub} · That's also song #${serveCheckpoint}.`;
+        id += `+checkpoint:${serveCheckpoint}`;
       }
-      theme = getAlbumThemeByName(albumHit);
-    } else if (checkpoint !== null) {
-      id = `checkpoint:${checkpoint}`;
-      headline = `${checkpoint} songs sorted.`;
+      theme = getAlbumThemeByName(albums[0].album);
+    } else if (serveCheckpoint !== null) {
+      id = `checkpoint:${serveCheckpoint}`;
+      headline = `${serveCheckpoint} songs sorted.`;
       const top = rankedInScope(nextMaster, nextMap)[0];
-      sub = `${FULL_ORDER.length - checkpoint} to go.`;
+      sub = `${FULL_ORDER.length - serveCheckpoint} to go.`;
       if (top) sub += ` Current #1: ${top.title}.`;
     } else {
       return null;
     }
     shown.add(id);
-    if (albumFresh && albumHit !== null) {
-      shown.add(`album:${albumHit}`);
+    for (const a of albums) shown.add(`album:${a.album}`);
+    if (serveCheckpoint !== null) {
+      shown.add(`checkpoint:${serveCheckpoint}`);
     }
-    if (checkpointFresh && checkpoint !== null) {
-      shown.add(`checkpoint:${checkpoint}`);
-    }
+    lastMilestoneDealtRef.current = nextDealt;
 
     const facts = deriveInsightFacts(scopeSongs, nextMap);
     const eligible = getEligibleInsights({
@@ -929,14 +1022,12 @@ export default function StepInstantSort({
     const pick = eligible.find((i) => i.fresh) ?? eligible[0] ?? null;
     if (pick) shownInsightIdsRef.current.add(pick.id);
 
-    const checkpointValue =
-      checkpointFresh && checkpoint !== null ? checkpoint : null;
     return {
       id,
       headline,
       sub,
       theme,
-      checkpoint: checkpointValue,
+      checkpoint: serveCheckpoint,
       insightText: pick?.text ?? null,
     };
   };
@@ -1017,7 +1108,7 @@ export default function StepInstantSort({
     // due it queues behind it instead.
     const milestone =
       scope === 'all'
-        ? detectMilestone(song, triageMap, nextMap, nextMaster)
+        ? planMilestone(song, triageMap, nextMap, nextMaster)
         : null;
 
     // The commit above lands exactly as it always has.

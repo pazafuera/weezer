@@ -105,7 +105,7 @@ export function SortingIncompleteNotice({
     : countCategorizedSongs(triageMap);
   if (sortedCount >= total) return null;
   return (
-    <div className="bg-amber-400 border border-amber-500 rounded-[28px] px-4 py-[14px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+    <div className="bg-[#FFC72C] rounded-[28px] px-4 py-[15px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
       <p className="text-sm sm:text-base font-bold text-slate-950 leading-snug text-center">
         You haven&apos;t finished sorting — {sortedCount} of {total} songs
         sorted. This page only covers the songs you&apos;ve sorted so far.{' '}

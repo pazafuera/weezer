@@ -832,6 +832,16 @@ export default function Step2Refine({
               const isTouchDrag = dragState?.type === 'touch' && dragState.bucket === bucket && dragState.songId === song.id;
 
               return (
+                // Row height ≈72px (py-4 over the two-line
+                // content) — Mark, Dec 6, 2026: the old ~60px
+                // rows were too narrow to grab and drag. No
+                // height constant lives anywhere: the mouse
+                // ghost measures the row's offsetHeight and
+                // touch drag hit-tests the real elements, so
+                // both follow this padding automatically. The
+                // ≡ handle's hit area spans the full row: its
+                // container stretches over the row padding
+                // (-my-4) and the handle stretches to fill it.
                 <div
                   key={song.id}
                   data-song-card="true"
@@ -841,7 +851,7 @@ export default function Step2Refine({
                   onDragStart={canOrder ? (e) => handleDragStart(e, bucket, song) : undefined}
                   onDragOver={handleDragOver}
                   onDrop={canOrder ? (e) => { e.stopPropagation(); handleDrop(bucket, idx); } : undefined}
-                  className={`rounded-xl py-2.5 px-2 flex items-center justify-between gap-2 transition-all duration-150 ${
+                  className={`rounded-xl py-4 px-2 flex items-center justify-between gap-2 transition-all duration-150 ${
                     isMouseDrag 
                       ? 'opacity-40 border-2 border-dashed border-slate-300 bg-slate-100 scale-[0.98]'
                       : isTouchDrag
@@ -884,7 +894,7 @@ export default function Step2Refine({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto self-stretch -my-4">
                     <div className="flex items-center gap-1">
                       {transitions.above && (
                         <button
@@ -915,7 +925,7 @@ export default function Step2Refine({
                         onTouchStart={(e) => handleTouchStart(e, bucket, song, idx)}
                         onTouchMove={handleTouchMove}
                         onTouchEnd={handleTouchEnd}
-                        className={`w-6 h-8 flex items-center justify-center text-lg cursor-grab active:cursor-grabbing select-none touch-none transition-transform ${
+                        className={`w-8 self-stretch flex items-center justify-center text-lg cursor-grab active:cursor-grabbing select-none touch-none transition-transform ${
                           isTouchDrag ? 'text-[#0C1220] scale-125' : 'text-[#0C1220]'
                         }`} 
                       >

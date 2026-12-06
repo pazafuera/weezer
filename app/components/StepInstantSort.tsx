@@ -15,6 +15,7 @@ import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
 import { PREVIEW_MAP } from '../data/previewMap';
 import { loadSortPath, saveSortPath } from '../lib/sortPath';
+import { trackAnalytics } from '../lib/analytics';
 import {
   deriveInsightFacts,
   getEligibleInsights,
@@ -597,6 +598,57 @@ export default function StepInstantSort({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // ── Deck funnel measurement ─────────────────────────────
+  // First-party events (app/lib/analytics.ts), fire-and-
+  // forget — the deck's start → payoff → widen → finish
+  // counted as people (distinct visitor_id in SQL), not
+  // just rows. The once-per-session events ride the
+  // tracker's own guard, which lives in the analytics
+  // singleton and so survives this component's remounts —
+  // the guest-adoption boot among them: a remount can
+  // never re-fire one.
+  /** The card the deck opened on: a song card means a
+   *  first card was actually dealt. */
+  const initialCardKindRef = useRef(card.kind);
+  useEffect(() => {
+    if (initialCardKindRef.current === 'song') {
+      trackAnalytics('deck_started', { oncePerSession: true });
+    }
+    // Mount-only: the opening deal happens once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The payoff, whenever it takes the stage — the closing
+  // face-offs' end, a serve with nothing left, or the card
+  // the deck opened on.
+  useEffect(() => {
+    if (card.kind === 'payoff') {
+      trackAnalytics('payoff_reached', { oncePerSession: true });
+    }
+  }, [card.kind]);
+
+  // Milestone cards: one event per display, the kind
+  // carried by the event name — the analytics row has no
+  // properties channel. A combined album + checkpoint card
+  // is both occurrences at once, so it fires both names.
+  // The ref set is the per-occurrence guard: milestone
+  // ids are one-way by design (shownMilestoneIdsRef), and
+  // this keeps a re-render or remount from counting one
+  // twice.
+  const firedMilestoneEventsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (card.kind !== 'milestone') return;
+    const { id } = card.milestone;
+    if (firedMilestoneEventsRef.current.has(id)) return;
+    firedMilestoneEventsRef.current.add(id);
+    if (id.includes('album:')) {
+      trackAnalytics('milestone_album_complete');
+    }
+    if (id.includes('checkpoint:')) {
+      trackAnalytics('milestone_checkpoint');
+    }
+  }, [card]);
+
   const scopeSongs = scope === 'duo' ? DUO_DECK : FULL_ORDER;
   const scopeIds = scope === 'duo' ? DUO_IDS : null;
   const inScope = (song: Song): boolean =>
@@ -884,6 +936,17 @@ export default function StepInstantSort({
     return false;
   };
 
+  /** The deck's finish path, instrumented: every route
+   *  out of the deck into the page's triage-finish handler
+   *  passes through here, so deck_completed marks a fan
+   *  who reached 218 through the deck. (sort_completed,
+   *  fired inside the context's edit funnel on the final
+   *  bucket write, stays the global completion count.) */
+  const finishAll = () => {
+    trackAnalytics('deck_completed', { oncePerSession: true });
+    onFinishAll();
+  };
+
   const serveNextSong = (
     map: Record<string, TriageValue>,
     songs: Song[]
@@ -899,7 +962,7 @@ export default function StepInstantSort({
     } else {
       // Deferred a tick so the page's finish handler reads
       // the state this last verdict committed.
-      window.setTimeout(() => onFinishAll(), 0);
+      window.setTimeout(() => finishAll(), 0);
     }
   };
 
@@ -965,7 +1028,7 @@ export default function StepInstantSort({
           // short. (Nothing new renders under the overlay for
           // this path; it covers the deck until the finish.)
           window.setTimeout(
-            () => onFinishAll(),
+            () => finishAll(),
             reduceMotion ? 0 : VERDICT_EXIT_MS[bucket]
           );
         }
@@ -1133,6 +1196,9 @@ export default function StepInstantSort({
   };
 
   const handleKeepGoing = () => {
+    // The funnel's widening beat: the payoff's "Sort more
+    // songs" tap, once per session.
+    trackAnalytics('deck_widened', { oncePerSession: true });
     // The Thread's keep-sorting widening, verbatim: the path
     // opens to the full catalog and the deck deals what is
     // left, in the triage sections order.
@@ -1143,7 +1209,7 @@ export default function StepInstantSort({
     if (next) {
       setCard({ kind: 'song', song: next });
     } else {
-      window.setTimeout(() => onFinishAll(), 0);
+      window.setTimeout(() => finishAll(), 0);
     }
   };
 
@@ -1160,7 +1226,7 @@ export default function StepInstantSort({
     if (next) {
       setCard({ kind: 'song', song: next });
     } else {
-      window.setTimeout(() => onFinishAll(), 0);
+      window.setTimeout(() => finishAll(), 0);
     }
   };
 

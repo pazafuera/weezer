@@ -42,6 +42,7 @@ const LOWER_PLURALS: Record<string, string> = {
 export default function WeezerRankerPage() {
   const {
     loadingUser,
+    initialBootSettled,
     bootError,
     retryBoot,
     step,
@@ -139,8 +140,13 @@ export default function WeezerRankerPage() {
           or when the boot runs long; never on step changes. It
           reads loadingUser only and touches no step state, so
           history init (which keys off the landing settling in
-          the context) is unaffected. */}
-      <WelcomeInterstitial loading={loadingUser} />
+          the context) is unaffected. The loading signal is
+          gated on the initial boot (Dec 6, 2026): once the
+          page-load boot settles, a later boot's loading flip
+          (the guest-adoption boot) must not re-cover the
+          screen — the interstitial has retired by then anyway,
+          so the gate only makes that explicit. */}
+      <WelcomeInterstitial loading={loadingUser && !initialBootSettled} />
 
       <AppShell fullWidth={step === 'wrapped'} fullBleed={step === 'lore'}>
       {/* Guard-rewrite explanation (UAT P-1): renders only when
@@ -153,12 +159,20 @@ export default function WeezerRankerPage() {
           when a rankings write exhausted its retries. */}
       <SyncNotice show={syncNotice} onDismiss={dismissSyncNotice} />
 
-      {loadingUser ? (
+      {loadingUser && !initialBootSettled ? (
         /* Boot placeholder: the shell's normal chrome over a
            quiet skeleton while the initial load settles. The
            actual step renders only after settling — no
            wrong-screen flash, no guard changes — but the boot
-           no longer feels like a full-screen interstitial. */
+           no longer feels like a full-screen interstitial.
+           Initial boot only (Dec 6, 2026): once that boot has
+           settled, a later boot (the guest-adoption boot a
+           fresh guest's first verdict triggers) must NOT swap
+           the mounted step out for this skeleton — it loads in
+           the background and its commit reconciles to the
+           state already on screen. Without the gate, the deck
+           unmounted for the whole adoption load: the visible
+           freeze on song 1 or 2. */
         <div
           aria-busy="true"
           aria-label="Loading"

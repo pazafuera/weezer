@@ -434,6 +434,16 @@ interface WeezerContextType {
 
   // Auth & User State
   loadingUser: boolean;
+  /** The FIRST boot (the page-load boot) has settled, whatever
+   *  its outcome. Set once, in that boot's finally; never
+   *  cleared. Consumers that replace the screen while loading
+   *  (the page.tsx boot skeleton, the welcome interstitial)
+   *  gate on this so a LATER boot — the guest-adoption boot a
+   *  fresh guest's first verdict triggers via
+   *  ensureGuestSession — runs invisibly against the mounted
+   *  step tree instead of unmounting it for the whole load
+   *  (the first-song freeze, Dec 6, 2026). */
+  initialBootSettled: boolean;
   /** The last boot's load failed (fetch error or timeout):
    *  the app shows the load-failure card instead of any
    *  step — no empty sort is ever presented as truth. */
@@ -818,6 +828,7 @@ export const WeezerProvider = ({ children }: { children: ReactNode }) => {
 
   // Auth State
   const [loadingUser, setLoadingUser] = useState(true);
+  const [initialBootSettled, setInitialBootSettled] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [isShell, setIsShell] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -2075,6 +2086,17 @@ export const WeezerProvider = ({ children }: { children: ReactNode }) => {
       }
     } finally {
       setLoadingUser(false);
+      // The initial boot has settled (Dec 6, 2026): the first
+      // run through this finally IS the page-load boot —
+      // invocations the gate turns away return before the try,
+      // so they never reach here — and setting the flag on
+      // every later run is an idempotent no-op. From here on,
+      // screen-replacing loading UI (page.tsx's skeleton, the
+      // welcome interstitial) stays out: a later boot (the
+      // guest-adoption boot) loads in the background against
+      // the mounted step tree, and its commit reconciles to
+      // the device state the user is already looking at.
+      setInitialBootSettled(true);
       // The visit's funnel anchor (analytics): fired when the
       // boot settles, once per session — the tracker's
       // once-rule absorbs the duplicate invocations the boot
@@ -3192,6 +3214,7 @@ export const WeezerProvider = ({ children }: { children: ReactNode }) => {
         closeMaster,
         closeRefine,
         loadingUser,
+        initialBootSettled,
         bootError,
         retryBoot,
         userId,

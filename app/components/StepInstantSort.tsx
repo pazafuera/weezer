@@ -88,6 +88,14 @@ import { exportNodeAsPng } from './shareables/exportImage';
  * re-render of the same one; the progress header and the
  * ticker slot never move. Reduced motion turns every
  * entrance off, back to instant swaps.
+ *
+ * A verdict is an exit before it is an entrance: the
+ * tapped card leaves the way the song deserves — a
+ * Banger rises with a gold flash, Trash drops away,
+ * Skip flicks off fast — and only then does the next
+ * card slide in. The write commits on the tap itself,
+ * exactly as a face-off pick does; the exit just holds
+ * the stage a beat before the advance.
  */
 
 const BLUE_ALBUM = 'The Blue Album';
@@ -155,6 +163,18 @@ const VERDICTS: {
     descriptor: 'never heard it',
   },
 ];
+
+/** How long each verdict's fly-off holds the stage before
+ *  the advance fires — matched to the exit keyframes in
+ *  the style block below. Skip is the quick one. */
+const VERDICT_EXIT_MS: Record<TriageValue, number> = {
+  banger: 260,
+  slaps: 260,
+  mid: 260,
+  skip: 200,
+  trash: 260,
+  unknown: 260,
+};
 
 type Card =
   | { kind: 'song'; song: Song }
@@ -274,6 +294,27 @@ export default function StepInstantSort({
     () => () => {
       if (faceoffTimerRef.current !== null) {
         window.clearTimeout(faceoffTimerRef.current);
+      }
+    },
+    []
+  );
+  // The verdict fly-off: the tapped verdict while the song
+  // card plays its exit (null the rest of the time). The
+  // bucket write commits on tap — the face-off beat's
+  // pattern — and only the advance waits out the exit; the
+  // ref guards input for the exit's duration, and the
+  // timer is cleared on unmount so no advance fires into
+  // the void.
+  const [verdictExit, setVerdictExit] = useState<{
+    bucket: TriageValue;
+    songId: string;
+  } | null>(null);
+  const verdictExitRef = useRef(false);
+  const verdictTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (verdictTimerRef.current !== null) {
+        window.clearTimeout(verdictTimerRef.current);
       }
     },
     []
@@ -678,6 +719,9 @@ export default function StepInstantSort({
   };
 
   const handleVerdict = (song: Song, bucket: TriageValue) => {
+    // A fly-off is already playing: swallow the tap whole
+    // so a rapid second tap can never double-verdict.
+    if (verdictExitRef.current) return;
     if (lock()) return;
     setSongBucket(song.id, bucket);
     // The state this verdict produces, computed locally —
@@ -698,57 +742,82 @@ export default function StepInstantSort({
         ? detectMilestone(song, triageMap, nextMap, nextMaster)
         : null;
 
-    if (scope === 'duo' && dealt >= DUO_DECK.length) {
-      closingServedRef.current = 0;
-      serveClosingOrPayoff(nextMaster, nextMap);
-      return;
-    }
-    if (scope === 'all' && dealt >= FULL_ORDER.length) {
-      if (milestone) {
-        setCard({ kind: 'milestone', milestone });
-      } else {
-        // Deferred a tick so the page's finish handler reads
-        // the state this last verdict committed.
-        window.setTimeout(() => onFinishAll(), 0);
-      }
-      return;
-    }
-    verdictsSinceFaceoffRef.current += 1;
-    if (verdictsSinceFaceoffRef.current >= 5) {
-      let pair: { a: Song; b: Song } | null = null;
-      if (scope === 'all') {
-        // Alternate the widened face-offs: odd ones settle
-        // neighbors as always; even ones calibrate the song
-        // just verdicted against an established song near
-        // its seat (neighbor pair when no candidate
-        // qualifies). Only a served face-off advances the
-        // count.
-        const nextFaceoff = widenedFaceoffsRef.current + 1;
-        if (nextFaceoff % 2 === 0) {
-          pair = pickCalibrationPair(nextMaster, nextMap, song);
-        }
-        if (!pair) pair = pickPair(nextMaster, nextMap);
-        if (pair) widenedFaceoffsRef.current = nextFaceoff;
-      } else {
-        pair = pickPair(nextMaster, nextMap);
-      }
-      if (pair) {
-        verdictsSinceFaceoffRef.current = 0;
-        if (milestone) pendingMilestoneRef.current = milestone;
-        setCard({
-          kind: 'faceoff',
-          a: pair.a,
-          b: pair.b,
-          closing: false,
-        });
+    // The commit above lands exactly as it always has.
+    // What follows — the advance to the next card — is
+    // captured now, with the same decisions in the same
+    // order, and only its timing moves: the fly-off plays
+    // first.
+    const advance = () => {
+      if (scope === 'duo' && dealt >= DUO_DECK.length) {
+        closingServedRef.current = 0;
+        serveClosingOrPayoff(nextMaster, nextMap);
         return;
       }
-    }
-    if (milestone) {
-      setCard({ kind: 'milestone', milestone });
+      if (scope === 'all' && dealt >= FULL_ORDER.length) {
+        if (milestone) {
+          setCard({ kind: 'milestone', milestone });
+        } else {
+          // Deferred a tick so the page's finish handler reads
+          // the state this last verdict committed.
+          window.setTimeout(() => onFinishAll(), 0);
+        }
+        return;
+      }
+      verdictsSinceFaceoffRef.current += 1;
+      if (verdictsSinceFaceoffRef.current >= 5) {
+        let pair: { a: Song; b: Song } | null = null;
+        if (scope === 'all') {
+          // Alternate the widened face-offs: odd ones settle
+          // neighbors as always; even ones calibrate the song
+          // just verdicted against an established song near
+          // its seat (neighbor pair when no candidate
+          // qualifies). Only a served face-off advances the
+          // count.
+          const nextFaceoff = widenedFaceoffsRef.current + 1;
+          if (nextFaceoff % 2 === 0) {
+            pair = pickCalibrationPair(nextMaster, nextMap, song);
+          }
+          if (!pair) pair = pickPair(nextMaster, nextMap);
+          if (pair) widenedFaceoffsRef.current = nextFaceoff;
+        } else {
+          pair = pickPair(nextMaster, nextMap);
+        }
+        if (pair) {
+          verdictsSinceFaceoffRef.current = 0;
+          if (milestone) pendingMilestoneRef.current = milestone;
+          setCard({
+            kind: 'faceoff',
+            a: pair.a,
+            b: pair.b,
+            closing: false,
+          });
+          return;
+        }
+      }
+      if (milestone) {
+        setCard({ kind: 'milestone', milestone });
+        return;
+      }
+      serveNextSong(nextMap, scopeSongs);
+    };
+    // Reduced motion: no exit at all — advance immediately,
+    // exactly as before.
+    if (reduceMotion) {
+      advance();
       return;
     }
-    serveNextSong(nextMap, scopeSongs);
+    // The fly-off: the tapped card exits the way the verdict
+    // deserves (the exit classes in the style block), and
+    // the captured advance fires as it lands. The guard
+    // stays up for the whole exit.
+    verdictExitRef.current = true;
+    setVerdictExit({ bucket, songId: song.id });
+    verdictTimerRef.current = window.setTimeout(() => {
+      verdictTimerRef.current = null;
+      verdictExitRef.current = false;
+      setVerdictExit(null);
+      advance();
+    }, VERDICT_EXIT_MS[bucket]);
   };
 
   const handleFaceoffWin = (winner: Song, loser: Song) => {
@@ -948,7 +1017,10 @@ export default function StepInstantSort({
           on re-renders of the same card (ticker updates,
           preview state). The progress header and ticker
           slot sit outside the animated elements and never
-          move. With reduced motion the classes are never
+          move. A verdict swaps the entrance class for the
+          verdict's exit class on the same element, so the
+          card flies off before the next one slides in.
+          With reduced motion the classes are never
           applied (and the media query below is a second
           guard), so every swap is instant, as before. */}
       <style>{`
@@ -963,8 +1035,40 @@ export default function StepInstantSort({
         }
         .instant-rise-in { animation: instant-rise-in 260ms ease-out both; }
         .instant-arrive-in { animation: instant-rise-in 300ms ease-out both; }
+        @keyframes instant-exit-banger {
+          from { transform: translateY(0) scale(1); opacity: 1; box-shadow: inset 0 0 0 rgba(255, 199, 44, 0); }
+          to { transform: translateY(-44px) scale(1.03); opacity: 0; box-shadow: inset 0 0 90px rgba(255, 199, 44, 0.55); }
+        }
+        .instant-exit-banger { animation: instant-exit-banger 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        @keyframes instant-exit-slaps {
+          from { transform: translateX(0) rotate(0deg); opacity: 1; }
+          to { transform: translateX(64px) rotate(2deg); opacity: 0; }
+        }
+        .instant-exit-slaps { animation: instant-exit-slaps 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        @keyframes instant-exit-mid {
+          from { transform: translateY(0); opacity: 1; }
+          to { transform: translateY(30px); opacity: 0; }
+        }
+        .instant-exit-mid { animation: instant-exit-mid 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        @keyframes instant-exit-skip {
+          from { transform: translateX(0); opacity: 1; }
+          to { transform: translateX(-72px); opacity: 0; }
+        }
+        .instant-exit-skip { animation: instant-exit-skip 200ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        @keyframes instant-exit-trash {
+          from { transform: translateY(0) rotate(0deg); opacity: 1; }
+          to { transform: translateY(84px) rotate(-3deg); opacity: 0; }
+        }
+        .instant-exit-trash { animation: instant-exit-trash 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        @keyframes instant-exit-unknown {
+          from { transform: scale(1); opacity: 1; }
+          to { transform: scale(0.94); opacity: 0; }
+        }
+        .instant-exit-unknown { animation: instant-exit-unknown 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
         @media (prefers-reduced-motion: reduce) {
-          .instant-card-in, .instant-rise-in, .instant-arrive-in { animation: none !important; }
+          .instant-card-in, .instant-rise-in, .instant-arrive-in,
+          .instant-exit-banger, .instant-exit-slaps, .instant-exit-mid,
+          .instant-exit-skip, .instant-exit-trash, .instant-exit-unknown { animation: none !important; }
           .instant-curtain { transition: none !important; }
         }
       `}</style>
@@ -994,14 +1098,19 @@ export default function StepInstantSort({
             </div>
             {/* The card body — title block and verdict sheet
                 together — is the animated element, keyed by
-                song so each new song slides in once. The
-                header and ticker slot above stay put. */}
+                song so each new song slides in once. On a
+                verdict the same element trades its entrance
+                for the verdict's fly-off class (the entrance
+                has long finished, so the swap never jumps);
+                the header and ticker slot above stay put. */}
             <div
               key={`song:${card.song.id}`}
               className={`flex min-h-0 flex-1 flex-col${
-                reduceMotion || entranceSuppressed
-                  ? ''
-                  : ' instant-card-in'
+                verdictExit && verdictExit.songId === card.song.id
+                  ? ` instant-exit-${verdictExit.bucket}`
+                  : reduceMotion || entranceSuppressed
+                    ? ''
+                    : ' instant-card-in'
               }`}
             >
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">

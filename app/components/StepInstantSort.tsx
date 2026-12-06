@@ -356,6 +356,11 @@ interface MilestoneData {
   headline: string;
   sub: string;
   theme: { bg: string; text: string } | null;
+  /** The count checkpoint this card marks (50/100/150/200),
+   *  or null on an album-only card. A combined card carries
+   *  both a theme and a checkpoint. Checkpoint cards show
+   *  the fan's current top 10 as a drag list. */
+  checkpoint: number | null;
   /** The freshest eligible insight at trigger time, shown
    *  above the buttons — the can't-miss surface for it. */
   insightText: string | null;
@@ -924,7 +929,16 @@ export default function StepInstantSort({
     const pick = eligible.find((i) => i.fresh) ?? eligible[0] ?? null;
     if (pick) shownInsightIdsRef.current.add(pick.id);
 
-    return { id, headline, sub, theme, insightText: pick?.text ?? null };
+    const checkpointValue =
+      checkpointFresh && checkpoint !== null ? checkpoint : null;
+    return {
+      id,
+      headline,
+      sub,
+      theme,
+      checkpoint: checkpointValue,
+      insightText: pick?.text ?? null,
+    };
   };
 
   const lock = (): boolean => {
@@ -1506,8 +1520,11 @@ export default function StepInstantSort({
           >
             <MilestoneCard
               milestone={card.milestone}
+              topSongs={rankedInScope(masterList, triageMap).slice(0, 10)}
+              onReorder={handlePayoffReorder}
               onKeepGoing={handleMilestoneContinue}
               onBreak={handleExit}
+              onShack={() => navigateTo('lore')}
             />
           </div>
         )}
@@ -1921,19 +1938,33 @@ function TickerLine({
  * edge-to-edge like the payoff, in the payoff's type voice.
  * An album completion stands on the album's own colors; a
  * count checkpoint stands on the deck's pale-blue home
- * field. The freshest insight rides as a small line above
+ * field. A checkpoint card (and a combined card) puts the
+ * fan's current top 10 under the headline as the payoff's
+ * drag list on a white sheet — the break doubles as a
+ * tune-up — and the card scrolls when the list needs the
+ * room. The freshest insight rides as a small line above
  * the buttons — this is the surface where it can't be
  * missed. "Keep going" resumes the deck; "Take a break"
- * leaves for the dashboard with nothing left to save.
+ * leaves for the dashboard with nothing left to save; the
+ * payoff's trivia off-ramp closes every card.
  */
 function MilestoneCard({
   milestone,
+  topSongs,
+  onReorder,
   onKeepGoing,
   onBreak,
+  onShack,
 }: {
   milestone: MilestoneData;
+  /** The fan's current top 10 as ranked — a checkpoint
+   *  card offers it as a drag list. Fewer when fewer are
+   *  ranked so far. */
+  topSongs: Song[];
+  onReorder: (nextOrder: Song[]) => void;
   onKeepGoing: () => void;
   onBreak: () => void;
+  onShack: () => void;
 }) {
   const theme = milestone.theme;
   const fg = theme ? theme.text : '#0C1220';
@@ -1944,23 +1975,109 @@ function MilestoneCard({
     theme === null ? '#0072CE' : theme.text === '#fff' ? '#FFFFFF' : '#0C1220';
   const primaryFg =
     theme === null ? '#FFFFFF' : theme.text === '#fff' ? '#0C1220' : '#FFFFFF';
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const showList = milestone.checkpoint !== null && topSongs.length > 1;
+
+  // The shared bottom block: the adopted insight, the two
+  // buttons, and the payoff's trivia off-ramp — in the
+  // payoff's order: primary action, then the break options.
+  const footer = (
+    <div className="shrink-0 text-center">
+      {milestone.insightText && (
+        <p
+          className="mb-4 text-sm font-semibold opacity-70"
+          style={{ color: fg }}
+        >
+          {milestone.insightText}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={onKeepGoing}
+        className="w-full cursor-pointer rounded-full px-6 py-4 text-lg font-black shadow-[0_14px_30px_rgba(12,18,32,0.18)] transition-all active:scale-[0.98]"
+        style={{ backgroundColor: primaryBg, color: primaryFg }}
+      >
+        Keep going
+      </button>
+      <button
+        type="button"
+        onClick={onBreak}
+        className="mt-2 cursor-pointer px-4 py-2 text-sm font-black opacity-70 transition-all hover:opacity-100 active:scale-[0.98]"
+        style={{ color: fg }}
+      >
+        Take a break
+      </button>
+      <div className="mt-5">
+        <p
+          className="text-xs font-semibold"
+          style={{ color: fg, opacity: 0.6 }}
+        >
+          Need a break?
+        </p>
+        <button
+          type="button"
+          onClick={onShack}
+          className="mt-0.5 cursor-pointer text-sm font-black transition-all hover:opacity-75 active:scale-[0.98]"
+          style={{ color: fg }}
+        >
+          Play the Back to the Shack trivia game
+        </button>
+      </div>
+    </div>
+  );
+
+  const fieldStyle: React.CSSProperties = {
+    backgroundColor: theme ? theme.bg : '#E9F4FC',
+    ...(theme
+      ? {}
+      : {
+          backgroundImage:
+            'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+          backgroundSize: '22px 22px',
+        }),
+    paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+    paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+  };
+
+  if (!showList) {
+    // Album-only card: the tallies ride the sub-line and
+    // the layout is the original centered beat.
+    return (
+      <div
+        className="flex min-h-0 flex-1 flex-col px-6"
+        style={fieldStyle}
+      >
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
+          <h2
+            className="text-4xl font-black leading-[1.05] sm:text-5xl"
+            style={{ color: fg }}
+          >
+            {milestone.headline}
+          </h2>
+          <p
+            className="mt-3 text-base font-bold opacity-80"
+            style={{ color: fg }}
+          >
+            {milestone.sub}
+          </p>
+        </div>
+        {footer}
+      </div>
+    );
+  }
+
+  // Checkpoint (or combined) card: headline up top, the
+  // top-10 drag list on a white sheet under it, buttons at
+  // the end of the scroll — the root is the drag list's
+  // auto-scroll container, like the payoff's root is for
+  // its own list.
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col px-6"
-      style={{
-        backgroundColor: theme ? theme.bg : '#E9F4FC',
-        ...(theme
-          ? {}
-          : {
-              backgroundImage:
-                'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
-              backgroundSize: '22px 22px',
-            }),
-        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
-      }}
+      ref={scrollRef}
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6"
+      style={fieldStyle}
     >
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
+      <div className="shrink-0 pt-6 text-center">
         <h2
           className="text-4xl font-black leading-[1.05] sm:text-5xl"
           style={{ color: fg }}
@@ -1974,54 +2091,46 @@ function MilestoneCard({
           {milestone.sub}
         </p>
       </div>
-      <div className="shrink-0 text-center">
-        {milestone.insightText && (
-          <p
-            className="mb-4 text-sm font-semibold opacity-70"
-            style={{ color: fg }}
-          >
-            {milestone.insightText}
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={onKeepGoing}
-          className="w-full cursor-pointer rounded-full px-6 py-4 text-lg font-black shadow-[0_14px_30px_rgba(12,18,32,0.18)] transition-all active:scale-[0.98]"
-          style={{ backgroundColor: primaryBg, color: primaryFg }}
+      <div className="mt-7 shrink-0">
+        <p
+          className="text-center text-xs font-semibold"
+          style={{ color: fg, opacity: 0.7 }}
         >
-          Keep going
-        </button>
-        <button
-          type="button"
-          onClick={onBreak}
-          className="mt-2 cursor-pointer px-4 py-2 text-sm font-black opacity-70 transition-all hover:opacity-100 active:scale-[0.98]"
-          style={{ color: fg }}
-        >
-          Take a break
-        </button>
+          Drag any song to move it.
+        </p>
+        <div className="mt-2.5 rounded-[24px] bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+          <RankedDragList
+            songs={topSongs}
+            onReorder={onReorder}
+            scrollRef={scrollRef}
+            className="relative"
+          />
+        </div>
       </div>
+      <div className="mt-auto shrink-0 pt-7">{footer}</div>
     </div>
   );
 }
 
-function Payoff({
-  order,
-  onKeepGoing,
+/**
+ * The ranked drag list — the payoff's signature surface,
+ * shared with the checkpoint milestone cards, which offer
+ * the same top-of-the-list tune-up mid-sort. The host
+ * surface owns the scroll container and hands its ref
+ * down; everything else about the drag lives here.
+ */
+function RankedDragList({
+  songs,
   onReorder,
-  onShack,
-  shareSongs,
-  username,
+  scrollRef,
+  className,
 }: {
-  order: Song[];
-  onKeepGoing: () => void;
+  songs: Song[];
   onReorder: (nextOrder: Song[]) => void;
-  onShack: () => void;
-  /** The share card's tranche data: the opening 20's ordered
-   *  list (real buckets only). An empty list — every song
-   *  marked Don't Know It — means there is no ranking to
-   *  share and the share icon never renders. */
-  shareSongs: Song[];
-  username?: string;
+  /** The scroll container the list lives in — edge
+   *  auto-scroll drives it while a drag rides its edges. */
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  className?: string;
 }) {
   // ── Drag ranking ────────────────────────────────────
   // A pointer-based reorder, built to feel native: one
@@ -2034,12 +2143,11 @@ function Payoff({
   // slide on GPU transforms to open a gap at the target
   // slot (FLIP-style; the DOM order never changes mid-
   // drag). A haptic ticks each time the target slot
-  // changes, the payoff's scroll container auto-scrolls
+  // changes, the host's scroll container auto-scrolls
   // near its edges with the card staying glued to the
   // finger, and on release the card settles into the gap
   // before the new order commits once through onReorder
   // — or settles back with no write when nothing changed.
-  const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
 
   type DragSession = {
@@ -2197,7 +2305,7 @@ function Payoff({
     if (!list) return;
     e.preventDefault();
     const rows = list.querySelectorAll<HTMLElement>('[data-row]');
-    if (rows.length !== order.length) return;
+    if (rows.length !== songs.length) return;
     const tops: number[] = [];
     const heights: number[] = [];
     rows.forEach((el) => {
@@ -2254,7 +2362,7 @@ function Payoff({
       syncDragView();
       triggerHaptic(15);
       const changed = d.to !== d.from;
-      const finalOrder = [...order];
+      const finalOrder = [...songs];
       const [moved] = finalOrder.splice(d.from, 1);
       finalOrder.splice(d.to, 0, moved);
       settleTimerRef.current = window.setTimeout(() => {
@@ -2273,7 +2381,114 @@ function Payoff({
       window.removeEventListener('pointercancel', onUp);
     };
   };
+  return (
+    <div className={className}>
+      <ol ref={listRef} className="space-y-1">
+        {songs.map((song, i) => {
+          const isDragged = dragView?.songId === song.id;
+          let shiftY = 0;
+          if (dragView && !isDragged) {
+            const { from, to, shift } = dragView;
+            if (from < to && i > from && i <= to)
+              shiftY = -shift;
+            else if (to < from && i >= to && i < from)
+              shiftY = shift;
+          }
+          return (
+            <li
+              key={song.id}
+              data-row
+              className="flex items-start gap-3 rounded-lg px-1 py-1"
+              style={{
+                transform: shiftY
+                  ? `translateY(${shiftY}px)`
+                  : undefined,
+                transition: dragView
+                  ? 'transform 200ms ease'
+                  : undefined,
+                visibility: isDragged
+                  ? 'hidden'
+                  : undefined,
+              }}
+            >
+              <span className="w-6 shrink-0 text-xs font-black leading-5 text-slate-400">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-[#0C1220]">
+                  {song.title}
+                </span>
+                <span className="block text-xs font-semibold text-slate-500">
+                  {song.album}
+                </span>
+              </span>
+              <span
+                onPointerDown={(e) =>
+                  handleHandlePointerDown(e, song, i)
+                }
+                aria-label={`Drag to reorder ${song.title}`}
+                className="flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center text-lg text-[#0C1220] active:cursor-grabbing"
+              >
+                ≡
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {dragView && (
+        <div
+          className="pointer-events-none absolute left-0 right-0 z-30 flex items-start gap-3 rounded-lg bg-white px-1 py-1 shadow-[0_18px_36px_rgba(12,18,32,0.28)] ring-1 ring-black/5"
+          style={{
+            top: dragView.tops[dragView.from],
+            transform: `translateY(${dragView.dy}px) scale(1.02)`,
+            transition: dragView.settling
+              ? 'transform 180ms ease'
+              : undefined,
+          }}
+        >
+          <span className="w-6 shrink-0 text-xs font-black leading-5 text-[#0072CE]">
+            {dragView.to + 1}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-[#0C1220]">
+              {songs[dragView.from]?.title}
+            </span>
+            <span className="block text-xs font-semibold text-slate-500">
+              {songs[dragView.from]?.album}
+            </span>
+          </span>
+          <span className="flex h-8 w-6 shrink-0 items-center justify-center text-lg text-[#0C1220]">
+            ≡
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
+function Payoff({
+  order,
+  onKeepGoing,
+  onReorder,
+  onShack,
+  shareSongs,
+  username,
+}: {
+  order: Song[];
+  onKeepGoing: () => void;
+  onReorder: (nextOrder: Song[]) => void;
+  onShack: () => void;
+  /** The share card's tranche data: the opening 20's ordered
+   *  list (real buckets only). An empty list — every song
+   *  marked Don't Know It — means there is no ranking to
+   *  share and the share icon never renders. */
+  shareSongs: Song[];
+  username?: string;
+}) {
+  // The drag list itself is RankedDragList (above),
+  // shared with the checkpoint milestone cards; this
+  // surface owns the scroll container it auto-scrolls.
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // ── Share the payoff ──────────────────────────────────
   // The tranche's poster card, exported through the
@@ -2400,87 +2615,12 @@ function Payoff({
               Drag any song to move it.
             </p>
           </div>
-          <div className="relative mt-3 shrink-0">
-            <ol ref={listRef} className="space-y-1">
-              {order.map((song, i) => {
-                const isDragged = dragView?.songId === song.id;
-                let shiftY = 0;
-                if (dragView && !isDragged) {
-                  const { from, to, shift } = dragView;
-                  if (from < to && i > from && i <= to)
-                    shiftY = -shift;
-                  else if (to < from && i >= to && i < from)
-                    shiftY = shift;
-                }
-                return (
-                  <li
-                    key={song.id}
-                    data-row
-                    className="flex items-start gap-3 rounded-lg px-1 py-1"
-                    style={{
-                      transform: shiftY
-                        ? `translateY(${shiftY}px)`
-                        : undefined,
-                      transition: dragView
-                        ? 'transform 200ms ease'
-                        : undefined,
-                      visibility: isDragged
-                        ? 'hidden'
-                        : undefined,
-                    }}
-                  >
-                    <span className="w-6 shrink-0 text-xs font-black leading-5 text-slate-400">
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-[#0C1220]">
-                        {song.title}
-                      </span>
-                      <span className="block text-xs font-semibold text-slate-500">
-                        {song.album}
-                      </span>
-                    </span>
-                    <span
-                      onPointerDown={(e) =>
-                        handleHandlePointerDown(e, song, i)
-                      }
-                      aria-label={`Drag to reorder ${song.title}`}
-                      className="flex h-8 w-6 shrink-0 cursor-grab touch-none select-none items-center justify-center text-lg text-[#0C1220] active:cursor-grabbing"
-                    >
-                      ≡
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-            {dragView && (
-              <div
-                className="pointer-events-none absolute left-0 right-0 z-30 flex items-start gap-3 rounded-lg bg-white px-1 py-1 shadow-[0_18px_36px_rgba(12,18,32,0.28)] ring-1 ring-black/5"
-                style={{
-                  top: dragView.tops[dragView.from],
-                  transform: `translateY(${dragView.dy}px) scale(1.02)`,
-                  transition: dragView.settling
-                    ? 'transform 180ms ease'
-                    : undefined,
-                }}
-              >
-                <span className="w-6 shrink-0 text-xs font-black leading-5 text-[#0072CE]">
-                  {dragView.to + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-[#0C1220]">
-                    {order[dragView.from]?.title}
-                  </span>
-                  <span className="block text-xs font-semibold text-slate-500">
-                    {order[dragView.from]?.album}
-                  </span>
-                </span>
-                <span className="flex h-8 w-6 shrink-0 items-center justify-center text-lg text-[#0C1220]">
-                  ≡
-                </span>
-              </div>
-            )}
-          </div>
+          <RankedDragList
+            songs={order}
+            onReorder={onReorder}
+            scrollRef={scrollRef}
+            className="relative mt-3 shrink-0"
+          />
           {shareSongs.length > 0 && (
             <div className="mt-3 flex shrink-0 justify-center">
               <button

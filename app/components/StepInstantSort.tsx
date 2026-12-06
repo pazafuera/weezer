@@ -1282,7 +1282,7 @@ function Payoff({
   /** The share card's tranche data: the opening 20's ordered
    *  list (real buckets only) and verdict counts. An empty
    *  list — every song marked Don't Know It — means there is
-   *  no ranking to share and the button never renders. */
+   *  no ranking to share and the share icon never renders. */
   shareSongs: Song[];
   shareCounts: PayoffVerdictCount[];
   username?: string;
@@ -1545,33 +1545,22 @@ function Payoff({
   // hidden full-size copy — the TierListChart pattern — and
   // 'auto' opens the share sheet on mobile, downloads on
   // desktop; the registered filename is also what fires the
-  // share_initiated event). The button confirms its outcome
-  // on itself, like the gallery's Share button.
+  // share_initiated event). The trigger is a small share
+  // icon at the bottom of the drag list — refining is the
+  // payoff's headline act and sharing a quiet afterthought,
+  // since nobody shares before they've refined — so there
+  // is no label to carry feedback: the icon just pulses
+  // while the export generates.
   const shareRef = useRef<HTMLDivElement>(null);
   const [shareBusy, setShareBusy] = useState(false);
-  const [shareSaved, setShareSaved] = useState(false);
-  const [shareFailed, setShareFailed] = useState(false);
-  const shareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
-  useEffect(
-    () => () => {
-      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
-    },
-    []
-  );
   const handleShare = async () => {
     if (shareBusy) return;
     setShareBusy(true);
     try {
       await exportNodeAsPng(shareRef.current, PAYOFF_SHARE_FILENAME, 'auto');
-      setShareSaved(true);
-      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
-      shareTimerRef.current = setTimeout(() => setShareSaved(false), 2500);
     } catch {
-      setShareFailed(true);
-      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
-      shareTimerRef.current = setTimeout(() => setShareFailed(false), 2500);
+      // A failed export just ends the pulse — the icon has
+      // no surface to confess on, and the fan can tap again.
     } finally {
       setShareBusy(false);
     }
@@ -1665,46 +1654,11 @@ function Payoff({
         </div>
       )}
 
-      <div className="mt-5 shrink-0">
-        <button
-          type="button"
-          onClick={onKeepGoing}
-          className="w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-4 text-lg font-black text-white shadow-[0_14px_30px_rgba(0,114,206,0.35)] transition-all hover:bg-[#0A7AD6] active:scale-[0.98]"
-        >
-          Sort more songs
-        </button>
-      </div>
-
-      {shareSongs.length > 0 && (
-        <div className="mt-3 shrink-0">
-          <button
-            type="button"
-            onClick={handleShare}
-            disabled={shareBusy}
-            className={`w-full cursor-pointer rounded-full px-6 py-3.5 text-base font-black transition-all active:scale-[0.98] disabled:opacity-50 ${
-              shareFailed
-                ? 'bg-rose-500 text-white'
-                : shareSaved
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-white text-[#0072CE] shadow-[0_8px_20px_rgba(12,18,32,0.08)] ring-1 ring-[#0072CE]/40 hover:bg-[#E9F4FC]'
-            }`}
-          >
-            {shareBusy
-              ? 'Generating image...'
-              : shareFailed
-                ? "Couldn't generate — try again"
-                : shareSaved
-                  ? '✓ Saved!'
-                  : 'Share my ranking'}
-          </button>
-        </div>
-      )}
-
       {order.length > 1 && (
         <>
           <div className="mt-6 shrink-0">
             <h2 className="text-base font-black text-[#0C1220]">
-              Rank your songs
+              Refine your rankings
             </h2>
             <p className="mt-0.5 text-xs font-semibold text-slate-500">
               Drag any song to move it.
@@ -1791,9 +1745,46 @@ function Payoff({
               </div>
             )}
           </div>
+          {shareSongs.length > 0 && (
+            <div className="mt-3 flex shrink-0 justify-center">
+              <button
+                type="button"
+                onClick={handleShare}
+                disabled={shareBusy}
+                aria-label="Share your ranking"
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-all hover:bg-slate-200 hover:text-slate-600 active:scale-95 disabled:opacity-50 ${
+                  shareBusy ? 'animate-pulse' : ''
+                }`}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                  aria-hidden="true"
+                >
+                  <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                  <polyline points="16 6 12 2 8 6" />
+                  <line x1="12" y1="2" x2="12" y2="15" />
+                </svg>
+              </button>
+            </div>
+          )}
         </>
       )}
 
+      <div className="mt-5 shrink-0">
+        <button
+          type="button"
+          onClick={onKeepGoing}
+          className="w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-4 text-lg font-black text-white shadow-[0_14px_30px_rgba(0,114,206,0.35)] transition-all hover:bg-[#0A7AD6] active:scale-[0.98]"
+        >
+          Sort more songs
+        </button>
+      </div>
 
       <div className="mt-auto shrink-0 pt-6 text-center">
         <p className="text-xs font-semibold text-slate-400">

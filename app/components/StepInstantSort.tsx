@@ -168,12 +168,12 @@ const VERDICTS: {
  *  the advance fires — matched to the exit keyframes in
  *  the style block below. Skip is the quick one. */
 const VERDICT_EXIT_MS: Record<TriageValue, number> = {
-  banger: 260,
-  slaps: 260,
-  mid: 260,
-  skip: 200,
-  trash: 260,
-  unknown: 260,
+  banger: 440,
+  slaps: 440,
+  mid: 440,
+  skip: 360,
+  trash: 440,
+  unknown: 440,
 };
 
 type Card =
@@ -1037,34 +1037,40 @@ export default function StepInstantSort({
         .instant-arrive-in { animation: instant-rise-in 300ms ease-out both; }
         @keyframes instant-exit-banger {
           from { transform: translateY(0) scale(1); opacity: 1; box-shadow: inset 0 0 0 rgba(255, 199, 44, 0); }
-          to { transform: translateY(-44px) scale(1.03); opacity: 0; box-shadow: inset 0 0 90px rgba(255, 199, 44, 0.55); }
+          65% { transform: translateY(-39%) scale(1.03); opacity: 0.95; box-shadow: inset 0 0 70px rgba(255, 199, 44, 0.5); }
+          to { transform: translateY(-46%) scale(1.04); opacity: 0; box-shadow: inset 0 0 90px rgba(255, 199, 44, 0.55); }
         }
-        .instant-exit-banger { animation: instant-exit-banger 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        .instant-exit-banger { animation: instant-exit-banger 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes instant-exit-slaps {
           from { transform: translateX(0) rotate(0deg); opacity: 1; }
-          to { transform: translateX(64px) rotate(2deg); opacity: 0; }
+          65% { transform: translateX(47%) rotate(2.5deg); opacity: 0.95; }
+          to { transform: translateX(55%) rotate(3deg); opacity: 0; }
         }
-        .instant-exit-slaps { animation: instant-exit-slaps 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        .instant-exit-slaps { animation: instant-exit-slaps 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes instant-exit-mid {
           from { transform: translateY(0); opacity: 1; }
-          to { transform: translateY(30px); opacity: 0; }
+          50% { transform: translateY(19%); opacity: 0.55; }
+          to { transform: translateY(38%); opacity: 0; }
         }
-        .instant-exit-mid { animation: instant-exit-mid 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        .instant-exit-mid { animation: instant-exit-mid 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes instant-exit-skip {
           from { transform: translateX(0); opacity: 1; }
-          to { transform: translateX(-72px); opacity: 0; }
+          65% { transform: translateX(-47%); opacity: 0.95; }
+          to { transform: translateX(-55%); opacity: 0; }
         }
-        .instant-exit-skip { animation: instant-exit-skip 200ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        .instant-exit-skip { animation: instant-exit-skip 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes instant-exit-trash {
           from { transform: translateY(0) rotate(0deg); opacity: 1; }
-          to { transform: translateY(84px) rotate(-3deg); opacity: 0; }
+          65% { transform: translateY(51%) rotate(-4deg); opacity: 0.95; }
+          to { transform: translateY(60%) rotate(-5deg); opacity: 0; }
         }
-        .instant-exit-trash { animation: instant-exit-trash 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        .instant-exit-trash { animation: instant-exit-trash 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes instant-exit-unknown {
-          from { transform: scale(1); opacity: 1; }
-          to { transform: scale(0.94); opacity: 0; }
+          from { transform: translateY(0) scale(1); opacity: 1; }
+          50% { transform: translateY(3%) scale(0.96); opacity: 0.55; }
+          to { transform: translateY(6%) scale(0.92); opacity: 0; }
         }
-        .instant-exit-unknown { animation: instant-exit-unknown 260ms cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+        .instant-exit-unknown { animation: instant-exit-unknown 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @media (prefers-reduced-motion: reduce) {
           .instant-card-in, .instant-rise-in, .instant-arrive-in,
           .instant-exit-banger, .instant-exit-slaps, .instant-exit-mid,

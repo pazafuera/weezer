@@ -253,9 +253,10 @@ export default function StepInstantSort({
   const [ticker, setTicker] = useState<Insight | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
   // The face-off pick beat: the winner's id while the
-  // highlight holds (null the rest of the time). The ref
-  // is the input guard for the whole beat; the timer is
-  // cleared on unmount so no advance fires into the void.
+  // winner-takes-the-screen expansion plays (null the rest
+  // of the time). The ref is the input guard for the whole
+  // beat; the timer is cleared on unmount so no advance
+  // fires into the void.
   const [faceoffPick, setFaceoffPick] = useState<string | null>(null);
   const faceoffBeatRef = useRef(false);
   const faceoffTimerRef = useRef<number | null>(null);
@@ -750,8 +751,10 @@ export default function StepInstantSort({
       advance();
       return;
     }
-    // The pick beat: the winner highlights, the loser dims,
-    // ~300ms hold, then the captured advance runs.
+    // The pick beat: the winner expands to fill the whole
+    // face-off area while the loser shrinks away (~300ms
+    // ease-out), holds settled for a short beat, then the
+    // captured advance runs.
     faceoffBeatRef.current = true;
     setFaceoffPick(winner.id);
     faceoffTimerRef.current = window.setTimeout(() => {
@@ -759,7 +762,7 @@ export default function StepInstantSort({
       faceoffBeatRef.current = false;
       setFaceoffPick(null);
       advance();
-    }, 300);
+    }, 430);
   };
 
   /** A drag reorder on the payoff's full list, committed:
@@ -950,8 +953,7 @@ export default function StepInstantSort({
             </div>
             <div className="relative flex min-h-0 flex-1 flex-col">
               {[card.a, card.b].map((song) => {
-                const picked = faceoffPick === song.id;
-                const dimmed = faceoffPick !== null && !picked;
+                const beaten = faceoffPick !== null && faceoffPick !== song.id;
                 return (
                   <button
                     key={song.id}
@@ -962,20 +964,21 @@ export default function StepInstantSort({
                         song.id === card.a.id ? card.b : card.a
                       )
                     }
-                    className={`flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center px-6 text-center transition-all duration-200 active:scale-[0.99] ${
-                      dimmed ? 'opacity-60' : ''
-                    }`}
+                    className="flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center"
                     style={{
                       backgroundColor: bandFor(song),
-                      ...(picked
-                        ? {
-                            position: 'relative',
-                            zIndex: 6,
-                            transform: 'scale(1.015)',
-                            boxShadow:
-                              'inset 0 0 0 3px rgba(255,199,44,0.85), inset 0 0 64px rgba(255,255,255,0.28)',
-                          }
-                        : null),
+                      // Winner takes the screen: at rest the
+                      // halves split the area evenly; on a pick
+                      // the loser's flex collapses to zero —
+                      // fading as it shrinks — and the winner
+                      // grows into the whole area, its centered
+                      // content settling mid-screen.
+                      flexGrow: beaten ? 0 : 1,
+                      flexShrink: 1,
+                      flexBasis: '0%',
+                      opacity: beaten ? 0 : 1,
+                      transition:
+                        'flex-grow 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out',
                     }}
                   >
                     <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
@@ -989,12 +992,21 @@ export default function StepInstantSort({
               })}
               {/* The seam: a hairline so same-album halves
                   (identical colors) still read as two songs.
-                  Above the panels, below the VS badge. */}
+                  Above the panels, below the VS badge. Both
+                  fade out the moment a pick starts, so
+                  neither slices through the winner's
+                  full-screen beat. */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 shadow-[0_1px_6px_rgba(12,18,32,0.30)]"
+                className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 shadow-[0_1px_6px_rgba(12,18,32,0.30)] transition-opacity duration-200 ${
+                  faceoffPick !== null ? 'opacity-0' : ''
+                }`}
               />
-              <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]">
+              <span
+                className={`pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)] transition-opacity duration-200 ${
+                  faceoffPick !== null ? 'opacity-0' : ''
+                }`}
+              >
                 VS
               </span>
             </div>

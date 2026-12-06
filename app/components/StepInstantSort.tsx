@@ -278,6 +278,43 @@ export default function StepInstantSort({
     },
     []
   );
+  // The curtain that ends the pick beat: once the winner
+  // has filled the face-off area and held, the advance runs
+  // under a full-screen overlay of the winning song, and
+  // the overlay slides up to reveal the next screen already
+  // in place beneath it. `lifting` flips a beat after the
+  // cover mounts so the slide is a transition, not a jump.
+  const [curtain, setCurtain] = useState<{
+    song: Song;
+    lifting: boolean;
+  } | null>(null);
+  /** Set in the same instant as a curtain-covered advance;
+   *  the latch effect below turns it into the revealed
+   *  card's key, and that card — alone — skips its entrance
+   *  animation: the lift was its transition. */
+  const curtainAdvanceRef = useRef(false);
+  const [suppressedEntranceKey, setSuppressedEntranceKey] =
+    useState<string | null>(null);
+  /** The current card's identity, in the same key form the
+   *  animated elements use — the latch watches it change. */
+  const currentCardKey =
+    card.kind === 'song'
+      ? `song:${card.song.id}`
+      : card.kind === 'faceoff'
+        ? `faceoff:${pairKey(card.a.id, card.b.id)}`
+        : card.kind === 'milestone'
+          ? `milestone:${card.milestone.id}`
+          : 'payoff';
+  const lastCardKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastCardKeyRef.current !== currentCardKey) {
+      lastCardKeyRef.current = currentCardKey;
+      if (curtainAdvanceRef.current) {
+        curtainAdvanceRef.current = false;
+        setSuppressedEntranceKey(currentCardKey);
+      }
+    }
+  });
   const shownInsightIdsRef = useRef<Set<string>>(new Set());
   const prevTopRef = useRef<Song[] | null>(null);
   const prevFactsRef = useRef<InsightFacts | null>(null);
@@ -761,19 +798,35 @@ export default function StepInstantSort({
       advance();
       return;
     }
-    // The pick beat: the winner expands to fill the whole
-    // face-off area while the loser shrinks away (~480ms
-    // ease-out), holds settled for a short beat (~220ms),
-    // then the captured advance runs — 700ms total, and the
-    // timer below is that total exactly.
+    // The pick beat, in phases. The winner expands to fill
+    // the whole face-off area while the loser shrinks away
+    // (480ms ease-out) and holds settled (~150ms). Then the
+    // captured advance runs UNDER COVER: a curtain showing
+    // the winning song mounts in the same commit as the
+    // next card, so the swap itself is never seen — and the
+    // curtain then slides up (400ms, accelerating) to
+    // reveal the next screen standing beneath it. The beat
+    // guard stays up for the whole sequence, and the timer
+    // ref chains the phases so the unmount cleanup always
+    // holds the one live timer.
     faceoffBeatRef.current = true;
     setFaceoffPick(winner.id);
     faceoffTimerRef.current = window.setTimeout(() => {
-      faceoffTimerRef.current = null;
-      faceoffBeatRef.current = false;
-      setFaceoffPick(null);
+      curtainAdvanceRef.current = true;
+      setCurtain({ song: winner, lifting: false });
       advance();
-    }, 700);
+      // A breath for the cover commit — and the entrance-
+      // suppression latch — to land before the lift starts.
+      faceoffTimerRef.current = window.setTimeout(() => {
+        setCurtain((c) => (c ? { ...c, lifting: true } : c));
+        faceoffTimerRef.current = window.setTimeout(() => {
+          faceoffTimerRef.current = null;
+          faceoffBeatRef.current = false;
+          setFaceoffPick(null);
+          setCurtain(null);
+        }, 400);
+      }, 50);
+    }, 630);
   };
 
   /** A drag reorder on the payoff's full list, committed:
@@ -880,6 +933,11 @@ export default function StepInstantSort({
     );
   };
 
+  // A card revealed by the curtain lift skips its entrance
+  // animation — the lift was its transition. Every other
+  // arrival keeps its entrance exactly as before.
+  const entranceSuppressed = suppressedEntranceKey === currentCardKey;
+
   return (
     <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col bg-white">
       {/* Card entrances: a new card slides forward into place
@@ -907,6 +965,7 @@ export default function StepInstantSort({
         .instant-arrive-in { animation: instant-rise-in 300ms ease-out both; }
         @media (prefers-reduced-motion: reduce) {
           .instant-card-in, .instant-rise-in, .instant-arrive-in { animation: none !important; }
+          .instant-curtain { transition: none !important; }
         }
       `}</style>
         {card.kind === 'song' && (
@@ -940,7 +999,9 @@ export default function StepInstantSort({
             <div
               key={`song:${card.song.id}`}
               className={`flex min-h-0 flex-1 flex-col${
-                reduceMotion ? '' : ' instant-card-in'
+                reduceMotion || entranceSuppressed
+                  ? ''
+                  : ' instant-card-in'
               }`}
             >
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
@@ -1003,7 +1064,9 @@ export default function StepInstantSort({
             <div
               key={`faceoff:${pairKey(card.a.id, card.b.id)}`}
               className={`relative flex min-h-0 flex-1 flex-col${
-                reduceMotion ? '' : ' instant-card-in'
+                reduceMotion || entranceSuppressed
+                  ? ''
+                  : ' instant-card-in'
               }`}
             >
               {[card.a, card.b].map((song) => {
@@ -1071,7 +1134,9 @@ export default function StepInstantSort({
           <div
             key={`milestone:${card.milestone.id}`}
             className={`flex min-h-0 flex-1 flex-col${
-              reduceMotion ? '' : ' instant-rise-in'
+              reduceMotion || entranceSuppressed
+                ? ''
+                : ' instant-rise-in'
             }`}
           >
             <MilestoneCard
@@ -1086,7 +1151,9 @@ export default function StepInstantSort({
           <div
             key="payoff"
             className={`flex min-h-0 flex-1 flex-col${
-              reduceMotion ? '' : ' instant-arrive-in'
+              reduceMotion || entranceSuppressed
+                ? ''
+                : ' instant-arrive-in'
             }`}
           >
             <Payoff
@@ -1097,6 +1164,54 @@ export default function StepInstantSort({
               shareSongs={duoShareOrder}
               username={userProfile?.username ?? undefined}
             />
+          </div>
+        )}
+
+        {/* The curtain: the winning song, full-screen. It
+            mounts in the same commit as the advance it
+            covers, laid out to match the expanded winner
+            panel exactly — the spacer above the title block
+            replicates the face-off header's metrics (same
+            safe-area padding, same row and progress heights)
+            so the eyebrow and title sit at the very spot the
+            winner's just settled, on the same album color;
+            the header's own UI simply falls under the flat
+            color. Then the whole sheet slides up and off,
+            revealing the next screen standing beneath it.
+            It swallows taps by standing in front of
+            everything for the lift's duration. */}
+        {curtain && (
+          <div
+            aria-hidden="true"
+            className="instant-curtain absolute inset-0 z-50 flex flex-col"
+            style={{
+              backgroundColor: bandFor(curtain.song),
+              transform: curtain.lifting
+                ? 'translateY(-100%)'
+                : 'translateY(0)',
+              transition: curtain.lifting
+                ? 'transform 400ms cubic-bezier(0.5, 0, 0.9, 0.4)'
+                : 'none',
+            }}
+          >
+            <div
+              style={{
+                paddingTop: 'max(1rem, env(safe-area-inset-top))',
+              }}
+            >
+              <div className="px-4 pb-3 sm:px-6">
+                <div className="h-8" />
+                <div className="mt-2 h-2.5" />
+              </div>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
+              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                {curtain.song.album} · {curtain.song.year}
+              </span>
+              <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                {curtain.song.title}
+              </span>
+            </div>
           </div>
         )}
     </div>

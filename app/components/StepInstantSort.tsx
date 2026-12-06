@@ -24,7 +24,6 @@ import {
   PAYOFF_SHARE_FILENAME,
   PayoffShareCardVisual,
 } from './shareables/PayoffShareCard';
-import type { PayoffVerdictCount } from './shareables/PayoffShareCard';
 import { exportNodeAsPng } from './shareables/exportImage';
 
 /**
@@ -253,6 +252,21 @@ export default function StepInstantSort({
   // engine can spot movement and milestone flips.
   const [ticker, setTicker] = useState<Insight | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
+  // The face-off pick beat: the winner's id while the
+  // highlight holds (null the rest of the time). The ref
+  // is the input guard for the whole beat; the timer is
+  // cleared on unmount so no advance fires into the void.
+  const [faceoffPick, setFaceoffPick] = useState<string | null>(null);
+  const faceoffBeatRef = useRef(false);
+  const faceoffTimerRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (faceoffTimerRef.current !== null) {
+        window.clearTimeout(faceoffTimerRef.current);
+      }
+    },
+    []
+  );
   const shownInsightIdsRef = useRef<Set<string>>(new Set());
   const prevTopRef = useRef<Song[] | null>(null);
   const prevFactsRef = useRef<InsightFacts | null>(null);
@@ -690,6 +704,9 @@ export default function StepInstantSort({
   };
 
   const handleFaceoffWin = (winner: Song, loser: Song) => {
+    // A beat is already playing: swallow the tap whole so
+    // a rapid second tap can never double-commit.
+    if (faceoffBeatRef.current) return;
     if (lock()) return;
     settledPairsRef.current.add(pairKey(winner.id, loser.id));
     // Seat the winner directly above the loser; the commit
@@ -707,20 +724,42 @@ export default function StepInstantSort({
     if (loserIdx !== -1) {
       void syncRankingsToDatabase(triageMap, reordered);
     }
+    // The commit above lands exactly as it always has. What
+    // follows — the advance to the next card — is captured
+    // now, with the same decisions in the same order, and
+    // only its timing moves: the pick beat plays first.
+    let advance: () => void;
     if (card.kind === 'faceoff' && card.closing) {
-      closingServedRef.current += 1;
-      serveClosingOrPayoff(reordered, triageMap);
-      return;
-    }
-    // A milestone that triggered on the verdict that queued
-    // this face-off takes its card now the pair is settled.
-    if (pendingMilestoneRef.current) {
+      advance = () => {
+        closingServedRef.current += 1;
+        serveClosingOrPayoff(reordered, triageMap);
+      };
+    } else if (pendingMilestoneRef.current) {
+      // A milestone that triggered on the verdict that
+      // queued this face-off takes its card now the pair
+      // is settled.
       const milestone = pendingMilestoneRef.current;
       pendingMilestoneRef.current = null;
-      setCard({ kind: 'milestone', milestone });
+      advance = () => setCard({ kind: 'milestone', milestone });
+    } else {
+      advance = () => serveNextSong(triageMap, scopeSongs);
+    }
+    // Reduced motion: no beat at all — advance immediately,
+    // exactly as before.
+    if (reduceMotion) {
+      advance();
       return;
     }
-    serveNextSong(triageMap, scopeSongs);
+    // The pick beat: the winner highlights, the loser dims,
+    // ~300ms hold, then the captured advance runs.
+    faceoffBeatRef.current = true;
+    setFaceoffPick(winner.id);
+    faceoffTimerRef.current = window.setTimeout(() => {
+      faceoffTimerRef.current = null;
+      faceoffBeatRef.current = false;
+      setFaceoffPick(null);
+      advance();
+    }, 300);
   };
 
   /** A drag reorder on the payoff's full list, committed:
@@ -783,18 +822,10 @@ export default function StepInstantSort({
   // tranche (Blue + Pinkerton), whatever scope the deck is
   // in when the payoff shows: the tranche's ordered list
   // (real buckets only, master order — the same derivation
-  // rankedInScope makes, pinned to the duo ids) and the
-  // verdict counts across all 20, in bucket order.
+  // rankedInScope makes, pinned to the duo ids).
   const duoShareOrder = masterList.filter(
     (s) => DUO_IDS.has(s.id) && isRealBucket(triageMap[s.id])
   );
-  const duoVerdictCounts: PayoffVerdictCount[] = VERDICTS.map(
-    (v) => ({
-      bucket: v.bucket,
-      count: DUO_DECK.filter((s) => triageMap[s.id] === v.bucket)
-        .length,
-    })
-  ).filter((c) => c.count > 0);
 
   // The deck header — counter and progress — sits on the
   // album color: white text, a translucent track. The safe-
@@ -918,27 +949,51 @@ export default function StepInstantSort({
               {renderHeader()}
             </div>
             <div className="relative flex min-h-0 flex-1 flex-col">
-              {[card.a, card.b].map((song) => (
-                <button
-                  key={song.id}
-                  type="button"
-                  onClick={() =>
-                    handleFaceoffWin(
-                      song,
-                      song.id === card.a.id ? card.b : card.a
-                    )
-                  }
-                  className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center px-6 text-center transition-all active:scale-[0.99]"
-                  style={{ backgroundColor: bandFor(song) }}
-                >
-                  <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                    {song.album} · {song.year}
-                  </span>
-                  <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
-                    {song.title}
-                  </span>
-                </button>
-              ))}
+              {[card.a, card.b].map((song) => {
+                const picked = faceoffPick === song.id;
+                const dimmed = faceoffPick !== null && !picked;
+                return (
+                  <button
+                    key={song.id}
+                    type="button"
+                    onClick={() =>
+                      handleFaceoffWin(
+                        song,
+                        song.id === card.a.id ? card.b : card.a
+                      )
+                    }
+                    className={`flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center px-6 text-center transition-all duration-200 active:scale-[0.99] ${
+                      dimmed ? 'opacity-60' : ''
+                    }`}
+                    style={{
+                      backgroundColor: bandFor(song),
+                      ...(picked
+                        ? {
+                            position: 'relative',
+                            zIndex: 6,
+                            transform: 'scale(1.015)',
+                            boxShadow:
+                              'inset 0 0 0 3px rgba(255,199,44,0.85), inset 0 0 64px rgba(255,255,255,0.28)',
+                          }
+                        : null),
+                    }}
+                  >
+                    <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                      {song.album} · {song.year}
+                    </span>
+                    <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                      {song.title}
+                    </span>
+                  </button>
+                );
+              })}
+              {/* The seam: a hairline so same-album halves
+                  (identical colors) still read as two songs.
+                  Above the panels, below the VS badge. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 shadow-[0_1px_6px_rgba(12,18,32,0.30)]"
+              />
               <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]">
                 VS
               </span>
@@ -961,7 +1016,6 @@ export default function StepInstantSort({
             onReorder={handlePayoffReorder}
             onShack={() => navigateTo('lore')}
             shareSongs={duoShareOrder}
-            shareCounts={duoVerdictCounts}
             username={userProfile?.username ?? undefined}
           />
         )}
@@ -1272,7 +1326,6 @@ function Payoff({
   onReorder,
   onShack,
   shareSongs,
-  shareCounts,
   username,
 }: {
   order: Song[];
@@ -1280,11 +1333,10 @@ function Payoff({
   onReorder: (nextOrder: Song[]) => void;
   onShack: () => void;
   /** The share card's tranche data: the opening 20's ordered
-   *  list (real buckets only) and verdict counts. An empty
-   *  list — every song marked Don't Know It — means there is
-   *  no ranking to share and the share icon never renders. */
+   *  list (real buckets only). An empty list — every song
+   *  marked Don't Know It — means there is no ranking to
+   *  share and the share icon never renders. */
   shareSongs: Song[];
-  shareCounts: PayoffVerdictCount[];
   username?: string;
 }) {
   // ── Drag ranking ────────────────────────────────────
@@ -1811,7 +1863,6 @@ function Payoff({
           <div ref={shareRef}>
             <PayoffShareCardVisual
               songs={shareSongs}
-              counts={shareCounts}
               username={username}
             />
           </div>

@@ -3,55 +3,43 @@
 import { forwardRef } from 'react';
 import { ALBUMS_BY_ID } from '../../data/constants';
 import { resolveAlbumId } from './ShareCardShell';
-import type { Bucket, ShareSong } from './Top10Card';
+import type { ShareSong } from './Top10Card';
 
 /** The Instant Sort payoff card: the first tranche of the sort
  *  (Blue Album + Pinkerton, 20 songs) as a shareable poster.
  *
  *  Design (Dec 5, 2026 — Mark picked the "Clean type" mock and
- *  asked for the display font gone): flat brand-blue field, no
- *  panels, no halftone, no ink frames, no footer stack. The two
- *  album covers sit small up top, the top 5 runs big underneath
- *  in the site's own Inter at black weight with gold rank
- *  numbers, then one split bar, one verdict-counts line, and a
- *  single rankingweezer.com at the bottom. The rendered card is
- *  the export — the payoff renders this one visual full-size
- *  off-screen and exports it as-is.
+ *  asked for the display font gone; revised the same day):
+ *  flat brand-blue field, no panels, no halftone, no ink
+ *  frames, no footer stack. The two album covers sit small
+ *  in the header, the top 5 runs big in the site's own Inter
+ *  at black weight with gold rank numbers, then one plain
+ *  split bar (a tug-of-war concept was tried and passed on;
+ *  a replacement split is being mocked separately), and one
+ *  centered connect footer at the bottom. The rendered card
+ *  is the export — the payoff renders this one visual
+ *  full-size off-screen and exports it as-is.
  *
  *  Everything on the card derives from the payoff's own data:
- *  the ordered in-scope list (real buckets only, master order),
- *  the verdict counts across the 20, and the same top-10 split
- *  math the payoff's balance bar uses. A guest with no username
- *  gets no byline — the card never invents one. */
+ *  the ordered in-scope list (real buckets only, master
+ *  order) and the same top-10 split math the payoff's
+ *  balance bar uses. A guest with no username gets no connect
+ *  line — the card never invents one. */
 
 export const PAYOFF_SHARE_FILENAME = 'my-weezer-blue-vs-pinkerton.png';
 
 const BRAND_BLUE = '#0072CE';
 const GOLD = '#FFC72C';
 const BLUE_ALBUM = 'The Blue Album';
-const BLUE_ALBUM_COLOR = '#039AD1';
-const PINKERTON_PLUM = '#3B2E4A';
-/** The plum lifted for label text on the blue field (the bar
- *  itself carries the true plum). */
+/** Pinkerton's plum lifted for label text on the blue field. */
 const PLUM_LABEL = '#9A86B5';
 /** Blue Album blue lifted for label text on the blue field. */
 const BLUE_LABEL = '#6EBEF0';
 /** Pale blue for the small album tags. */
 const TAG_COLOR = '#BDDFF8';
-
-export interface PayoffVerdictCount {
-  bucket: Bucket;
-  count: number;
-}
-
-const COUNT_LABELS: Record<Bucket, { one: string; many: string }> = {
-  banger: { one: 'Banger', many: 'Bangers' },
-  slaps: { one: 'Slaps', many: 'Slaps' },
-  mid: { one: 'Mid', many: 'Mids' },
-  skip: { one: 'Skip', many: 'Skips' },
-  trash: { one: 'Trash', many: 'Trash' },
-  unknown: { one: "Don't Know It", many: "Don't Know It" },
-};
+/** The split bar carries the albums' true colors. */
+const BLUE_ALBUM_COLOR = '#039AD1';
+const PINKERTON_PLUM = '#3B2E4A';
 
 /** Album tag under a title — the Top 10 card's helper, kept
  *  local for the same reason its doodles are: a module-local
@@ -92,12 +80,9 @@ export const PayoffShareCardVisual = forwardRef<
     /** The payoff's ordered list for the tranche: real-bucket
      *  songs only, in ranked order. */
     songs: ShareSong[];
-    /** Verdict counts across all 20 tranche songs, in bucket
-     *  order; zero-count buckets may be present or omitted. */
-    counts: PayoffVerdictCount[];
     username?: string;
   }
->(function PayoffShareCardVisual({ songs, counts, username }, ref) {
+>(function PayoffShareCardVisual({ songs, username }, ref) {
   const topFive = songs.slice(0, 5);
   const topTen = songs.slice(0, 10);
   const blueInTopTen = topTen.filter(
@@ -113,14 +98,6 @@ export const PayoffShareCardVisual = forwardRef<
     topTen.length > 0
       ? Math.round(((topTen.length - blueInTopTen) / topTen.length) * 100)
       : 0;
-  const countsLine = counts
-    .filter((c) => c.count > 0)
-    .map(
-      (c) =>
-        `${c.count} ${c.count === 1 ? COUNT_LABELS[c.bucket].one : COUNT_LABELS[c.bucket].many}`
-    )
-    .join(' · ');
-
   return (
     <div
       ref={ref}
@@ -128,8 +105,7 @@ export const PayoffShareCardVisual = forwardRef<
       style={{ backgroundColor: BRAND_BLUE }}
     >
       {/* header: the frame on the left, the two covers small
-          at the top right — the covers say the debate, the
-          label just names it once. */}
+          at the top right. */}
       <div className="flex items-start justify-between">
         <div>
           <p className="text-[84px] font-black leading-none tracking-tight">
@@ -139,20 +115,20 @@ export const PayoffShareCardVisual = forwardRef<
             Blue vs Pinkerton
           </p>
         </div>
-        <div className="flex shrink-0 gap-[14px]">
+        <div className="flex shrink-0 gap-[16px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/albums/blue.jpg"
             alt=""
             draggable={false}
-            className="h-[168px] w-[168px] rounded-[10px] shadow-[0_10px_24px_rgba(12,18,32,0.35)]"
+            className="h-[168px] w-[168px] rounded-[12px] shadow-[0_10px_24px_rgba(12,18,32,0.35)]"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/albums/pinkerton.jpg"
             alt=""
             draggable={false}
-            className="h-[168px] w-[168px] rounded-[10px] shadow-[0_10px_24px_rgba(12,18,32,0.35)]"
+            className="h-[168px] w-[168px] rounded-[12px] shadow-[0_10px_24px_rgba(12,18,32,0.35)]"
           />
         </div>
       </div>
@@ -205,9 +181,11 @@ export const PayoffShareCardVisual = forwardRef<
         </div>
       )}
 
-      {/* the split: one bar, the payoff balance bar's math. */}
+      {/* the split: one plain bar, the payoff balance bar's
+          math — labels in lifted tints so they read on the
+          field, the bar itself in the albums' true colors. */}
       {topTen.length > 0 && (
-        <div className="mt-[40px]">
+        <div className="mt-[44px]">
           <div className="flex items-baseline justify-between">
             <span
               className="text-[30px] font-black leading-none"
@@ -222,20 +200,16 @@ export const PayoffShareCardVisual = forwardRef<
               {pinkPct}% Pinkerton
             </span>
           </div>
-          <div className="mt-[14px] flex h-[26px] overflow-hidden rounded-full">
+          <div className="mt-[16px] flex h-[28px] overflow-hidden rounded-full">
             <div
-              className="h-full"
               style={{
-                width: `${(blueInTopTen / topTen.length) * 100}%`,
+                width: `${bluePct}%`,
                 backgroundColor: BLUE_ALBUM_COLOR,
               }}
             />
             <div
-              className="h-full"
               style={{
-                width: `${
-                  ((topTen.length - blueInTopTen) / topTen.length) * 100
-                }%`,
+                width: `${pinkPct}%`,
                 backgroundColor: PINKERTON_PLUM,
               }}
             />
@@ -243,17 +217,26 @@ export const PayoffShareCardVisual = forwardRef<
         </div>
       )}
 
-      {countsLine && (
-        <p className="mt-[32px] text-[26px] font-bold uppercase leading-none tracking-[0.22em] text-white/85">
-          {countsLine}
-        </p>
-      )}
-
-      {/* the foot: one quiet line — the handle if there is
-          one, the domain once. */}
-      <div className="mt-auto flex items-end justify-between text-[24px] font-semibold leading-none text-white/65">
-        <span>{username ? `@${username}` : ''}</span>
-        <span>rankingweezer.com</span>
+      {/* the foot: one centered connect block — the handle
+          big when there is one; the domain appears exactly
+          once on the card, here. */}
+      <div className="mt-auto text-center">
+        {username ? (
+          <>
+            <p className="text-[25px] font-bold uppercase leading-none tracking-[0.34em] text-white/70">
+              Connect with me
+            </p>
+            <p className="mt-[18px] text-[40px] font-black leading-none tracking-tight">
+              @{username}
+              <span style={{ color: GOLD }}> · </span>
+              rankingweezer.com
+            </p>
+          </>
+        ) : (
+          <p className="text-[40px] font-black leading-none tracking-tight">
+            rankingweezer.com
+          </p>
+        )}
       </div>
     </div>
   );

@@ -78,6 +78,16 @@ import { exportNodeAsPng } from './shareables/exportImage';
  * rated against an established song near the seat it
  * landed in, so new tranches keep sharpening the order
  * the earlier ones built.
+ *
+ * Card changes are entrances, not cuts: a new song or
+ * face-off slides forward into place, milestones rise
+ * gently, and the payoff rises a touch slower — arriving
+ * somewhere rather than being swapped in. Each animated
+ * element is keyed by its card's identity, so an entrance
+ * plays exactly once per card and never replays on a
+ * re-render of the same one; the progress header and the
+ * ticker slot never move. Reduced motion turns every
+ * entrance off, back to instant swaps.
  */
 
 const BLUE_ALBUM = 'The Blue Album';
@@ -871,9 +881,36 @@ export default function StepInstantSort({
 
   return (
     <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col bg-white">
+      {/* Card entrances: a new card slides forward into place
+          instead of hard-cutting, so the deck reads as one
+          journey. Pure presentation — each animated element
+          is keyed by its card's identity, so the animation
+          fires exactly once per new card and never replays
+          on re-renders of the same card (ticker updates,
+          preview state). The progress header and ticker
+          slot sit outside the animated elements and never
+          move. With reduced motion the classes are never
+          applied (and the media query below is a second
+          guard), so every swap is instant, as before. */}
+      <style>{`
+        @keyframes instant-card-in {
+          from { transform: translateX(28px); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+        .instant-card-in { animation: instant-card-in 220ms ease-out both; }
+        @keyframes instant-rise-in {
+          from { transform: translateY(14px); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        .instant-rise-in { animation: instant-rise-in 260ms ease-out both; }
+        .instant-arrive-in { animation: instant-rise-in 300ms ease-out both; }
+        @media (prefers-reduced-motion: reduce) {
+          .instant-card-in, .instant-rise-in, .instant-arrive-in { animation: none !important; }
+        }
+      `}</style>
         {card.kind === 'song' && (
           <div
-            className="flex min-h-0 flex-1 flex-col"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
             style={{ backgroundColor: bandFor(card.song) }}
           >
             <div
@@ -895,6 +932,16 @@ export default function StepInstantSort({
                 </div>
               </div>
             </div>
+            {/* The card body — title block and verdict sheet
+                together — is the animated element, keyed by
+                song so each new song slides in once. The
+                header and ticker slot above stay put. */}
+            <div
+              key={`song:${card.song.id}`}
+              className={`flex min-h-0 flex-1 flex-col${
+                reduceMotion ? '' : ' instant-card-in'
+              }`}
+            >
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
               <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {card.song.album} · {card.song.year}
@@ -937,11 +984,12 @@ export default function StepInstantSort({
                 ))}
               </div>
             </div>
+            </div>
           </div>
         )}
 
         {card.kind === 'faceoff' && (
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className="shrink-0"
               style={{
@@ -951,7 +999,12 @@ export default function StepInstantSort({
             >
               {renderHeader()}
             </div>
-            <div className="relative flex min-h-0 flex-1 flex-col">
+            <div
+              key={`faceoff:${pairKey(card.a.id, card.b.id)}`}
+              className={`relative flex min-h-0 flex-1 flex-col${
+                reduceMotion ? '' : ' instant-card-in'
+              }`}
+            >
               {[card.a, card.b].map((song) => {
                 const beaten = faceoffPick !== null && faceoffPick !== song.id;
                 return (
@@ -1014,22 +1067,36 @@ export default function StepInstantSort({
         )}
 
         {card.kind === 'milestone' && (
-          <MilestoneCard
-            milestone={card.milestone}
-            onKeepGoing={handleMilestoneContinue}
-            onBreak={handleExit}
-          />
+          <div
+            key={`milestone:${card.milestone.id}`}
+            className={`flex min-h-0 flex-1 flex-col${
+              reduceMotion ? '' : ' instant-rise-in'
+            }`}
+          >
+            <MilestoneCard
+              milestone={card.milestone}
+              onKeepGoing={handleMilestoneContinue}
+              onBreak={handleExit}
+            />
+          </div>
         )}
 
         {card.kind === 'payoff' && (
-          <Payoff
-            order={rankedInScope(masterList, triageMap)}
-            onKeepGoing={handleKeepGoing}
-            onReorder={handlePayoffReorder}
-            onShack={() => navigateTo('lore')}
-            shareSongs={duoShareOrder}
-            username={userProfile?.username ?? undefined}
-          />
+          <div
+            key="payoff"
+            className={`flex min-h-0 flex-1 flex-col${
+              reduceMotion ? '' : ' instant-arrive-in'
+            }`}
+          >
+            <Payoff
+              order={rankedInScope(masterList, triageMap)}
+              onKeepGoing={handleKeepGoing}
+              onReorder={handlePayoffReorder}
+              onShack={() => navigateTo('lore')}
+              shareSongs={duoShareOrder}
+              username={userProfile?.username ?? undefined}
+            />
+          </div>
         )}
     </div>
   );

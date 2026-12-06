@@ -1,22 +1,54 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Song } from '../data/constants';
+import {
+  ALBUMS_BY_ID,
+  ALBUM_NAME_TO_ID,
+  BSIDE_ORIGIN_ALBUM,
+  Song,
+  getAlbumTheme,
+} from '../data/constants';
 import { PREVIEW_MAP } from '../data/previewMap';
 import { SortingIncompleteNotice } from './SharedUI';
 import type { TriageValue } from '../context/WeezerContext';
 
 const SWEEP_STORE_KEY = 'weezer-sweep-cursors';
 
-/** The deck's album bands (StepInstantSort's bandFor): the
- *  two face-off halves wear their songs' colors exactly the
- *  way the deck's face-off panels do. */
-const ALBUM_BAND: Record<string, string> = {
-  'The Blue Album': '#039AD1',
-  Pinkerton: '#3B2E4A',
+/** Album theming rides the canonical palette — constants'
+ *  ALBUM_COLORS, resolved per song by getAlbumTheme (a
+ *  B-side wears its origin album's colors), exactly as the
+ *  deck's face-off panels do: the two halves wear their
+ *  songs' {bg, text} pairs, never assuming white text —
+ *  light albums (White, Winter, Gold…) take dark text and
+ *  dark-tinted washes instead of white ones. */
+const themeFor = (song: Song): { bg: string; text: string } =>
+  getAlbumTheme(song);
+
+/** A theme color at an alpha — eyebrows, progress tracks
+ *  and button washes ride the theme's own text color, so
+ *  they read on light album fields exactly as the white
+ *  washes read on dark ones. */
+const themeAlpha = (hex: string, alpha: number): string => {
+  const h = hex.replace('#', '');
+  const full =
+    h.length === 3
+      ? h
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : h;
+  const n = parseInt(full, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
-const bandFor = (song: Song): string =>
-  ALBUM_BAND[song.album] ?? '#0072CE';
+
+/** The song's album cover from the canonical registry —
+ *  a B-side wears its ORIGIN album's cover, exactly as it
+ *  wears the origin album's colors. */
+const coverFor = (song: Song): string | null => {
+  const name = BSIDE_ORIGIN_ALBUM[song.id] ?? song.album;
+  const id = ALBUM_NAME_TO_ID[name];
+  return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
+};
 
 function readSweepCursor(title: string, n: number): number | null {
   try {
@@ -260,7 +292,7 @@ export default function Step1_5Matchups({
   return (
     <div
       className="fixed inset-0 z-40 flex h-[100dvh] flex-col overflow-hidden"
-      style={{ backgroundColor: bandFor(currentPair[0]) }}
+      style={{ backgroundColor: themeFor(currentPair[0]).bg }}
     >
       {/* Pair entrances: a fresh pair slides forward into
           place, like the deck's face-off cards — except a
@@ -289,7 +321,7 @@ export default function Step1_5Matchups({
         ref={topZoneRef}
         className="shrink-0"
         style={{
-          backgroundColor: bandFor(currentPair[0]),
+          backgroundColor: themeFor(currentPair[0]).bg,
           paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
         }}
       >
@@ -303,13 +335,26 @@ export default function Step1_5Matchups({
           </div>
         )}
         <div className="px-4 pb-3 sm:px-6">
-          <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+          <span
+            className="text-xs font-black uppercase tracking-[0.18em]"
+            style={{
+              color: themeAlpha(themeFor(currentPair[0]).text, 0.7),
+            }}
+          >
             Matchup {round} of {totalRounds}
           </span>
-          <h2 className="mt-1 text-xl font-black leading-tight text-white sm:text-2xl">
+          <h2
+            className="mt-1 text-xl font-black leading-tight sm:text-2xl"
+            style={{ color: themeFor(currentPair[0]).text }}
+          >
             Which {bucketTitle} is Better?
           </h2>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
+          <div
+            className="mt-2 h-2.5 overflow-hidden rounded-full"
+            style={{
+              backgroundColor: themeAlpha(themeFor(currentPair[0]).text, 0.3),
+            }}
+          >
             <div
               className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
               style={{ width: `${progress}%` }}
@@ -333,6 +378,8 @@ export default function Step1_5Matchups({
       >
         {currentPair.map((song, idx) => {
           const beaten = pick !== null && pick !== idx;
+          const theme = themeFor(song);
+          const cover = coverFor(song);
           return (
             <div
               key={song.id}
@@ -341,9 +388,9 @@ export default function Step1_5Matchups({
               role="button"
               tabIndex={0}
               aria-label={`${song.title} — ${song.album}`}
-              className="flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.85)]"
+              className="flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(12,18,32,0.5),inset_0_0_0_6px_rgba(255,255,255,0.55)]"
               style={{
-                backgroundColor: bandFor(song),
+                backgroundColor: theme.bg,
                 // Winner takes the screen: at rest the halves
                 // split the area evenly; on a pick the loser's
                 // flex collapses to zero — fading as it
@@ -357,10 +404,38 @@ export default function Step1_5Matchups({
                   'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
               }}
             >
-              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+              {/* The album cover, above the title: the cover
+                  settles the album's identity in a way no
+                  color can. Its height is a share of the
+                  viewport (a half is well under half the
+                  screen here — the header and exit zones take
+                  their cut), capped — and it yields first:
+                  the title's sizes never change for it. It
+                  stays in place through the winner's
+                  expansion, and the curtain replica carries
+                  it too, so nothing jumps. */}
+              {cover && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={cover}
+                    alt=""
+                    draggable={false}
+                    className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
+                    style={{ height: 'min(12.5dvh, 136px)' }}
+                  />
+                </>
+              )}
+              <span
+                className="text-xs font-black uppercase tracking-[0.18em]"
+                style={{ color: themeAlpha(theme.text, 0.7) }}
+              >
                 {song.album} · {song.year}
               </span>
-              <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+              <span
+                className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
+                style={{ color: theme.text }}
+              >
                 {song.title}
               </span>
               {/* The preview rides inside the half; it fades
@@ -388,9 +463,17 @@ export default function Step1_5Matchups({
             the winner's full-screen beat. */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 shadow-[0_1px_6px_rgba(12,18,32,0.30)] transition-opacity duration-[480ms] ${
+          className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 transition-opacity duration-[480ms] ${
             pick !== null ? 'opacity-0' : ''
           }`}
+          style={{
+            // A dark hairline with a light edge: it reads
+            // against a dark half and a light one alike,
+            // whichever two albums meet.
+            backgroundColor: 'rgba(12,18,32,0.28)',
+            boxShadow:
+              '0 0 0 1px rgba(255,255,255,0.30), 0 1px 6px rgba(12,18,32,0.30)',
+          }}
         />
         <span
           className={`pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)] transition-opacity duration-[480ms] ${
@@ -412,7 +495,7 @@ export default function Step1_5Matchups({
         ref={exitZoneRef}
         className="shrink-0"
         style={{
-          backgroundColor: bandFor(currentPair[1]),
+          backgroundColor: themeFor(currentPair[1]).bg,
           paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
         }}
       >
@@ -420,9 +503,14 @@ export default function Step1_5Matchups({
           <button
             type="button"
             onClick={handleExit}
-            className={`min-h-[44px] cursor-pointer rounded-full border border-white/40 bg-white/20 px-5 py-2.5 text-sm font-black text-white backdrop-blur-sm transition-all hover:bg-white/30 active:scale-[0.97] ${
+            className={`min-h-[44px] cursor-pointer rounded-full border px-5 py-2.5 text-sm font-black backdrop-blur-sm transition-all active:scale-[0.97] ${
               pick !== null ? 'pointer-events-none opacity-60' : ''
             }`}
+            style={{
+              color: themeFor(currentPair[1]).text,
+              borderColor: themeAlpha(themeFor(currentPair[1]).text, 0.4),
+              backgroundColor: themeAlpha(themeFor(currentPair[1]).text, 0.2),
+            }}
           >
             {picksMade <= 0
               ? 'Exit'
@@ -446,7 +534,7 @@ export default function Step1_5Matchups({
           aria-hidden="true"
           className="sweep-curtain absolute inset-0 z-50 flex flex-col"
           style={{
-            backgroundColor: bandFor(curtain.song),
+            backgroundColor: themeFor(curtain.song).bg,
             transform: curtain.lifting
               ? 'translateY(-100%)'
               : 'translateY(0)',
@@ -457,12 +545,40 @@ export default function Step1_5Matchups({
         >
           <div style={{ height: curtain.top }} />
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
-            <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+            {/* The replica carries the cover too, in the
+                same size and spot as the expanded winner
+                panel's, plus a spacer where the panel's
+                faded-out preview button still stands — so
+                the title sits at the very spot the winner's
+                settled, and nothing jumps when the curtain
+                lifts. */}
+            {coverFor(curtain.song) && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverFor(curtain.song) ?? undefined}
+                  alt=""
+                  draggable={false}
+                  className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
+                  style={{ height: 'min(12.5dvh, 136px)' }}
+                />
+              </>
+            )}
+            <span
+              className="text-xs font-black uppercase tracking-[0.18em]"
+              style={{
+                color: themeAlpha(themeFor(curtain.song).text, 0.7),
+              }}
+            >
               {curtain.song.album} · {curtain.song.year}
             </span>
-            <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+            <span
+              className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
+              style={{ color: themeFor(curtain.song).text }}
+            >
               {curtain.song.title}
             </span>
+            <div aria-hidden="true" style={{ height: 76 }} />
           </div>
           <div style={{ height: curtain.bottom }} />
         </div>
@@ -513,6 +629,12 @@ function SweepPreviewButton({ song }: { song: Song }) {
 
   if (!url) return null;
 
+  // The resting finish rides the song's theme: a wash and
+  // border of the theme's text color at low alpha — the
+  // white treatment on dark albums, a dark one on light
+  // albums, so the button reads on both.
+  const theme = themeFor(song);
+
   const togglePlay = async () => {
     if (isPlaying && audioRef.current) {
       audioRef.current.pause();
@@ -548,8 +670,17 @@ function SweepPreviewButton({ song }: { song: Song }) {
       className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
         isPlaying
           ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
-          : 'border-white/40 bg-white/20 text-white hover:bg-white/30'
+          : ''
       }`}
+      style={
+        isPlaying
+          ? undefined
+          : {
+              color: theme.text,
+              borderColor: themeAlpha(theme.text, 0.4),
+              backgroundColor: themeAlpha(theme.text, 0.2),
+            }
+      }
     >
       {isLoading ? (
         <span className="block h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />

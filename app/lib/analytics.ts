@@ -30,6 +30,29 @@
  * - share_initiated — a share/download was tapped, with which
  *                     card (§7's "Shares", previously invisible).
  * - game_started / game_completed — the lore game's funnel.
+ * - deck_started / payoff_reached / deck_widened /
+ *   deck_completed — the Instant Sort deck's funnel (Dec 6,
+ *   2026): a fresh visitor dealt their first card, the
+ *   20-song payoff shown, the "Sort more songs" widening,
+ *   and a finish of all 218 through the deck. Counted as
+ *   DISTINCT visitor_id in SQL, they turn the deck's
+ *   start → payoff → widen → finish path into people, not
+ *   just rows.
+ * - milestone_album_complete / milestone_checkpoint — the
+ *   deck's widened-phase milestone cards. The row schema
+ *   carries no properties (the one auxiliary column, card,
+ *   is share-only), so the milestone's kind is its event
+ *   name; WHICH album or checkpoint number is deliberately
+ *   not recorded — the funnel question is how many fans
+ *   reach milestones at all.
+ *
+ * The deck events need the companion migration
+ * (20261206_deck_events.sql) to land: app_events' CHECK
+ * constraint admits only the names it names, so until the
+ * owner runs it a deck insert errors — and per the failure
+ * posture below, that first error disables the tracker for
+ * the session. Run the migration before (or with) the ship
+ * that fires them.
  *
  * Failure posture, deliberate: fire-and-forget, and the FIRST
  * failure disables the tracker for the rest of the session.
@@ -49,7 +72,13 @@ export type AnalyticsEventName =
   | 'sort_completed'
   | 'share_initiated'
   | 'game_started'
-  | 'game_completed';
+  | 'game_completed'
+  | 'deck_started'
+  | 'payoff_reached'
+  | 'deck_widened'
+  | 'deck_completed'
+  | 'milestone_album_complete'
+  | 'milestone_checkpoint';
 
 export type ShareCardType =
   | 'top_10_songs'
@@ -109,6 +138,12 @@ const EVENT_NAMES: ReadonlySet<string> = new Set([
   'share_initiated',
   'game_started',
   'game_completed',
+  'deck_started',
+  'payoff_reached',
+  'deck_widened',
+  'deck_completed',
+  'milestone_album_complete',
+  'milestone_checkpoint',
 ]);
 
 const CARD_TYPES: ReadonlySet<string> = new Set([

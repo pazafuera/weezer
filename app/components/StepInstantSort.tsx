@@ -194,12 +194,15 @@ const EXIT_GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
  * still runs as its own track beside a slow drift. The
  * sideways exits arc — a slight downward drift as they
  * slide — and Trash's tilt keeps growing through its
- * drop. The Banger's gold flash is a plain overlay whose
- * opacity pulses; no box-shadow is ever animated (paint-
+ * drop. The Banger's gold flash is a plain overlay
+ * confined to the title block, its opacity pulsing to a
+ * 0.35 peak; no box-shadow is ever animated (paint-
  * expensive on phones). The exiting unit is handed to the
  * GPU (will-change + a translateZ(0) base) for the exit's
- * duration. Starts synchronously on the tap, alongside the
- * advance timer, so the two never drift apart.
+ * duration. It runs on the verdict overlay's body (the
+ * tapped card's snapshot), started by the overlay's mount
+ * effect alongside the unmount timer, so the two never
+ * drift apart.
  */
 function runVerdictExit(
   el: HTMLElement,
@@ -260,8 +263,8 @@ function runVerdictExit(
         flash.animate(
           [
             { opacity: '0' },
-            { opacity: '0.5', offset: 0.55 },
-            { opacity: '0.2' },
+            { opacity: '0.35', offset: 0.55 },
+            { opacity: '0.15' },
           ],
           { duration: total, easing: 'ease-out', fill: 'forwards' }
         );
@@ -459,23 +462,32 @@ export default function StepInstantSort({
     },
     []
   );
-  // The verdict fly-off: the tapped verdict while the song
-  // card plays its exit (null the rest of the time). The
-  // bucket write commits on tap — the face-off beat's
-  // pattern — and only the advance waits out the exit; the
-  // ref guards input for the exit's duration, and the
-  // timer is cleared on unmount so no advance fires into
-  // the void.
-  const [verdictExit, setVerdictExit] = useState<{
+  // The verdict fly-off: the tapped card, preserved as an
+  // opaque full-deck overlay while the deck advances
+  // underneath it — the layered model the face-off curtain
+  // proved out. The snapshot carries everything the overlay
+  // needs to stand in the card's exact place (song, header
+  // counts, the ticker line showing at tap time), because
+  // the live card is already gone, replaced in the same
+  // tick by whatever the verdict advanced to. The bucket
+  // write commits on tap and the advance fires with it;
+  // only the overlay's exit runs on the clock. The ref
+  // guards input for the exit's duration, and the timer —
+  // started by the mount effect below, on the same clock
+  // as the exit — is cleared on unmount so no state fires
+  // into the void.
+  const [verdictOverlay, setVerdictOverlay] = useState<{
+    song: Song;
     bucket: TriageValue;
-    songId: string;
+    position: number;
+    total: number;
+    dealtCount: number;
+    ticker: Insight | null;
   } | null>(null);
   const verdictExitRef = useRef(false);
   const verdictTimerRef = useRef<number | null>(null);
-  // The song card body element and its Banger gold-flash
-  // overlay — runVerdictExit animates them directly (WAAPI)
-  // from the tap handler, so the motion starts on the same
-  // tick as the advance timer.
+  // The overlay's body element and its title-block gold
+  // flash — runVerdictExit animates them directly (WAAPI).
   const songBodyRef = useRef<HTMLDivElement | null>(null);
   const goldFlashRef = useRef<HTMLDivElement | null>(null);
   useEffect(
@@ -486,6 +498,26 @@ export default function StepInstantSort({
     },
     []
   );
+  // The overlay's exit: run the fly-off on the snapshot's
+  // body and hold the overlay (and the input guard) for
+  // exactly the exit's duration, then unmount it — the
+  // next screen has been standing underneath the whole
+  // time, so the reveal is just the overlay leaving.
+  useEffect(() => {
+    if (!verdictOverlay) return;
+    if (songBodyRef.current) {
+      runVerdictExit(
+        songBodyRef.current,
+        verdictOverlay.bucket,
+        goldFlashRef.current
+      );
+    }
+    verdictTimerRef.current = window.setTimeout(() => {
+      verdictTimerRef.current = null;
+      verdictExitRef.current = false;
+      setVerdictOverlay(null);
+    }, VERDICT_EXIT_MS[verdictOverlay.bucket]);
+  }, [verdictOverlay]);
   // The curtain that ends the pick beat: once the winner
   // has filled the face-off area and held, the advance runs
   // under a full-screen overlay of the winning song, and
@@ -496,11 +528,13 @@ export default function StepInstantSort({
     song: Song;
     lifting: boolean;
   } | null>(null);
-  /** Set in the same instant as a curtain-covered advance;
-   *  the latch effect below turns it into the revealed
-   *  card's key, and that card — alone — skips its entrance
-   *  animation: the lift was its transition. */
-  const curtainAdvanceRef = useRef(false);
+  /** Set in the same instant as a covered advance — one
+   *  hidden under the face-off curtain or a verdict exit
+   *  overlay; the latch effect below turns it into the
+   *  revealed card's key, and that card — alone — skips
+   *  its entrance animation: the cover's motion was its
+   *  transition. */
+  const coveredAdvanceRef = useRef(false);
   const [suppressedEntranceKey, setSuppressedEntranceKey] =
     useState<string | null>(null);
   /** The current card's identity, in the same key form the
@@ -517,8 +551,8 @@ export default function StepInstantSort({
   useEffect(() => {
     if (lastCardKeyRef.current !== currentCardKey) {
       lastCardKeyRef.current = currentCardKey;
-      if (curtainAdvanceRef.current) {
-        curtainAdvanceRef.current = false;
+      if (coveredAdvanceRef.current) {
+        coveredAdvanceRef.current = false;
         setSuppressedEntranceKey(currentCardKey);
       }
     }
@@ -912,8 +946,8 @@ export default function StepInstantSort({
     // The commit above lands exactly as it always has.
     // What follows — the advance to the next card — is
     // captured now, with the same decisions in the same
-    // order, and only its timing moves: the fly-off plays
-    // first.
+    // order. Its timing no longer waits on anything: it
+    // fires in this same tick, under the fly-off overlay.
     const advance = () => {
       if (scope === 'duo' && dealt >= DUO_DECK.length) {
         closingServedRef.current = 0;
@@ -924,9 +958,16 @@ export default function StepInstantSort({
         if (milestone) {
           setCard({ kind: 'milestone', milestone });
         } else {
-          // Deferred a tick so the page's finish handler reads
-          // the state this last verdict committed.
-          window.setTimeout(() => onFinishAll(), 0);
+          // Deferred so the page's finish handler reads the
+          // state this last verdict committed — a tick, or,
+          // when a fly-off overlay is playing, until it lands,
+          // so leaving the deck doesn't cut the final exit
+          // short. (Nothing new renders under the overlay for
+          // this path; it covers the deck until the finish.)
+          window.setTimeout(
+            () => onFinishAll(),
+            reduceMotion ? 0 : VERDICT_EXIT_MS[bucket]
+          );
         }
         return;
       }
@@ -973,21 +1014,29 @@ export default function StepInstantSort({
       advance();
       return;
     }
-    // The fly-off: the tapped card exits the way the verdict
-    // deserves (runVerdictExit drives it, property by
-    // property), and the captured advance fires as it lands.
-    // The guard stays up for the whole exit.
+    // The fly-off, layered like the face-off curtain: the
+    // tapped card is preserved as an opaque overlay in its
+    // exact on-screen place, and the advance fires NOW, so
+    // the next screen renders underneath it while the
+    // overlay plays the exit on top (its mount effect runs
+    // the WAAPI tracks). Nothing is ever half-shown — no
+    // doubled cards mid-fade, and no empty beat before a
+    // closing face-off or the payoff, which are already
+    // standing under the overlay when it leaves. The
+    // snapshot's header values are this render's — the
+    // counts the card on screen is showing right now. The
+    // guard stays up for the whole exit.
     verdictExitRef.current = true;
-    setVerdictExit({ bucket, songId: song.id });
-    if (songBodyRef.current) {
-      runVerdictExit(songBodyRef.current, bucket, goldFlashRef.current);
-    }
-    verdictTimerRef.current = window.setTimeout(() => {
-      verdictTimerRef.current = null;
-      verdictExitRef.current = false;
-      setVerdictExit(null);
-      advance();
-    }, VERDICT_EXIT_MS[bucket]);
+    coveredAdvanceRef.current = true;
+    setVerdictOverlay({
+      song,
+      bucket,
+      position: Math.min(dealtCount + 1, scopeSongs.length),
+      total: scopeSongs.length,
+      dealtCount,
+      ticker,
+    });
+    advance();
   };
 
   const handleFaceoffWin = (winner: Song, loser: Song) => {
@@ -1051,7 +1100,7 @@ export default function StepInstantSort({
     faceoffBeatRef.current = true;
     setFaceoffPick(winner.id);
     faceoffTimerRef.current = window.setTimeout(() => {
-      curtainAdvanceRef.current = true;
+      coveredAdvanceRef.current = true;
       setCurtain({ song: winner, lifting: false });
       advance();
       // A breath for the cover commit — and the entrance-
@@ -1172,8 +1221,9 @@ export default function StepInstantSort({
     );
   };
 
-  // A card revealed by the curtain lift skips its entrance
-  // animation — the lift was its transition. Every other
+  // A card revealed under a cover — the curtain lift or a
+  // verdict exit overlay — skips its entrance animation:
+  // the cover's motion was its transition. Every other
   // arrival keeps its entrance exactly as before.
   const entranceSuppressed = suppressedEntranceKey === currentCardKey;
 
@@ -1188,10 +1238,11 @@ export default function StepInstantSort({
           preview state). The progress header and ticker
           slot sit outside the animated elements and never
           move. A verdict's fly-off is not CSS at all — the
-          tap handler drives it through the Web Animations
-          API (runVerdictExit), so the card flies off before
-          the next one slides in. With reduced motion the
-          classes are never applied (and the media query
+          Web Animations API (runVerdictExit) plays it on
+          the tapped card's snapshot overlay while the next
+          card renders beneath, entrance suppressed, so the
+          two never share the screen. With reduced motion
+          the classes are never applied (and the media query
           below is a second guard), so every swap is
           instant, as before. */}
       <style>{`
@@ -1236,25 +1287,20 @@ export default function StepInstantSort({
               </div>
             </div>
             {/* The card body — title block and verdict sheet
-                together — is the animated element, keyed by
-                song so each new song slides in once. On a
-                verdict the same element drops its entrance
-                class and runVerdictExit takes it over through
-                the Web Animations API (the entrance has long
-                finished, so the handoff never jumps); the
-                header and ticker slot above stay put. The
-                gold overlay at its end is the Banger flash —
-                opacity-only, pulsed by that exit alone and
-                invisible the rest of the time. */}
+                together — is the entrance-animated element,
+                keyed by song so each new song slides in once.
+                It never plays an exit itself: on a verdict the
+                deck advances in the same tick and the tapped
+                card's snapshot overlay (rendered at the deck's
+                end) flies off over the top, this card already
+                standing beneath it. The header and ticker slot
+                above stay put. */}
             <div
               key={`song:${card.song.id}`}
-              ref={songBodyRef}
               className={`relative flex min-h-0 flex-1 flex-col${
-                verdictExit && verdictExit.songId === card.song.id
+                reduceMotion || entranceSuppressed
                   ? ''
-                  : reduceMotion || entranceSuppressed
-                    ? ''
-                    : ' instant-card-in'
+                  : ' instant-card-in'
               }`}
             >
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
@@ -1299,12 +1345,6 @@ export default function StepInstantSort({
                 ))}
               </div>
             </div>
-            <div
-              ref={goldFlashRef}
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20"
-              style={{ backgroundColor: '#FFC72C', opacity: 0 }}
-            />
             </div>
           </div>
         )}
@@ -1470,6 +1510,130 @@ export default function StepInstantSort({
               <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
                 {curtain.song.title}
               </span>
+            </div>
+          </div>
+        )}
+
+        {/* The verdict overlay: the tapped card, preserved
+            whole — header, ticker, title block, verdict
+            sheet — as an opaque full-deck snapshot standing
+            in exactly the place the live card stood, on its
+            album color. The deck advanced in the same tick
+            as the tap, so the next screen is already rendered
+            beneath it; the overlay's body plays the verdict's
+            fly-off (runVerdictExit, driven by the mount
+            effect) while the overlay root stays opaque, and
+            when the exit lands the overlay simply unmounts —
+            the next screen was there all along. It swallows
+            taps by standing in front of everything, like the
+            curtain. The header counts and ticker are the
+            tap-time snapshot: the live header underneath has
+            already moved on to the next card. The preview
+            button stands in its resting state — the live one
+            unmounted with its card, stopping any preview. */}
+        {verdictOverlay && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 z-50 flex flex-col overflow-hidden"
+            style={{ backgroundColor: bandFor(verdictOverlay.song) }}
+          >
+            <div
+              className="shrink-0"
+              style={{
+                paddingTop: 'max(1rem, env(safe-area-inset-top))',
+              }}
+            >
+              <div className="px-4 pb-3 sm:px-6">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="shrink-0 text-base font-black text-white">
+                    {`Song ${verdictOverlay.position} of ${verdictOverlay.total}`}
+                  </span>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500">
+                    ✕
+                  </div>
+                </div>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
+                  <div
+                    className="h-full rounded-full bg-[#FFC72C]"
+                    style={{
+                      width: `${Math.round(
+                        (verdictOverlay.dealtCount /
+                          verdictOverlay.total) *
+                          100
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="px-4 sm:px-6">
+                <div className="h-7">
+                  {verdictOverlay.ticker && (
+                    <div className="flex h-full items-center justify-center">
+                      <div className="flex max-w-full items-center overflow-hidden rounded-full bg-white/20 px-3.5 py-1">
+                        <span className="inline-block whitespace-nowrap text-sm font-medium text-white">
+                          {verdictOverlay.ticker.text}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div
+              ref={songBodyRef}
+              className="relative flex min-h-0 flex-1 flex-col"
+            >
+              <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
+                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                  {verdictOverlay.song.album} · {verdictOverlay.song.year}
+                </span>
+                <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
+                  {verdictOverlay.song.title}
+                </h2>
+                <div className="mt-6">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur-sm">
+                    <span className="ml-0.5 text-lg font-black leading-none">
+                      ▶
+                    </span>
+                  </div>
+                </div>
+                {/* The Banger flash, confined to this title
+                    block: a gold wash over the title area
+                    alone, pulsed by the exit to a 0.35 peak —
+                    never the full card. */}
+                <div
+                  ref={goldFlashRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{ backgroundColor: '#FFC72C', opacity: 0 }}
+                />
+              </div>
+              <div className="shrink-0 rounded-t-[28px] bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
+                <div
+                  className="grid grid-cols-3 gap-2.5 px-4 pt-4 sm:px-6"
+                  style={{
+                    paddingBottom:
+                      'max(1rem, env(safe-area-inset-bottom))',
+                  }}
+                >
+                  {VERDICTS.map((v) => (
+                    <div
+                      key={v.bucket}
+                      className="rounded-2xl bg-[#F1F5F9] px-2 py-3 text-center text-sm font-black text-[#0C1220]"
+                    >
+                      <span className="block">
+                        <span className="mr-1.5" aria-hidden="true">
+                          {v.emoji}
+                        </span>
+                        {v.label}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] font-semibold text-slate-500">
+                        {v.descriptor}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}

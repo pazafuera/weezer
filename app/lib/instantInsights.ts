@@ -455,3 +455,20 @@ export function getEligibleInsights(
   }
   return eligible.sort((a, b) => a.priority - b.priority);
 }
+
+/**
+ * True for the static favorites that simply enumerate the
+ * fan's top songs — the top-three composition line and the
+ * top-10 snapshot. A surface that already SHOWS the ranking
+ * (the milestone cards carrying the top-10 drag list)
+ * filters these out of the line it adopts: the list says
+ * it, so the line must not say it again. The ticker's own
+ * rotation is unaffected — this only governs adoption onto
+ * a list-bearing card.
+ */
+export function isTopSongsSnapshot(insight: Insight): boolean {
+  return (
+    insight.id.startsWith('fav:top3:') ||
+    insight.id.startsWith('fav:top10:')
+  );
+}

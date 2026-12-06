@@ -93,7 +93,7 @@ export default function RefineToolsModule({
 
   if (locked) {
     return (
-      <div className="rounded-[28px] bg-white p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
+      <div className="rounded-2xl bg-white p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
         <div className="flex items-start justify-between mb-3">
           <span className="text-[10px] font-black uppercase tracking-widest text-[#3D4A63] pt-1">
             Optional deep dive
@@ -126,7 +126,7 @@ export default function RefineToolsModule({
   }
 
   return (
-    <div className="rounded-[28px] bg-white p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
+    <div className="rounded-2xl bg-white p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
       <div className="flex items-start justify-between mb-3">
         <span className="text-[10px] font-black uppercase tracking-widest text-[#3D4A63] pt-1">
           {mode === 'rank' ? 'Ranking tools' : 'Optional deep dive'}

@@ -762,9 +762,10 @@ export default function StepInstantSort({
       return;
     }
     // The pick beat: the winner expands to fill the whole
-    // face-off area while the loser shrinks away (~300ms
-    // ease-out), holds settled for a short beat, then the
-    // captured advance runs.
+    // face-off area while the loser shrinks away (~480ms
+    // ease-out), holds settled for a short beat (~220ms),
+    // then the captured advance runs — 700ms total, and the
+    // timer below is that total exactly.
     faceoffBeatRef.current = true;
     setFaceoffPick(winner.id);
     faceoffTimerRef.current = window.setTimeout(() => {
@@ -772,7 +773,7 @@ export default function StepInstantSort({
       faceoffBeatRef.current = false;
       setFaceoffPick(null);
       advance();
-    }, 430);
+    }, 700);
   };
 
   /** A drag reorder on the payoff's full list, committed:
@@ -1031,7 +1032,7 @@ export default function StepInstantSort({
                       flexBasis: '0%',
                       opacity: beaten ? 0 : 1,
                       transition:
-                        'flex-grow 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out',
+                        'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
                     }}
                   >
                     <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
@@ -1051,12 +1052,12 @@ export default function StepInstantSort({
                   full-screen beat. */}
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 shadow-[0_1px_6px_rgba(12,18,32,0.30)] transition-opacity duration-200 ${
+                className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 shadow-[0_1px_6px_rgba(12,18,32,0.30)] transition-opacity duration-[480ms] ${
                   faceoffPick !== null ? 'opacity-0' : ''
                 }`}
               />
               <span
-                className={`pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)] transition-opacity duration-200 ${
+                className={`pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)] transition-opacity duration-[480ms] ${
                   faceoffPick !== null ? 'opacity-0' : ''
                 }`}
               >

@@ -68,12 +68,11 @@ export function HelpButton() {
 // Nov 3 (owner): the original slim pale-amber banner was too easy
 // to miss, and the copy rambled — the notice is now a solid amber
 // block with dark text and a strong border, and the copy is two
-// short sentences. One refinement surface deliberately does NOT
-// carry it: the matchups interstitial (Step1_5Matchups) is a
-// fixed-height (80vh) full-view takeover with no room for a
-// banner inside its head-to-head layout — the notice brackets it
-// instead, sitting on the stage list the user came from and the
-// one they return to.
+// short sentences. Since Nov 7 (owner) it also renders INSIDE
+// the matchups takeover (Step1_5Matchups), and there — since the
+// Dec 6, 2026 deck-style rebuild of that overlay — it uses the
+// `compact` form below: a slim one-to-two-line banner pinned at
+// the top of the overlay instead of the full block.
 // "Finished" = every song in the fan's current scope
 // categorized — a real bucket OR a "Don't Know It" mark
 // (countCategorizedSongs for the full catalog; the path's
@@ -85,9 +84,14 @@ export function HelpButton() {
 export function SortingIncompleteNotice({
   triageMap,
   onKeepSorting,
+  compact = false,
 }: {
   triageMap: Record<string, TriageValue>;
   onKeepSorting: () => void;
+  /** Slim banner form for the matchups overlay (Dec 6, 2026):
+   *  same facts and the same Keep sorting action, compressed
+   *  to one or two lines so the face-off keeps the screen. */
+  compact?: boolean;
 }) {
   // "Finished" is measured against the fan's own finish
   // line (owner, Nov 21, 2026): on a sort path, the totals
@@ -104,6 +108,23 @@ export function SortingIncompleteNotice({
     ? scopeIds.filter((id) => triageMap[id] !== undefined).length
     : countCategorizedSongs(triageMap);
   if (sortedCount >= total) return null;
+  if (compact) {
+    return (
+      <div className="bg-[#FFC72C] rounded-2xl px-3.5 py-2 shadow-[0_8px_20px_rgba(12,18,32,0.18)]">
+        <p className="text-xs font-bold text-slate-950 leading-snug text-center">
+          Haven&apos;t finished sorting — {sortedCount} of {total} songs
+          sorted. This page covers only those.{' '}
+          <button
+            type="button"
+            onClick={onKeepSorting}
+            className="font-black text-[#0072CE] underline underline-offset-2 hover:text-blue-800 cursor-pointer whitespace-nowrap"
+          >
+            Keep sorting →
+          </button>
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="bg-[#FFC72C] rounded-[28px] px-4 py-[15px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
       <p className="text-sm sm:text-base font-bold text-slate-950 leading-snug text-center">

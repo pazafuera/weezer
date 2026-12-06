@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef } from 'react';
-import { ALBUMS_BY_ID } from '../../data/constants';
+import { ALBUMS_BY_ID, getAlbumThemeByName } from '../../data/constants';
 import { resolveAlbumId } from './ShareCardShell';
 import type { ShareSong } from './Top10Card';
 
@@ -31,15 +31,18 @@ export const PAYOFF_SHARE_FILENAME = 'my-weezer-blue-vs-pinkerton.png';
 const BRAND_BLUE = '#0072CE';
 const GOLD = '#FFC72C';
 const BLUE_ALBUM = 'The Blue Album';
-/** Pinkerton's plum lifted for label text on the blue field. */
-const PLUM_LABEL = '#9A86B5';
+/** Pinkerton's indigo lifted for label text on the blue field. */
+const INDIGO_LABEL = '#A3B4E0';
 /** Blue Album blue lifted for label text on the blue field. */
 const BLUE_LABEL = '#6EBEF0';
 /** Pale blue for the small album tags. */
 const TAG_COLOR = '#BDDFF8';
-/** The split bar carries the albums' true colors. */
-const BLUE_ALBUM_COLOR = '#039AD1';
-const PINKERTON_PLUM = '#3B2E4A';
+/** The split bar carries the albums' canonical colors —
+ *  the palette's own entries (Pinkerton is its indigo,
+ *  never the plum an earlier build invented), so the card
+ *  and the payoff's balance bar always agree. */
+const BLUE_ALBUM_COLOR = getAlbumThemeByName('The Blue Album').bg;
+const PINKERTON_COLOR = getAlbumThemeByName('Pinkerton').bg;
 
 /** Album tag under a title — the Top 10 card's helper, kept
  *  local for the same reason its doodles are: a module-local
@@ -195,7 +198,7 @@ export const PayoffShareCardVisual = forwardRef<
             </span>
             <span
               className="text-[30px] font-black leading-none"
-              style={{ color: PLUM_LABEL }}
+              style={{ color: INDIGO_LABEL }}
             >
               {pinkPct}% Pinkerton
             </span>
@@ -210,7 +213,7 @@ export const PayoffShareCardVisual = forwardRef<
             <div
               style={{
                 width: `${pinkPct}%`,
-                backgroundColor: PINKERTON_PLUM,
+                backgroundColor: PINKERTON_COLOR,
               }}
             />
           </div>

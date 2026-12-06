@@ -7,8 +7,12 @@ import {
 } from '../context/WeezerContext';
 import type { TriageValue } from '../context/WeezerContext';
 import {
+  ALBUMS_BY_ID,
+  ALBUM_NAME_TO_ID,
+  BSIDE_ORIGIN_ALBUM,
   FULL_SONG_POOL,
   SINGLE_SONG_IDS,
+  getAlbumTheme,
   getAlbumThemeByName,
 } from '../data/constants';
 import type { BucketType, Song } from '../data/constants';
@@ -105,12 +109,45 @@ import { exportNodeAsPng } from './shareables/exportImage';
 
 const BLUE_ALBUM = 'The Blue Album';
 const PINKERTON = 'Pinkerton';
-const ALBUM_BAND: Record<string, string> = {
-  [BLUE_ALBUM]: '#039AD1',
-  [PINKERTON]: '#3B2E4A',
+
+/** Album theming rides the canonical palette — constants'
+ *  ALBUM_COLORS, resolved per song by getAlbumTheme (a
+ *  B-side wears its origin album's colors). One album, one
+ *  color, everywhere: the deck's old band map (Blue,
+ *  Pinkerton plum, everything else brand blue) is gone.
+ *  Pinkerton is the palette's indigo; the Blue Album takes
+ *  black text; light albums (White, Winter, Gold…) take
+ *  dark text — so every surface below colors its text,
+ *  eyebrows, tracks and washes from the theme's {bg, text}
+ *  pair, never assuming white. */
+const themeFor = (song: Song): { bg: string; text: string } =>
+  getAlbumTheme(song);
+
+/** A theme color at an alpha — eyebrows, progress tracks,
+ *  ticker pills and preview-button washes ride the theme's
+ *  own text color, so they read on light album fields
+ *  exactly as the white washes read on dark ones. */
+const themeAlpha = (hex: string, alpha: number): string => {
+  const h = hex.replace('#', '');
+  const full =
+    h.length === 3
+      ? h
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : h;
+  const n = parseInt(full, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
-const bandFor = (song: Song): string =>
-  ALBUM_BAND[song.album] ?? '#0072CE';
+
+/** The song's album cover from the canonical registry —
+ *  a B-side wears its ORIGIN album's cover, exactly as it
+ *  wears the origin album's colors. */
+const coverFor = (song: Song): string | null => {
+  const name = BSIDE_ORIGIN_ALBUM[song.id] ?? song.album;
+  const id = ALBUM_NAME_TO_ID[name];
+  return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
+};
 
 const blueSongs = FULL_SONG_POOL.filter((s) => s.album === BLUE_ALBUM);
 const pinkertonSongs = FULL_SONG_POOL.filter(
@@ -1367,23 +1404,33 @@ export default function StepInstantSort({
   );
 
   // The deck header — counter and progress — sits on the
-  // album color: white text, a translucent track. The safe-
-  // area top padding lives on the wrappers in each card
-  // branch. On song cards the insight ticker sits directly
-  // under the progress bar, in a fixed-height slot so the
-  // layout never shifts as insights come and go. Face-off
-  // cards get the header standing in flow above the two
-  // panels on the top song's color, so the panels split the
-  // remaining height into two equal halves and each title
-  // centers in its own half.
+  // album color: the theme's text color, its track a wash
+  // of the same. The safe-area top padding lives on the
+  // wrappers in each card branch. On song cards the insight
+  // ticker sits directly under the progress bar, in a
+  // fixed-height slot so the layout never shifts as
+  // insights come and go. Face-off cards get the header
+  // standing in flow above the two panels on the top song's
+  // color, so the panels split the remaining height into
+  // two equal halves and each title centers in its own half.
   const renderHeader = () => {
     const headerLabel = `Song ${position} of ${total}`;
     const headerProgress = Math.round((dealtCount / total) * 100);
     const headerClose = handleExit;
+    const headerTheme =
+      card.kind === 'song'
+        ? themeFor(card.song)
+        : card.kind === 'faceoff'
+          ? themeFor(card.a)
+          : null;
+    const headerText = headerTheme ? headerTheme.text : '#FFFFFF';
     return (
       <div className="px-4 pb-3 sm:px-6">
         <div className="flex items-center justify-between gap-3">
-          <span className="shrink-0 text-base font-black text-white">
+          <span
+            className="shrink-0 text-base font-black"
+            style={{ color: headerText }}
+          >
             {headerLabel}
           </span>
           <button
@@ -1395,7 +1442,10 @@ export default function StepInstantSort({
             ✕
           </button>
         </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
+        <div
+          className="mt-2 h-2.5 overflow-hidden rounded-full"
+          style={{ backgroundColor: themeAlpha(headerText, 0.3) }}
+        >
           <div
             className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
             style={{ width: `${headerProgress}%` }}
@@ -1449,7 +1499,7 @@ export default function StepInstantSort({
         {card.kind === 'song' && (
           <div
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
-            style={{ backgroundColor: bandFor(card.song) }}
+            style={{ backgroundColor: themeFor(card.song).bg }}
           >
             <div
               className="shrink-0"
@@ -1465,6 +1515,7 @@ export default function StepInstantSort({
                       key={ticker.id}
                       insight={ticker}
                       reduceMotion={reduceMotion}
+                      themeText={themeFor(card.song).text}
                     />
                   )}
                 </div>
@@ -1488,10 +1539,16 @@ export default function StepInstantSort({
               }`}
             >
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+              <span
+                className="text-xs font-black uppercase tracking-[0.18em]"
+                style={{ color: themeAlpha(themeFor(card.song).text, 0.7) }}
+              >
                 {card.song.album} · {card.song.year}
               </span>
-              <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
+              <h2
+                className="mt-3 text-4xl font-black leading-[1.05] sm:text-6xl"
+                style={{ color: themeFor(card.song).text }}
+              >
                 {card.song.title}
               </h2>
               <div className="mt-6">
@@ -1538,7 +1595,7 @@ export default function StepInstantSort({
             <div
               className="shrink-0"
               style={{
-                backgroundColor: bandFor(card.a),
+                backgroundColor: themeFor(card.a).bg,
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
             >
@@ -1554,6 +1611,8 @@ export default function StepInstantSort({
             >
               {[card.a, card.b].map((song) => {
                 const beaten = faceoffPick !== null && faceoffPick !== song.id;
+                const theme = themeFor(song);
+                const cover = coverFor(song);
                 return (
                   <button
                     key={song.id}
@@ -1566,7 +1625,7 @@ export default function StepInstantSort({
                     }
                     className="flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center"
                     style={{
-                      backgroundColor: bandFor(song),
+                      backgroundColor: theme.bg,
                       // Winner takes the screen: at rest the
                       // halves split the area evenly; on a pick
                       // the loser's flex collapses to zero —
@@ -1581,10 +1640,35 @@ export default function StepInstantSort({
                         'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
                     }}
                   >
-                    <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                    {/* The album cover, above the title: the
+                        cover settles the album's identity in
+                        a way no color can. Its height is a
+                        share of the viewport (a half is a
+                        little under half the screen), capped —
+                        and it yields first: the title's sizes
+                        never change to make room for it. */}
+                    {cover && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={cover}
+                          alt=""
+                          draggable={false}
+                          className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
+                          style={{ height: 'min(15dvh, 150px)' }}
+                        />
+                      </>
+                    )}
+                    <span
+                      className="text-xs font-black uppercase tracking-[0.18em]"
+                      style={{ color: themeAlpha(theme.text, 0.7) }}
+                    >
                       {song.album} · {song.year}
                     </span>
-                    <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                    <span
+                      className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
+                      style={{ color: theme.text }}
+                    >
                       {song.title}
                     </span>
                   </button>
@@ -1598,9 +1682,17 @@ export default function StepInstantSort({
                   full-screen beat. */}
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 shadow-[0_1px_6px_rgba(12,18,32,0.30)] transition-opacity duration-[480ms] ${
+                className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 transition-opacity duration-[480ms] ${
                   faceoffPick !== null ? 'opacity-0' : ''
                 }`}
+                style={{
+                  // A dark hairline with a light edge: it
+                  // reads against a dark half and a light
+                  // one alike, whichever two albums meet.
+                  backgroundColor: 'rgba(12,18,32,0.28)',
+                  boxShadow:
+                    '0 0 0 1px rgba(255,255,255,0.30), 0 1px 6px rgba(12,18,32,0.30)',
+                }}
               />
               <span
                 className={`pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)] transition-opacity duration-[480ms] ${
@@ -1670,7 +1762,7 @@ export default function StepInstantSort({
             aria-hidden="true"
             className="instant-curtain absolute inset-0 z-50 flex flex-col"
             style={{
-              backgroundColor: bandFor(curtain.song),
+              backgroundColor: themeFor(curtain.song).bg,
               transform: curtain.lifting
                 ? 'translateY(-100%)'
                 : 'translateY(0)',
@@ -1690,10 +1782,34 @@ export default function StepInstantSort({
               </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
-              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+              {/* The replica carries the cover too, in the
+                  same size and spot as the expanded winner
+                  panel's, so nothing jumps when the curtain
+                  lifts. */}
+              {coverFor(curtain.song) && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverFor(curtain.song) ?? undefined}
+                    alt=""
+                    draggable={false}
+                    className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
+                    style={{ height: 'min(15dvh, 150px)' }}
+                  />
+                </>
+              )}
+              <span
+                className="text-xs font-black uppercase tracking-[0.18em]"
+                style={{
+                  color: themeAlpha(themeFor(curtain.song).text, 0.7),
+                }}
+              >
                 {curtain.song.album} · {curtain.song.year}
               </span>
-              <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+              <span
+                className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
+                style={{ color: themeFor(curtain.song).text }}
+              >
                 {curtain.song.title}
               </span>
             </div>
@@ -1721,7 +1837,7 @@ export default function StepInstantSort({
           <div
             aria-hidden="true"
             className="absolute inset-0 z-50 flex flex-col overflow-hidden"
-            style={{ backgroundColor: bandFor(verdictOverlay.song) }}
+            style={{ backgroundColor: themeFor(verdictOverlay.song).bg }}
           >
             <div
               className="shrink-0"
@@ -1731,14 +1847,25 @@ export default function StepInstantSort({
             >
               <div className="px-4 pb-3 sm:px-6">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="shrink-0 text-base font-black text-white">
+                  <span
+                    className="shrink-0 text-base font-black"
+                    style={{ color: themeFor(verdictOverlay.song).text }}
+                  >
                     {`Song ${verdictOverlay.position} of ${verdictOverlay.total}`}
                   </span>
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500">
                     ✕
                   </div>
                 </div>
-                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
+                <div
+                  className="mt-2 h-2.5 overflow-hidden rounded-full"
+                  style={{
+                    backgroundColor: themeAlpha(
+                      themeFor(verdictOverlay.song).text,
+                      0.3
+                    ),
+                  }}
+                >
                   <div
                     className="h-full rounded-full bg-[#FFC72C]"
                     style={{
@@ -1755,8 +1882,21 @@ export default function StepInstantSort({
                 <div className="h-7">
                   {verdictOverlay.ticker && (
                     <div className="flex h-full items-center justify-center">
-                      <div className="flex max-w-full items-center overflow-hidden rounded-full bg-white/20 px-3.5 py-1">
-                        <span className="inline-block whitespace-nowrap text-sm font-medium text-white">
+                      <div
+                        className="flex max-w-full items-center overflow-hidden rounded-full px-3.5 py-1"
+                        style={{
+                          backgroundColor: themeAlpha(
+                            themeFor(verdictOverlay.song).text,
+                            0.2
+                          ),
+                        }}
+                      >
+                        <span
+                          className="inline-block whitespace-nowrap text-sm font-medium"
+                          style={{
+                            color: themeFor(verdictOverlay.song).text,
+                          }}
+                        >
                           {verdictOverlay.ticker.text}
                         </span>
                       </div>
@@ -1770,14 +1910,35 @@ export default function StepInstantSort({
               className="relative flex min-h-0 flex-1 flex-col"
             >
               <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                <span
+                  className="text-xs font-black uppercase tracking-[0.18em]"
+                  style={{
+                    color: themeAlpha(themeFor(verdictOverlay.song).text, 0.7),
+                  }}
+                >
                   {verdictOverlay.song.album} · {verdictOverlay.song.year}
                 </span>
-                <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
+                <h2
+                  className="mt-3 text-4xl font-black leading-[1.05] sm:text-6xl"
+                  style={{ color: themeFor(verdictOverlay.song).text }}
+                >
                   {verdictOverlay.song.title}
                 </h2>
                 <div className="mt-6">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur-sm">
+                  <div
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm"
+                    style={{
+                      color: themeFor(verdictOverlay.song).text,
+                      borderColor: themeAlpha(
+                        themeFor(verdictOverlay.song).text,
+                        0.4
+                      ),
+                      backgroundColor: themeAlpha(
+                        themeFor(verdictOverlay.song).text,
+                        0.2
+                      ),
+                    }}
+                  >
                     <span className="ml-0.5 text-lg font-black leading-none">
                       ▶
                     </span>
@@ -1870,6 +2031,12 @@ function DeckPreviewButton({ song }: { song: Song }) {
 
   if (!url) return null;
 
+  // The resting finish rides the song's theme: a wash and
+  // border of the theme's text color at low alpha — the
+  // white treatment on dark albums, a dark one on light
+  // albums, so the button reads on both.
+  const theme = themeFor(song);
+
   const togglePlay = async () => {
     if (isPlaying && audioRef.current) {
       audioRef.current.pause();
@@ -1905,8 +2072,17 @@ function DeckPreviewButton({ song }: { song: Song }) {
       className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
         isPlaying
           ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
-          : 'border-white/40 bg-white/20 text-white hover:bg-white/30'
+          : ''
       }`}
+      style={
+        isPlaying
+          ? undefined
+          : {
+              color: theme.text,
+              borderColor: themeAlpha(theme.text, 0.4),
+              backgroundColor: themeAlpha(theme.text, 0.2),
+            }
+      }
     >
       {isLoading ? (
         <span className="block h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -1924,10 +2100,11 @@ function DeckPreviewButton({ song }: { song: Song }) {
 }
 
 /**
- * One ticker insight as a line of light text on a
+ * One ticker insight as a line of text on a
  * translucent pill, centered in the slot under the progress
- * bar — the pill's soft white wash lifts the line off the
- * album color so it reads as its own beat. It slides in
+ * bar — the pill's soft wash of the theme's text color
+ * lifts the line off the album color so it reads as its
+ * own beat, on light album fields as well as dark ones. It slides in
  * vertically (a short drop with a fade, ~300ms) whenever a
  * new insight takes the slot. The line is single-line and
  * never wraps or ellipsizes: if the text is wider than the
@@ -1942,9 +2119,14 @@ function DeckPreviewButton({ song }: { song: Song }) {
 function TickerLine({
   insight,
   reduceMotion,
+  themeText = '#FFFFFF',
 }: {
   insight: Insight;
   reduceMotion: boolean;
+  /** The song card's theme text color — the pill is a wash
+   *  of it and the line is set in it, so the ticker reads
+   *  on light album fields as well as dark ones. */
+  themeText?: string;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -1995,8 +2177,14 @@ function TickerLine({
   if (reduceMotion) {
     return (
       <div className="flex items-center justify-center py-0.5">
-        <div className="max-w-full rounded-full bg-white/20 px-3.5 py-1">
-          <p className="text-center text-sm font-medium leading-snug text-white line-clamp-2">
+        <div
+          className="max-w-full rounded-full px-3.5 py-1"
+          style={{ backgroundColor: themeAlpha(themeText, 0.2) }}
+        >
+          <p
+            className="text-center text-sm font-medium leading-snug line-clamp-2"
+            style={{ color: themeText }}
+          >
             {insight.text}
           </p>
         </div>
@@ -2013,15 +2201,19 @@ function TickerLine({
         transition: 'opacity 300ms ease, transform 300ms ease',
       }}
     >
-      <div className="flex max-w-full items-center overflow-hidden rounded-full bg-white/20 px-3.5 py-1">
+      <div
+        className="flex max-w-full items-center overflow-hidden rounded-full px-3.5 py-1"
+        style={{ backgroundColor: themeAlpha(themeText, 0.2) }}
+      >
         <div
           ref={viewportRef}
           className="min-w-0 overflow-hidden"
         >
           <span
             ref={textRef}
-            className="inline-block whitespace-nowrap text-sm font-medium text-white"
+            className="inline-block whitespace-nowrap text-sm font-medium"
             style={{
+              color: themeText,
               transform: `translateX(${shift}px)`,
               transition: scrollMs
                 ? `transform ${scrollMs}ms linear`
@@ -2655,15 +2847,24 @@ function Payoff({
       {top && (
         <div
           className="mt-5 shrink-0 rounded-[20px] px-5 py-5 text-center"
-          style={{ backgroundColor: bandFor(top) }}
+          style={{ backgroundColor: themeFor(top).bg }}
         >
-          <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+          <span
+            className="text-xs font-black uppercase tracking-[0.18em]"
+            style={{ color: themeAlpha(themeFor(top).text, 0.7) }}
+          >
             Your #1
           </span>
-          <h2 className="mt-1.5 text-3xl font-black leading-tight text-white sm:text-4xl">
+          <h2
+            className="mt-1.5 text-3xl font-black leading-tight sm:text-4xl"
+            style={{ color: themeFor(top).text }}
+          >
             {top.title}
           </h2>
-          <p className="mt-1 text-sm font-bold text-white/80">
+          <p
+            className="mt-1 text-sm font-bold"
+            style={{ color: themeAlpha(themeFor(top).text, 0.8) }}
+          >
             {top.album} · {top.year}
           </p>
         </div>
@@ -2672,22 +2873,22 @@ function Payoff({
       {topTen.length > 0 && (
         <div className="mt-5 shrink-0">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-sm font-black text-[#039AD1]">
+            <span className="text-sm font-black text-[#0081C8]">
               Blue {bluePct}%
             </span>
-            <span className="text-sm font-black text-[#3B2E4A]">
+            <span className="text-sm font-black text-[#26356B]">
               {pinkPct}% Pinkerton
             </span>
           </div>
           <div className="mt-1.5 flex h-3.5 overflow-hidden rounded-full">
             <div
-              className="h-full bg-[#039AD1] transition-all duration-300"
+              className="h-full bg-[#0081C8] transition-all duration-300"
               style={{
                 width: `${(blueInTopTen / topTen.length) * 100}%`,
               }}
             />
             <div
-              className="h-full bg-[#3B2E4A] transition-all duration-300"
+              className="h-full bg-[#26356B] transition-all duration-300"
               style={{
                 width: `${(pinkInTopTen / topTen.length) * 100}%`,
               }}

@@ -165,16 +165,177 @@ const VERDICTS: {
 ];
 
 /** How long each verdict's fly-off holds the stage before
- *  the advance fires — matched to the exit keyframes in
- *  the style block below. Skip is the quick one. */
+ *  the advance fires — matched to the longest animation
+ *  track in runVerdictExit below. Skip is the quick one. */
 const VERDICT_EXIT_MS: Record<TriageValue, number> = {
-  banger: 440,
-  slaps: 440,
-  mid: 440,
+  banger: 460,
+  slaps: 460,
+  mid: 460,
   skip: 360,
-  trash: 440,
-  unknown: 440,
+  trash: 460,
+  unknown: 460,
 };
+
+/** easeOutQuint — the smooth glide the translation track
+ *  rides on every exit. */
+const EXIT_GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/**
+ * The verdict fly-off, driven by the Web Animations API so
+ * each property runs on its own clock instead of marching
+ * in lockstep through one keyframe chain — that lockstep
+ * is what made the CSS version feel rigid. Translation is
+ * the base motion on the glide; rotation starts a beat
+ * late and trails it (the lag is what reads as organic);
+ * scale, where a verdict has it, runs shorter with a
+ * slight overshoot; opacity holds near 1 until the card is
+ * most of the way gone, then fades over the last stretch.
+ * Mid and Don't Know It stay fade-led, but their opacity
+ * still runs as its own track beside a slow drift. The
+ * sideways exits arc — a slight downward drift as they
+ * slide — and Trash's tilt keeps growing through its
+ * drop. The Banger's gold flash is a plain overlay whose
+ * opacity pulses; no box-shadow is ever animated (paint-
+ * expensive on phones). The exiting unit is handed to the
+ * GPU (will-change + a translateZ(0) base) for the exit's
+ * duration. Starts synchronously on the tap, alongside the
+ * advance timer, so the two never drift apart.
+ */
+function runVerdictExit(
+  el: HTMLElement,
+  bucket: TriageValue,
+  flash: HTMLElement | null
+): void {
+  el.style.willChange = 'transform';
+  el.style.transform = 'translateZ(0)';
+  const total = VERDICT_EXIT_MS[bucket];
+  const quick = bucket === 'skip';
+  // Rotation trails the slide: starts late, lands with it.
+  const tilt: KeyframeAnimationOptions = {
+    delay: quick ? 45 : 60,
+    duration: total - (quick ? 45 : 60),
+    easing: 'ease-out',
+    fill: 'forwards',
+  };
+  // Opacity on its own track: held near 1 until ~55% of
+  // the exit, then out over the last ~200ms — or, for the
+  // fade-led verdicts, a gradual sink across the whole run.
+  const fade = (gradual: boolean): Keyframe[] =>
+    gradual
+      ? [{ opacity: '1' }, { opacity: '0.55', offset: 0.5 }, { opacity: '0' }]
+      : [{ opacity: '1' }, { opacity: '1', offset: 0.55 }, { opacity: '0' }];
+  const fadeOpts: KeyframeAnimationOptions = {
+    duration: total,
+    easing: 'linear',
+    fill: 'forwards',
+  };
+  const glide: KeyframeAnimationOptions = {
+    duration: total,
+    easing: EXIT_GLIDE,
+    fill: 'forwards',
+  };
+  const scaleOpts: KeyframeAnimationOptions = {
+    duration: quick ? 300 : 380,
+    easing: 'ease-out',
+    fill: 'forwards',
+  };
+  switch (bucket) {
+    case 'banger':
+      el.animate(
+        [{ translate: '0% 0%' }, { translate: '0% -46%' }],
+        glide
+      );
+      // Slight overshoot — swells past its resting size
+      // before settling back as it leaves.
+      el.animate(
+        [
+          { scale: '1' },
+          { scale: '1.055', offset: 0.55 },
+          { scale: '1.04' },
+        ],
+        scaleOpts
+      );
+      el.animate(fade(false), fadeOpts);
+      if (flash) {
+        flash.animate(
+          [
+            { opacity: '0' },
+            { opacity: '0.5', offset: 0.55 },
+            { opacity: '0.2' },
+          ],
+          { duration: total, easing: 'ease-out', fill: 'forwards' }
+        );
+      }
+      break;
+    case 'slaps':
+      el.animate(
+        [
+          { translate: '0% 0%' },
+          { translate: '33% 1%', offset: 0.6 },
+          { translate: '55% 3%' },
+        ],
+        glide
+      );
+      el.animate([{ rotate: '0deg' }, { rotate: '3deg' }], tilt);
+      el.animate(fade(false), fadeOpts);
+      break;
+    case 'skip':
+      el.animate(
+        [
+          { translate: '0% 0%' },
+          { translate: '-33% 1%', offset: 0.6 },
+          { translate: '-55% 3%' },
+        ],
+        glide
+      );
+      el.animate([{ rotate: '0deg' }, { rotate: '-3deg' }], tilt);
+      el.animate(fade(false), fadeOpts);
+      break;
+    case 'mid':
+      el.animate(
+        [{ translate: '0% 0%' }, { translate: '0% 38%' }],
+        glide
+      );
+      el.animate([{ rotate: '0deg' }, { rotate: '1.5deg' }], {
+        ...tilt,
+        delay: 120,
+        duration: total - 120,
+      });
+      el.animate(fade(true), fadeOpts);
+      break;
+    case 'trash':
+      el.animate(
+        [{ translate: '0% 0%' }, { translate: '0% 60%' }],
+        glide
+      );
+      // The tilt keeps growing through the drop instead of
+      // arriving all at once.
+      el.animate(
+        [
+          { rotate: '0deg' },
+          { rotate: '-1deg', offset: 0.35 },
+          { rotate: '-3deg', offset: 0.7 },
+          { rotate: '-5deg' },
+        ],
+        { ...tilt, easing: 'linear' }
+      );
+      el.animate(fade(false), fadeOpts);
+      break;
+    case 'unknown':
+      el.animate(
+        [{ translate: '0% 0%' }, { translate: '0% 6%' }],
+        glide
+      );
+      el.animate([{ scale: '1' }, { scale: '0.92' }], scaleOpts);
+      el.animate([{ rotate: '0deg' }, { rotate: '1deg' }], {
+        ...tilt,
+        delay: 120,
+        duration: total - 120,
+      });
+      el.animate(fade(true), fadeOpts);
+      break;
+  }
+}
 
 type Card =
   | { kind: 'song'; song: Song }
@@ -311,6 +472,12 @@ export default function StepInstantSort({
   } | null>(null);
   const verdictExitRef = useRef(false);
   const verdictTimerRef = useRef<number | null>(null);
+  // The song card body element and its Banger gold-flash
+  // overlay — runVerdictExit animates them directly (WAAPI)
+  // from the tap handler, so the motion starts on the same
+  // tick as the advance timer.
+  const songBodyRef = useRef<HTMLDivElement | null>(null);
+  const goldFlashRef = useRef<HTMLDivElement | null>(null);
   useEffect(
     () => () => {
       if (verdictTimerRef.current !== null) {
@@ -807,11 +974,14 @@ export default function StepInstantSort({
       return;
     }
     // The fly-off: the tapped card exits the way the verdict
-    // deserves (the exit classes in the style block), and
-    // the captured advance fires as it lands. The guard
-    // stays up for the whole exit.
+    // deserves (runVerdictExit drives it, property by
+    // property), and the captured advance fires as it lands.
+    // The guard stays up for the whole exit.
     verdictExitRef.current = true;
     setVerdictExit({ bucket, songId: song.id });
+    if (songBodyRef.current) {
+      runVerdictExit(songBodyRef.current, bucket, goldFlashRef.current);
+    }
     verdictTimerRef.current = window.setTimeout(() => {
       verdictTimerRef.current = null;
       verdictExitRef.current = false;
@@ -1017,12 +1187,13 @@ export default function StepInstantSort({
           on re-renders of the same card (ticker updates,
           preview state). The progress header and ticker
           slot sit outside the animated elements and never
-          move. A verdict swaps the entrance class for the
-          verdict's exit class on the same element, so the
-          card flies off before the next one slides in.
-          With reduced motion the classes are never
-          applied (and the media query below is a second
-          guard), so every swap is instant, as before. */}
+          move. A verdict's fly-off is not CSS at all — the
+          tap handler drives it through the Web Animations
+          API (runVerdictExit), so the card flies off before
+          the next one slides in. With reduced motion the
+          classes are never applied (and the media query
+          below is a second guard), so every swap is
+          instant, as before. */}
       <style>{`
         @keyframes instant-card-in {
           from { transform: translateX(28px); opacity: 0; }
@@ -1035,46 +1206,8 @@ export default function StepInstantSort({
         }
         .instant-rise-in { animation: instant-rise-in 260ms ease-out both; }
         .instant-arrive-in { animation: instant-rise-in 300ms ease-out both; }
-        @keyframes instant-exit-banger {
-          from { transform: translateY(0) scale(1); opacity: 1; box-shadow: inset 0 0 0 rgba(255, 199, 44, 0); }
-          65% { transform: translateY(-39%) scale(1.03); opacity: 0.95; box-shadow: inset 0 0 70px rgba(255, 199, 44, 0.5); }
-          to { transform: translateY(-46%) scale(1.04); opacity: 0; box-shadow: inset 0 0 90px rgba(255, 199, 44, 0.55); }
-        }
-        .instant-exit-banger { animation: instant-exit-banger 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @keyframes instant-exit-slaps {
-          from { transform: translateX(0) rotate(0deg); opacity: 1; }
-          65% { transform: translateX(47%) rotate(2.5deg); opacity: 0.95; }
-          to { transform: translateX(55%) rotate(3deg); opacity: 0; }
-        }
-        .instant-exit-slaps { animation: instant-exit-slaps 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @keyframes instant-exit-mid {
-          from { transform: translateY(0); opacity: 1; }
-          50% { transform: translateY(19%); opacity: 0.55; }
-          to { transform: translateY(38%); opacity: 0; }
-        }
-        .instant-exit-mid { animation: instant-exit-mid 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @keyframes instant-exit-skip {
-          from { transform: translateX(0); opacity: 1; }
-          65% { transform: translateX(-47%); opacity: 0.95; }
-          to { transform: translateX(-55%); opacity: 0; }
-        }
-        .instant-exit-skip { animation: instant-exit-skip 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @keyframes instant-exit-trash {
-          from { transform: translateY(0) rotate(0deg); opacity: 1; }
-          65% { transform: translateY(51%) rotate(-4deg); opacity: 0.95; }
-          to { transform: translateY(60%) rotate(-5deg); opacity: 0; }
-        }
-        .instant-exit-trash { animation: instant-exit-trash 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-        @keyframes instant-exit-unknown {
-          from { transform: translateY(0) scale(1); opacity: 1; }
-          50% { transform: translateY(3%) scale(0.96); opacity: 0.55; }
-          to { transform: translateY(6%) scale(0.92); opacity: 0; }
-        }
-        .instant-exit-unknown { animation: instant-exit-unknown 440ms cubic-bezier(0.22, 1, 0.36, 1) both; }
         @media (prefers-reduced-motion: reduce) {
-          .instant-card-in, .instant-rise-in, .instant-arrive-in,
-          .instant-exit-banger, .instant-exit-slaps, .instant-exit-mid,
-          .instant-exit-skip, .instant-exit-trash, .instant-exit-unknown { animation: none !important; }
+          .instant-card-in, .instant-rise-in, .instant-arrive-in { animation: none !important; }
           .instant-curtain { transition: none !important; }
         }
       `}</style>
@@ -1105,15 +1238,20 @@ export default function StepInstantSort({
             {/* The card body — title block and verdict sheet
                 together — is the animated element, keyed by
                 song so each new song slides in once. On a
-                verdict the same element trades its entrance
-                for the verdict's fly-off class (the entrance
-                has long finished, so the swap never jumps);
-                the header and ticker slot above stay put. */}
+                verdict the same element drops its entrance
+                class and runVerdictExit takes it over through
+                the Web Animations API (the entrance has long
+                finished, so the handoff never jumps); the
+                header and ticker slot above stay put. The
+                gold overlay at its end is the Banger flash —
+                opacity-only, pulsed by that exit alone and
+                invisible the rest of the time. */}
             <div
               key={`song:${card.song.id}`}
-              className={`flex min-h-0 flex-1 flex-col${
+              ref={songBodyRef}
+              className={`relative flex min-h-0 flex-1 flex-col${
                 verdictExit && verdictExit.songId === card.song.id
-                  ? ` instant-exit-${verdictExit.bucket}`
+                  ? ''
                   : reduceMotion || entranceSuppressed
                     ? ''
                     : ' instant-card-in'
@@ -1161,6 +1299,12 @@ export default function StepInstantSort({
                 ))}
               </div>
             </div>
+            <div
+              ref={goldFlashRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20"
+              style={{ backgroundColor: '#FFC72C', opacity: 0 }}
+            />
             </div>
           </div>
         )}

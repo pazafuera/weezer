@@ -1716,7 +1716,7 @@ export default function StepInstantSort({
           >
             <MilestoneCard
               milestone={card.milestone}
-              topSongs={rankedInScope(masterList, triageMap).slice(0, 10)}
+              rankedSongs={rankedInScope(masterList, triageMap)}
               onReorder={handlePayoffReorder}
               onKeepGoing={handleMilestoneContinue}
               onShack={() => navigateTo('lore')}
@@ -2245,16 +2245,17 @@ function TickerLine({
  */
 function MilestoneCard({
   milestone,
-  topSongs,
+  rankedSongs,
   onReorder,
   onKeepGoing,
   onShack,
 }: {
   milestone: MilestoneData;
-  /** The fan's current top 10 as ranked — a checkpoint
-   *  card offers it as a drag list. Fewer when fewer are
-   *  ranked so far. */
-  topSongs: Song[];
+  /** Everything the fan has ranked so far, in order —
+   *  a checkpoint card offers it as a drag list, paged
+   *  in chunks of 10 so any stretch of the ranking can
+   *  be tuned up, not just the top. */
+  rankedSongs: Song[];
   onReorder: (nextOrder: Song[]) => void;
   onKeepGoing: () => void;
   onShack: () => void;
@@ -2269,7 +2270,21 @@ function MilestoneCard({
   const primaryFg =
     theme === null ? '#FFFFFF' : theme.text === '#fff' ? '#0C1220' : '#FFFFFF';
   const scrollRef = useRef<HTMLDivElement>(null);
-  const showList = milestone.checkpoint !== null && topSongs.length > 1;
+  const showList = milestone.checkpoint !== null && rankedSongs.length > 1;
+
+  // The drag list pages through the whole ranking in
+  // chunks of 10. Page state is this card's own — the
+  // card mounts fresh per milestone (keyed by milestone
+  // id above), so every card starts on page 1.
+  const PAGE_SIZE = 10;
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(
+    1,
+    Math.ceil(rankedSongs.length / PAGE_SIZE)
+  );
+  const safePage = Math.min(page, pageCount - 1);
+  const chunkStart = safePage * PAGE_SIZE;
+  const chunk = rankedSongs.slice(chunkStart, chunkStart + PAGE_SIZE);
 
   // The shared bottom block: the adopted insight, "Keep
   // going", and the payoff's trivia off-ramp — the one
@@ -2353,10 +2368,11 @@ function MilestoneCard({
   }
 
   // Checkpoint (or combined) card: headline up top, the
-  // top-10 drag list on a white sheet under it, buttons at
-  // the end of the scroll — the root is the drag list's
-  // auto-scroll container, like the payoff's root is for
-  // its own list.
+  // drag list on a white sheet under it — one chunk of
+  // 10 at a time, with a slim pager stepping through the
+  // whole ranking — buttons at the end of the scroll.
+  // The root is the drag list's auto-scroll container,
+  // like the payoff's root is for its own list.
   return (
     <div
       ref={scrollRef}
@@ -2384,12 +2400,45 @@ function MilestoneCard({
         >
           Drag any song to move it.
         </p>
+        {pageCount > 1 && (
+          <div className="mt-1.5 flex items-center justify-center gap-1">
+            <button
+              type="button"
+              aria-label="Previous 10 songs"
+              disabled={safePage === 0}
+              onClick={() => setPage(safePage - 1)}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center text-2xl font-black leading-none transition-all active:scale-90 disabled:cursor-default disabled:opacity-25"
+              style={{ color: fg }}
+            >
+              ‹
+            </button>
+            <span
+              className="min-w-24 text-center text-xs font-bold"
+              style={{ color: fg, opacity: 0.7 }}
+            >
+              {chunkStart + 1}–{chunkStart + chunk.length} of{' '}
+              {rankedSongs.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Next 10 songs"
+              disabled={safePage >= pageCount - 1}
+              onClick={() => setPage(safePage + 1)}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center text-2xl font-black leading-none transition-all active:scale-90 disabled:cursor-default disabled:opacity-25"
+              style={{ color: fg }}
+            >
+              ›
+            </button>
+          </div>
+        )}
         <div className="mt-2.5 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
           <RankedDragList
-            songs={topSongs}
+            key={safePage}
+            songs={chunk}
             onReorder={onReorder}
             scrollRef={scrollRef}
             className="relative"
+            rankOffset={chunkStart}
           />
         </div>
       </div>
@@ -2410,6 +2459,7 @@ function RankedDragList({
   onReorder,
   scrollRef,
   className,
+  rankOffset = 0,
 }: {
   songs: Song[];
   onReorder: (nextOrder: Song[]) => void;
@@ -2417,6 +2467,10 @@ function RankedDragList({
    *  auto-scroll drives it while a drag rides its edges. */
   scrollRef: React.RefObject<HTMLDivElement | null>;
   className?: string;
+  /** Added to every displayed rank — a host paging
+   *  through the ranking in chunks passes the number of
+   *  songs ranked above the chunk it hands down. */
+  rankOffset?: number;
 }) {
   // ── Drag ranking ────────────────────────────────────
   // A pointer-based reorder, built to feel native: one
@@ -2698,7 +2752,7 @@ function RankedDragList({
               }}
             >
               <span className="w-6 shrink-0 text-xs font-black leading-5 text-slate-400">
-                {i + 1}
+                {i + 1 + rankOffset}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-[#0C1220]">
@@ -2733,7 +2787,7 @@ function RankedDragList({
           }}
         >
           <span className="w-6 shrink-0 text-xs font-black leading-5 text-[#0072CE]">
-            {dragView.to + 1}
+            {dragView.to + 1 + rankOffset}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-[#0C1220]">

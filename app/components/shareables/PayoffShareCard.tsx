@@ -2,29 +2,21 @@
 
 import { forwardRef } from 'react';
 import { ALBUMS_BY_ID } from '../../data/constants';
-import {
-  FlyingW,
-  OutlinedDisplayText,
-  POSTER_BLUE,
-  PosterDomain,
-  resolveAlbumId,
-} from './ShareCardShell';
+import { resolveAlbumId } from './ShareCardShell';
 import type { Bucket, ShareSong } from './Top10Card';
-import { displayFont, handFont } from './fonts';
 
 /** The Instant Sort payoff card: the first tranche of the sort
  *  (Blue Album + Pinkerton, 20 songs) as a shareable poster.
- *  The tranche IS the frame — this is the one card whose whole
- *  subject is the Blue vs Pinkerton debate — so the headline
- *  names it, the fan's #1 and top 5 carry the ranking, and the
- *  top-10 split bar settles the argument in percentages.
  *
- *  Poster kit, like the Top 10 card: flat POSTER_BLUE field
- *  with the halftone dot texture, white paper panels with the
- *  ink frame + hard shadow, Lilita One display type (scoped to
- *  this poster system), and the family's standard footer. The
- *  rendered card is the export — the payoff renders this one
- *  visual full-size off-screen and exports it as-is.
+ *  Design (Dec 5, 2026 — Mark picked the "Clean type" mock and
+ *  asked for the display font gone): flat brand-blue field, no
+ *  panels, no halftone, no ink frames, no footer stack. The two
+ *  album covers sit small up top, the top 5 runs big underneath
+ *  in the site's own Inter at black weight with gold rank
+ *  numbers, then one split bar, one verdict-counts line, and a
+ *  single rankingweezer.com at the bottom. The rendered card is
+ *  the export — the payoff renders this one visual full-size
+ *  off-screen and exports it as-is.
  *
  *  Everything on the card derives from the payoff's own data:
  *  the ordered in-scope list (real buckets only, master order),
@@ -34,9 +26,18 @@ import { displayFont, handFont } from './fonts';
 
 export const PAYOFF_SHARE_FILENAME = 'my-weezer-blue-vs-pinkerton.png';
 
+const BRAND_BLUE = '#0072CE';
+const GOLD = '#FFC72C';
 const BLUE_ALBUM = 'The Blue Album';
-const PINKERTON_BLUE = '#039AD1';
+const BLUE_ALBUM_COLOR = '#039AD1';
 const PINKERTON_PLUM = '#3B2E4A';
+/** The plum lifted for label text on the blue field (the bar
+ *  itself carries the true plum). */
+const PLUM_LABEL = '#9A86B5';
+/** Blue Album blue lifted for label text on the blue field. */
+const BLUE_LABEL = '#6EBEF0';
+/** Pale blue for the small album tags. */
+const TAG_COLOR = '#BDDFF8';
 
 export interface PayoffVerdictCount {
   bucket: Bucket;
@@ -67,16 +68,10 @@ function albumTag(song: ShareSong): string {
     .toUpperCase();
 }
 
-/** The Top 10 card's tag sizing: full size for every real tag,
- *  shrinking linearly only for longer fallback names. */
-function tagSize(tag: string): number {
-  return Math.min(19, Math.max(12, Math.floor(710 / tag.length)));
-}
-
-/** Size-to-fit for display titles: song titles are never
- *  truncated or wrapped, so a long title renders smaller
- *  instead. `perChar` is the font's average glyph width as a
- *  fraction of the font size. */
+/** Size-to-fit for titles: song titles are never truncated or
+ *  wrapped, so a long title renders smaller instead. `perChar`
+ *  is the font's average glyph width as a fraction of the font
+ *  size (Inter black, mixed case). */
 function fitSize(
   text: string,
   budget: number,
@@ -91,9 +86,6 @@ function fitSize(
   );
 }
 
-const PANEL_CLASS =
-  'rounded-[20px] border-[3px] border-[#0C1220] bg-white shadow-[6px_6px_0_rgba(12,18,32,0.9)]';
-
 export const PayoffShareCardVisual = forwardRef<
   HTMLDivElement,
   {
@@ -106,13 +98,11 @@ export const PayoffShareCardVisual = forwardRef<
     username?: string;
   }
 >(function PayoffShareCardVisual({ songs, counts, username }, ref) {
-  const top = songs[0];
   const topFive = songs.slice(0, 5);
   const topTen = songs.slice(0, 10);
   const blueInTopTen = topTen.filter(
     (s) => s.album === BLUE_ALBUM
   ).length;
-  const pinkInTopTen = topTen.length - blueInTopTen;
   // Rounded independently, exactly as the payoff's balance
   // bar computes them, so card and payoff always agree.
   const bluePct =
@@ -121,7 +111,7 @@ export const PayoffShareCardVisual = forwardRef<
       : 0;
   const pinkPct =
     topTen.length > 0
-      ? Math.round((pinkInTopTen / topTen.length) * 100)
+      ? Math.round(((topTen.length - blueInTopTen) / topTen.length) * 100)
       : 0;
   const countsLine = counts
     .filter((c) => c.count > 0)
@@ -134,177 +124,137 @@ export const PayoffShareCardVisual = forwardRef<
   return (
     <div
       ref={ref}
-      className="relative h-[1350px] w-[1080px] overflow-hidden text-white"
-      style={{
-        backgroundColor: POSTER_BLUE,
-        backgroundImage:
-          'radial-gradient(rgba(255,255,255,0.16) 1.6px, transparent 1.7px)',
-        backgroundSize: '20px 20px',
-      }}
+      className="relative flex h-[1350px] w-[1080px] flex-col overflow-hidden px-[72px] pb-[52px] pt-[64px] text-white"
+      style={{ backgroundColor: BRAND_BLUE }}
     >
-      <PosterDomain />
-
-      {/* branding header — the Flying W + wordmark treatment
-          the family runs (the tier poster's gold strip voice,
-          in the poster kit's white-on-blue). */}
-      <div className="absolute left-[64px] top-[42px] z-20 flex items-center gap-[16px]">
-        <FlyingW className="h-[32px] w-[58px] text-white" />
-        <span
-          className={`text-[42px] leading-none tracking-wide text-white ${displayFont.className}`}
-        >
-          RANKING WEEZER
-        </span>
-      </div>
-
-      {/* the frame: this tranche settles exactly one debate */}
-      <div className="absolute inset-x-0 top-[112px] z-10">
-        <OutlinedDisplayText
-          text="BLUE VS PINKERTON"
-          fontSize={112}
-          strokeWidth={7}
-          className={displayFont.className}
-        />
-      </div>
-
-      {/* content panels, stacked in flow so a short list
-          (fewer than five real-bucket songs) just leaves air
-          above the footer instead of stretching. */}
-      <div className="absolute inset-x-[96px] top-[292px] z-10 flex flex-col gap-[22px]">
-        {top && (
-          <div className={`${PANEL_CLASS} px-[40px] py-[26px] text-center`}>
-            <p
-              className={`text-[30px] leading-none tracking-wide ${displayFont.className}`}
-              style={{ color: '#0072CE' }}
-            >
-              MY #1
-            </p>
-            <p
-              className={`mt-[10px] leading-none text-[#0C1220] ${displayFont.className}`}
-              style={{
-                fontSize: fitSize(top.title, 800, 0.52, 100, 42),
-              }}
-            >
-              {top.title}
-            </p>
-            <p
-              className="mt-[12px] whitespace-nowrap font-bold uppercase leading-none tracking-[0.14em] text-[#3D4A63]"
-              style={{ fontSize: tagSize(albumTag(top)) }}
-            >
-              {albumTag(top)} · {top.year}
-            </p>
-          </div>
-        )}
-
-        {topFive.length > 0 && (
-          <div className={`${PANEL_CLASS} px-[40px] py-[18px]`}>
-            {topFive.map((song, i) => {
-              const tag = albumTag(song);
-              return (
-                <div
-                  key={song.id}
-                  className="flex h-[84px] flex-col items-center justify-center"
-                >
-                  <div className="flex items-baseline justify-center gap-[14px]">
-                    <span
-                      className={`text-[32px] leading-none ${displayFont.className}`}
-                      style={{ color: '#0072CE' }}
-                    >
-                      {i + 1}
-                    </span>
-                    <span
-                      className="font-extrabold uppercase leading-none tracking-tight text-slate-900"
-                      style={{
-                        fontSize: fitSize(
-                          song.title.toUpperCase(),
-                          690,
-                          0.56,
-                          36,
-                          23
-                        ),
-                      }}
-                    >
-                      {song.title}
-                    </span>
-                  </div>
-                  <span
-                    className="mt-[6px] whitespace-nowrap font-bold uppercase leading-none tracking-[0.14em] text-[#3D4A63]"
-                    style={{ fontSize: tagSize(tag) }}
-                  >
-                    {tag}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {topTen.length > 0 && (
-          <div className={`${PANEL_CLASS} px-[40px] py-[22px]`}>
-            <div className="flex items-baseline justify-between gap-3">
-              <span
-                className="text-[30px] font-black leading-none"
-                style={{ color: PINKERTON_BLUE }}
-              >
-                Blue {bluePct}%
-              </span>
-              <span
-                className="text-[30px] font-black leading-none"
-                style={{ color: PINKERTON_PLUM }}
-              >
-                {pinkPct}% Pinkerton
-              </span>
-            </div>
-            <div className="mt-[14px] flex h-[26px] overflow-hidden rounded-full">
-              <div
-                className="h-full"
-                style={{
-                  width: `${(blueInTopTen / topTen.length) * 100}%`,
-                  backgroundColor: PINKERTON_BLUE,
-                }}
-              />
-              <div
-                className="h-full"
-                style={{
-                  width: `${
-                    ((topTen.length - blueInTopTen) / topTen.length) * 100
-                  }%`,
-                  backgroundColor: PINKERTON_PLUM,
-                }}
-              />
-            </div>
-          </div>
-        )}
-
-        {countsLine && (
-          <p className="text-center text-[30px] font-extrabold leading-snug text-white">
-            {countsLine}
+      {/* header: the frame on the left, the two covers small
+          at the top right — the covers say the debate, the
+          label just names it once. */}
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[84px] font-black leading-none tracking-tight">
+            My Top 5
           </p>
-        )}
+          <p className="mt-[20px] text-[25px] font-bold uppercase leading-none tracking-[0.34em] text-white/70">
+            Blue vs Pinkerton
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-[14px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/albums/blue.jpg"
+            alt=""
+            draggable={false}
+            className="h-[168px] w-[168px] rounded-[10px] shadow-[0_10px_24px_rgba(12,18,32,0.35)]"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/albums/pinkerton.jpg"
+            alt=""
+            draggable={false}
+            className="h-[168px] w-[168px] rounded-[10px] shadow-[0_10px_24px_rgba(12,18,32,0.35)]"
+          />
+        </div>
+      </div>
 
-        {username && (
-          <div className="flex justify-center">
-            <span
-              className={`-rotate-2 rounded-full bg-[#FFC72C] px-[26px] py-[10px] text-[28px] leading-none tracking-wide text-[#0C1220] shadow-[4px_4px_0_rgba(12,18,32,0.9)] ${displayFont.className}`}
+      {/* the top 5: gold numbers, white Inter black titles,
+          the #1 a step larger than the rest. Hairlines
+          between rows, nothing else. */}
+      {topFive.length > 0 && (
+        <div className="mt-[48px]">
+          {topFive.map((song, i) => (
+            <div
+              key={song.id}
+              className={`flex items-start gap-[28px] py-[24px] ${
+                i > 0 ? 'border-t border-white/20' : ''
+              }`}
             >
-              BY @{username.toUpperCase()}
+              <span
+                className="w-[104px] shrink-0 font-black leading-none"
+                style={{
+                  color: GOLD,
+                  fontSize: i === 0 ? 84 : 68,
+                }}
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <p
+                  className="whitespace-nowrap font-black leading-[1.02] tracking-tight"
+                  style={{
+                    fontSize: fitSize(
+                      song.title,
+                      800,
+                      0.6,
+                      i === 0 ? 80 : 58,
+                      30
+                    ),
+                  }}
+                >
+                  {song.title}
+                </p>
+                <p
+                  className="mt-[9px] whitespace-nowrap text-[21px] font-bold uppercase leading-none tracking-[0.18em]"
+                  style={{ color: TAG_COLOR }}
+                >
+                  {albumTag(song)}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* the split: one bar, the payoff balance bar's math. */}
+      {topTen.length > 0 && (
+        <div className="mt-[40px]">
+          <div className="flex items-baseline justify-between">
+            <span
+              className="text-[30px] font-black leading-none"
+              style={{ color: BLUE_LABEL }}
+            >
+              Blue {bluePct}%
+            </span>
+            <span
+              className="text-[30px] font-black leading-none"
+              style={{ color: PLUM_LABEL }}
+            >
+              {pinkPct}% Pinkerton
             </span>
           </div>
-        )}
-      </div>
+          <div className="mt-[14px] flex h-[26px] overflow-hidden rounded-full">
+            <div
+              className="h-full"
+              style={{
+                width: `${(blueInTopTen / topTen.length) * 100}%`,
+                backgroundColor: BLUE_ALBUM_COLOR,
+              }}
+            />
+            <div
+              className="h-full"
+              style={{
+                width: `${
+                  ((topTen.length - blueInTopTen) / topTen.length) * 100
+                }%`,
+                backgroundColor: PINKERTON_PLUM,
+              }}
+            />
+          </div>
+        </div>
+      )}
 
-      {/* the family's standard footer, byte-identical on every
-          poster card */}
-      <div className="absolute inset-x-12 bottom-[92px] z-10 flex items-center justify-center gap-[14px]">
-        <FlyingW className="h-[26px] w-[48px] text-white" />
-        <span className="whitespace-nowrap text-[22px] font-black uppercase tracking-[0.22em] text-white/95">
-          All My Favorite Songs · The Weezer Song Ranking Project
-        </span>
+      {countsLine && (
+        <p className="mt-[32px] text-[26px] font-bold uppercase leading-none tracking-[0.22em] text-white/85">
+          {countsLine}
+        </p>
+      )}
+
+      {/* the foot: one quiet line — the handle if there is
+          one, the domain once. */}
+      <div className="mt-auto flex items-end justify-between text-[24px] font-semibold leading-none text-white/65">
+        <span>{username ? `@${username}` : ''}</span>
+        <span>rankingweezer.com</span>
       </div>
-      <p
-        className={`absolute inset-x-12 bottom-[30px] z-10 text-center text-[44px] font-bold leading-none text-white ${handFont.className}`}
-      >
-        JOIN THE DEBATE AT RANKINGWEEZER.COM
-      </p>
     </div>
   );
 });

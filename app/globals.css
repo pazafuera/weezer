@@ -92,8 +92,8 @@ html {
    step change (keyed by step), which replays this. */
 @keyframes refine-step-in {
   from {
-    opacity: 0.25;
-    transform: translateX(48px);
+    opacity: 0;
+    transform: translateX(28px);
   }
   to {
     opacity: 1;
@@ -102,11 +102,37 @@ html {
 }
 
 .refine-step-in {
-  animation: refine-step-in 0.65s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  animation: refine-step-in 240ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .refine-step-in {
+    animation: none;
+  }
+}
+
+/* Refine stage entrance (Dec 6, 2026 reskin): a stage
+   change — or a return from a ranking tool — remounts the
+   stage view under a fresh key and replays this rise, the
+   deck's entrance timing (260ms ease-out, 14px rise, the
+   same keyframe shape as the deck's instant-rise-in). */
+@keyframes refine-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.refine-stage-in {
+  animation: refine-stage-in 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refine-stage-in {
     animation: none;
   }
 }

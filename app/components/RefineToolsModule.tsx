@@ -73,7 +73,7 @@ export default function RefineToolsModule({
         type="button"
         onClick={onOpen}
         aria-label="Open the ranking tools"
-        className="refine-step-in w-full rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2.5 flex items-center justify-between shadow-[0_4px_14px_rgba(12,18,32,0.06)] transition cursor-pointer"
+        className="refine-step-in w-full rounded-2xl bg-white hover:bg-slate-50 px-4 py-3 flex items-center justify-between shadow-[0_4px_14px_rgba(12,18,32,0.06)] transition cursor-pointer"
       >
         <span className="text-[12px] font-black text-[#0C1220]">
           {locked
@@ -116,7 +116,7 @@ export default function RefineToolsModule({
           <button
             type="button"
             onClick={onJumpToPrevious}
-            className="w-full rounded-xl bg-amber-400 px-3 py-2.5 text-[13px] font-black text-[#0C1220] shadow-[0_4px_14px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer"
+            className="w-full rounded-2xl bg-[#FFC72C] px-3 py-3 text-sm font-black text-[#0C1220] shadow-[0_4px_14px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer"
           >
             Go to your {lockedPrevPlural} →
           </button>
@@ -149,14 +149,14 @@ export default function RefineToolsModule({
             <button
               type="button"
               onClick={() => onChooseMode('rank')}
-              className="flex-1 rounded-xl bg-amber-400 px-3 py-2.5 text-[13px] font-black text-[#0C1220] shadow-[0_4px_14px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer"
+              className="flex-1 rounded-2xl bg-[#FFC72C] px-3 py-3 text-sm font-black text-[#0C1220] shadow-[0_4px_14px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer"
             >
               Rank them
             </button>
             <button
               type="button"
               onClick={() => onChooseMode('review')}
-              className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-black text-[#0C1220] shadow-[0_2px_8px_rgba(12,18,32,0.05)] transition active:scale-[0.98] cursor-pointer"
+              className="flex-1 rounded-2xl bg-white px-3 py-3 text-sm font-black text-[#0C1220] shadow-[0_2px_8px_rgba(12,18,32,0.05)] transition active:scale-[0.98] cursor-pointer"
             >
               Just review
             </button>
@@ -172,7 +172,7 @@ export default function RefineToolsModule({
           <button
             type="button"
             onClick={() => onChooseMode('rank')}
-            className="w-full rounded-xl bg-amber-400 px-3 py-2.5 text-[13px] font-black text-[#0C1220] shadow-[0_4px_14px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer"
+            className="w-full rounded-2xl bg-[#FFC72C] px-3 py-3 text-sm font-black text-[#0C1220] shadow-[0_4px_14px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer"
           >
             Rank them instead
           </button>
@@ -191,10 +191,10 @@ export default function RefineToolsModule({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full text-left rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_rgba(12,18,32,0.05)] transition cursor-pointer"
+                className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
               >
-                <span className="block text-[13px] font-black text-[#0C1220]">↕️ Just drag</span>
-                <span className="block text-[11px] font-bold text-[#3D4A63]">
+                <span className="block text-[15px] font-black text-[#0C1220]">↕️ Just drag</span>
+                <span className="block text-xs font-bold text-[#3D4A63]">
                   Order them yourself in the list.
                 </span>
               </button>
@@ -202,10 +202,10 @@ export default function RefineToolsModule({
             <button
               type="button"
               onClick={onLaunchMatchups}
-              className="w-full text-left rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_rgba(12,18,32,0.05)] transition cursor-pointer"
+              className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
             >
-              <span className="block text-[13px] font-black text-[#0C1220]">⚡️ Head to Head</span>
-              <span className="block text-[11px] font-bold text-[#3D4A63]">
+              <span className="block text-[15px] font-black text-[#0C1220]">⚡️ Head to Head</span>
+              <span className="block text-xs font-bold text-[#3D4A63]">
                 {toolsTouched ? 'Another round, two at a time.' : 'Two at a time. Most precise.'}
               </span>
             </button>
@@ -213,10 +213,10 @@ export default function RefineToolsModule({
               <button
                 type="button"
                 onClick={onLaunchSplit}
-                className="w-full text-left rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_rgba(12,18,32,0.05)] transition cursor-pointer"
+                className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
               >
-                <span className="block text-[13px] font-black text-[#0C1220]">✂️ Split in Chunks</span>
-                <span className="block text-[11px] font-bold text-[#3D4A63]">
+                <span className="block text-[15px] font-black text-[#0C1220]">✂️ Split in Chunks</span>
+                <span className="block text-xs font-bold text-[#3D4A63]">
                   {toolsTouched ? 'Split another chunk.' : 'Thirds at a time. Fastest on big buckets.'}
                 </span>
               </button>
@@ -225,10 +225,10 @@ export default function RefineToolsModule({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full text-left rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_2px_8px_rgba(12,18,32,0.05)] transition cursor-pointer"
+                className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
               >
-                <span className="block text-[13px] font-black text-[#0C1220]">↕️ Just drag</span>
-                <span className="block text-[11px] font-bold text-[#3D4A63]">
+                <span className="block text-[15px] font-black text-[#0C1220]">↕️ Just drag</span>
+                <span className="block text-xs font-bold text-[#3D4A63]">
                   Order them yourself in the list.
                 </span>
               </button>

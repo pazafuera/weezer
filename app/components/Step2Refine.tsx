@@ -10,9 +10,6 @@ import Step1_5Matchups from './Step1_5Matchups';
 import Step1_5SplitPass from './Step1_5SplitPass';
 import RefineToolsModule, { type RefineMode } from './RefineToolsModule';
 
-// The bucket band's pastel strip (Round 2): the -100 tint of the
-// bucket's own badge family in BUCKET_CONFIG (badgeBg's bg token),
-// worn as a framed band above the stage list.
 // Plural bucket names for the split pass's copy ("Split the
 // Mids", "Best Slaps").
 const SPLIT_PLURAL: Record<BucketType, string> = {
@@ -23,12 +20,17 @@ const SPLIT_PLURAL: Record<BucketType, string> = {
   trash: 'Trash'
 };
 
-const BAND_BG: Record<BucketType, string> = {
-  banger: 'bg-emerald-100',
-  slaps: 'bg-blue-100',
-  mid: 'bg-amber-100',
-  skip: 'bg-orange-100',
-  trash: 'bg-rose-100',
+// The bucket strip (Dec 6, 2026 reskin): a flat band of the
+// bucket's own solid color with white text across the top of
+// the list card — the bucket wearing its color the way the
+// deck's cards wear their album color. (Was a pastel -100
+// tint framed inside the card, Round 2.)
+const BAND_STRIP: Record<BucketType, string> = {
+  banger: 'bg-emerald-600',
+  slaps: 'bg-blue-600',
+  mid: 'bg-amber-600',
+  skip: 'bg-orange-600',
+  trash: 'bg-rose-600',
 };
 
 // The stage band's label (owner, Nov 7): the band drops "Lowkey"
@@ -169,6 +171,23 @@ export default function Step2Refine({
 
   const [showMatchups, setShowMatchups] = useState(false);
   const [showSplit, setShowSplit] = useState(false);
+
+  // STAGE ENTRANCE (Dec 6, 2026 reskin): the stage view
+  // (header + tools module + list card) renders under a key
+  // of stage + this counter; a return from a tool bumps the
+  // counter, so stage changes and tool returns both remount
+  // the view and replay its rise entrance — the deck's
+  // covered-arrival feel at page scale. Purely presentational:
+  // every piece of state lives outside the keyed wrapper.
+  const [stageViewCount, setStageViewCount] = useState(0);
+  const toolOpenRef = useRef(false);
+  useEffect(() => {
+    const toolOpen = showMatchups || showSplit;
+    if (toolOpenRef.current && !toolOpen) {
+      setStageViewCount((c) => c + 1);
+    }
+    toolOpenRef.current = toolOpen;
+  }, [showMatchups, showSplit]);
 
   useEffect(() => {
     if (skipPropSyncRef.current) {
@@ -421,28 +440,34 @@ export default function Step2Refine({
       dragGhost.style.width = `${target.offsetWidth}px`;
       dragGhost.style.height = `${target.offsetHeight}px`;
 
-      dragGhost.style.backgroundColor = '#0f172a';
-      dragGhost.style.borderColor = '#fbbf24';
-      dragGhost.style.borderWidth = '2px';
+      // The ghost wears the deck payoff's floating-card
+      // idiom (Dec 6, 2026 reskin): a white card with a soft
+      // shadow — the same treatment the payoff's dragged row
+      // and this list's touch-dragged row wear. (Was a dark
+      // slate card with an amber frame.) Visual only: the
+      // drag mechanics are untouched.
+      dragGhost.style.backgroundColor = '#ffffff';
+      dragGhost.style.borderColor = 'transparent';
+      dragGhost.style.borderWidth = '0px';
       dragGhost.style.borderStyle = 'solid';
-      dragGhost.style.boxShadow = '0 25px 50px -12px rgba(0,0,0,0.5)';
-      dragGhost.style.borderRadius = '1rem';
+      dragGhost.style.boxShadow = '0 18px 36px rgba(12,18,32,0.28)';
+      dragGhost.style.borderRadius = '0.75rem';
 
       const h3 = dragGhost.querySelector('h3');
-      if (h3) { h3.style.color = 'white'; h3.style.fontWeight = '800'; }
+      if (h3) { h3.style.color = '#0C1220'; h3.style.fontWeight = '800'; }
 
-      const subtitle = dragGhost.querySelector('span.text-\\[10px\\]');
-      if (subtitle) subtitle.style.color = '#cbd5e1';
+      const subtitle = dragGhost.querySelector('span.text-xs');
+      if (subtitle) subtitle.style.color = '#64748b';
 
-      const rankBadge = dragGhost.querySelector('span.w-10');
+      const rankBadge = dragGhost.querySelector('[data-rank-num]');
       if (rankBadge) {
-        (rankBadge as HTMLElement).style.backgroundColor = '#fbbf24';
-        (rankBadge as HTMLElement).style.color = '#020617';
+        (rankBadge as HTMLElement).style.backgroundColor = 'transparent';
+        (rankBadge as HTMLElement).style.color = '#0072CE';
       }
 
       const hamburger = dragGhost.querySelector('.cursor-grab');
       if (hamburger) {
-        (hamburger as HTMLElement).style.color = '#fbbf24';
+        (hamburger as HTMLElement).style.color = '#0C1220';
         (hamburger as HTMLElement).style.transform = 'scale(1.25)';
       }
 
@@ -613,7 +638,14 @@ export default function Step2Refine({
   }
 
   return (
-    <div className="space-y-6 pb-36 relative">
+    <div
+      className="space-y-6 pb-40 relative -mx-4 -my-4 px-4 pt-4 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 sm:pb-44 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8 lg:pb-48 bg-[#E9F4FC]"
+      style={{
+        backgroundImage:
+          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+        backgroundSize: '22px 22px',
+      }}
+    >
 
       {/* SORTING-INCOMPLETE NOTICE — tops every refine stage when
           triage isn't finished (renders nothing at 206). The
@@ -628,7 +660,7 @@ export default function Step2Refine({
       {/* CUSTOM CONFIRMATION MODAL OVERLAY */}
       {pendingMove && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95 duration-200 border border-slate-200">
+          <div className="bg-white rounded-[28px] shadow-2xl px-6 py-[25px] w-full max-w-sm animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-2xl">{BUCKET_CONFIG[pendingMove.targetBucket].emoji}</span>
               <h3 className="text-xl font-black text-slate-900">
@@ -648,7 +680,7 @@ export default function Step2Refine({
               {canOrder && (
                 <>
                   <br /><br />
-                  <span className="text-xs text-slate-500 flex gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100">
+                  <span className="text-xs text-slate-500 flex gap-1.5 bg-slate-50 p-[9px] rounded-xl">
                     <span className="shrink-0">💡</span>
                     <span>To simply reorder songs within this list, hold and drag the ☰ icon instead.</span>
                   </span>
@@ -656,17 +688,17 @@ export default function Step2Refine({
               )}
             </p>
             <div className="flex gap-3">
-              <button onClick={() => setPendingMove(null)} className="flex-1 px-4 py-3 rounded-2xl bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 transition cursor-pointer">
+              <button onClick={() => setPendingMove(null)} className="flex-1 px-4 py-3.5 rounded-2xl bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 transition cursor-pointer">
                 Cancel
               </button>
               <button 
                 onClick={confirmMoveSong} 
-                className={`flex-1 px-4 py-3 rounded-2xl text-slate-950 font-black shadow-sm transition border-2 cursor-pointer
-                  ${pendingMove.targetBucket === 'banger' ? 'bg-blue-300 border-blue-400 hover:bg-blue-400' : ''}
-                  ${pendingMove.targetBucket === 'slaps' ? 'bg-emerald-300 border-emerald-400 hover:bg-emerald-400' : ''}
-                  ${pendingMove.targetBucket === 'mid' ? 'bg-amber-300 border-amber-400 hover:bg-amber-400' : ''}
-                  ${pendingMove.targetBucket === 'skip' ? 'bg-orange-300 border-orange-400 hover:bg-orange-400' : ''}
-                  ${pendingMove.targetBucket === 'trash' ? 'bg-rose-300 border-rose-400 hover:bg-rose-400' : ''}
+                className={`flex-1 px-4 py-3.5 rounded-2xl text-slate-950 font-black shadow-sm transition cursor-pointer
+                  ${pendingMove.targetBucket === 'banger' ? 'bg-blue-300 hover:bg-blue-400' : ''}
+                  ${pendingMove.targetBucket === 'slaps' ? 'bg-emerald-300 hover:bg-emerald-400' : ''}
+                  ${pendingMove.targetBucket === 'mid' ? 'bg-amber-300 hover:bg-amber-400' : ''}
+                  ${pendingMove.targetBucket === 'skip' ? 'bg-orange-300 hover:bg-orange-400' : ''}
+                  ${pendingMove.targetBucket === 'trash' ? 'bg-rose-300 hover:bg-rose-400' : ''}
                 `}
               >
                 Yes, Move It
@@ -676,6 +708,11 @@ export default function Step2Refine({
         </div>
       )}
 
+      {/* STAGE VIEW — the header, the tools module, and the
+          list card ride one keyed wrapper: a stage change or
+          a return from a tool remounts it and replays the
+          rise entrance (see stageViewCount above). */}
+      <div key={`${stageIdx}:${stageViewCount}`} className="refine-stage-in space-y-6">
       {/* EYEBROW (owner, Nov 7) — every stage carries the same
           eyebrow, "It's Time to Refine", in the style the old
           UAT P-10 stage indicator used. The "Stage X of 5" count
@@ -727,6 +764,23 @@ export default function Step2Refine({
       <div className="text-center space-y-2 px-4 mb-8">
         <h1 className="font-black text-[32px] text-[#0C1220] [text-wrap:balance]">{stageTitle}</h1>
         <p className="text-sm font-bold text-[#3D4A63] max-w-sm mx-auto leading-tight">{stageDesc}</p>
+        {/* STAGE PROGRESS (Dec 6, 2026 reskin) — the deck's
+            header treatment: a plain position label over a
+            slim gold bar, here tracking the five stages. The
+            bar-and-label pairing is the deck's idiom; the
+            count text rides with it (flagged in the reskin
+            report against its Nov 7 removal). */}
+        <div className="max-w-md mx-auto pt-3 text-left">
+          <span className="text-[13px] font-black text-[#0C1220]">
+            Stage {stageIdx + 1} of {REFINEMENT_STAGES.length}
+          </span>
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#0C1220]/10">
+            <div
+              className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
+              style={{ width: `${((stageIdx + 1) / REFINEMENT_STAGES.length) * 100}%` }}
+            />
+          </div>
+        </div>
       </div>
       </div>
 
@@ -753,28 +807,26 @@ export default function Step2Refine({
       )}
 
       {/* ACTIVE BUCKET DRAG-AND-DROP CONTAINER */}
-      <div className="bg-white rounded-[28px] p-3 sm:p-5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]" onDragOver={canOrder ? handleDragOver : undefined} onDrop={canOrder ? () => handleDrop(bucket, songs.length) : undefined}>
+      <div className="bg-white rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] overflow-hidden" onDragOver={canOrder ? handleDragOver : undefined} onDrop={canOrder ? () => handleDrop(bucket, songs.length) : undefined}>
 
-        <div className={`flex items-center justify-between ${BAND_BG[bucket]} border-[2.5px] border-black/5 rounded-xl px-2.5 py-2 mb-3`}>
-          {/* One line each (owner, Nov 7): the label and the
-              button never wrap and never shrink — with the band
-              label shortened (BAND_LABEL), the widest pair,
-              "SLAPS (49)" (~103px) + the button (~127px), totals
-              ~230px against ~273px of band content width at a
-              360px viewport. */}
-          <h2 className={`text-sm sm:text-base font-black uppercase tracking-wider whitespace-nowrap shrink-0 ${cfg.color}`}>
-            {cfg.emoji} {BAND_LABEL[bucket]} <span className="text-[#3D4A63]">({songs.length})</span>
+        {/* The bucket strip sits flush across the card's top
+            (Dec 6, 2026 reskin): flat bucket color, white
+            text, one line — the label never wraps and never
+            shrinks (owner, Nov 7). */}
+        <div className={`flex items-center justify-between ${BAND_STRIP[bucket]} px-4 sm:px-5 py-2.5`}>
+          <h2 className="text-sm sm:text-base font-black uppercase tracking-wider whitespace-nowrap shrink-0 text-white">
+            {cfg.emoji} {BAND_LABEL[bucket]} <span className="text-white/75">({songs.length})</span>
           </h2>
 
         </div>
 
-
+        <div className="p-3 sm:p-5">
         {songs.length === 0 ? (
-          <div className="p-4 text-center text-xs font-bold text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+          <div className="px-4 py-[17px] text-center text-xs font-bold text-slate-400 bg-slate-50 rounded-2xl">
             No songs in {cfg.label}.
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {songs.map((song, idx) => {
               const isMouseDrag = dragState?.type === 'mouse' && dragState.bucket === bucket && dragState.songId === song.id;
               const isTouchDrag = dragState?.type === 'touch' && dragState.bucket === bucket && dragState.songId === song.id;
@@ -789,20 +841,18 @@ export default function Step2Refine({
                   onDragStart={canOrder ? (e) => handleDragStart(e, bucket, song) : undefined}
                   onDragOver={handleDragOver}
                   onDrop={canOrder ? (e) => { e.stopPropagation(); handleDrop(bucket, idx); } : undefined}
-                  className={`rounded-2xl py-2 px-2.5 flex items-center justify-between gap-2 transition-all duration-150 ${
+                  className={`rounded-xl py-2.5 px-2 flex items-center justify-between gap-2 transition-all duration-150 ${
                     isMouseDrag 
                       ? 'opacity-40 border-2 border-dashed border-slate-300 bg-slate-100 scale-[0.98]'
                       : isTouchDrag
-                      ? 'bg-slate-900 border-2 border-amber-400 text-white scale-[1.02] shadow-2xl z-30 relative ring-4 ring-amber-400/20'
-                      : 'bg-white border border-slate-200 shadow-[0_2px_8px_rgba(12,18,32,0.05)] text-[#0C1220]'
+                      ? 'bg-white scale-[1.02] shadow-[0_18px_36px_rgba(12,18,32,0.28)] ring-1 ring-black/5 z-30 relative text-[#0C1220]'
+                      : 'bg-transparent text-[#0C1220]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     {isRankableBucket && (
-                      <span className={`w-10 h-7 font-black text-[11px] rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                        isTouchDrag ? 'bg-amber-400 text-slate-950 font-black ring-2 ring-amber-300' : 'bg-[#0072CE] text-white'
-                      }`}>
-                        #{rankNumberById.get(song.id) ?? idx + 1}
+                      <span data-rank-num="true" className="w-8 shrink-0 text-sm font-black tabular-nums text-[#0072CE]">
+                        {rankNumberById.get(song.id) ?? idx + 1}
                       </span>
                     )}
 
@@ -812,8 +862,8 @@ export default function Step2Refine({
                           wrap to a second line instead of ellipsizing. */}
                       <h3
                         onClick={handleSongTitleClick}
-                        className={`text-sm font-bold leading-tight min-w-0 cursor-pointer hover:text-[#0072CE] transition-colors ${
-                          isTouchDrag ? 'text-white font-extrabold' : 'text-[#0C1220]'
+                        className={`text-sm leading-tight min-w-0 cursor-pointer hover:text-[#0072CE] transition-colors text-[#0C1220] ${
+                          isTouchDrag ? 'font-extrabold' : 'font-bold'
                         }`}
                         title="Tap to preview audio"
                       >
@@ -823,11 +873,11 @@ export default function Step2Refine({
                       <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
                         <div
                           data-preview-btn="true"
-                          className="shrink-0 flex items-center justify-center w-3.5 h-3.5 [&_button]:!w-3.5 [&_button]:!h-3.5 [&_button]:!p-0 [&_button]:!min-w-0 [&_button]:!min-h-0 [&_button]:!bg-transparent [&_button]:!border-none [&_svg]:!w-2.5 [&_svg]:!h-2.5"
+                          className="shrink-0 flex items-center justify-center w-5 h-5 [&_button]:!w-5 [&_button]:!h-5 [&_button]:!p-0 [&_button]:!min-w-0 [&_button]:!min-h-0 [&_button]:!bg-transparent [&_button]:!border-none [&_svg]:!w-3.5 [&_svg]:!h-3.5"
                         >
                           <AudioPreviewButton id={song.id} title={song.title} album={song.album} />
                         </div>
-                        <span className={`text-[10px] font-semibold ${isTouchDrag ? 'text-slate-300' : 'text-[#3D4A63]'}`}>
+                        <span className="text-xs font-semibold text-slate-500">
                           {song.album}
                         </span>
                       </div>
@@ -840,9 +890,7 @@ export default function Step2Refine({
                         <button
                           type="button"
                           onClick={() => promptMoveSong(song, transitions.above!)}
-                          className={`px-1.5 h-7 rounded-md flex items-center justify-center gap-0.5 text-[11px] border font-black transition cursor-pointer ${
-                            isTouchDrag ? 'bg-slate-800 border-slate-700 text-white' : `${BUCKET_CONFIG[transitions.above].badgeBg}`
-                          }`}
+                          className={`px-2 h-8 rounded-lg flex items-center justify-center gap-0.5 text-[11px] font-black transition cursor-pointer ${BUCKET_CONFIG[transitions.above].badgeBg}`}
                           title={`Promote to ${BUCKET_CONFIG[transitions.above].label}`}
                         >
                           <span className="text-[14px] leading-none -mt-0.5">↑</span>
@@ -853,9 +901,7 @@ export default function Step2Refine({
                         <button
                           type="button"
                           onClick={() => promptMoveSong(song, transitions.below!)}
-                          className={`px-1.5 h-7 rounded-md flex items-center justify-center gap-0.5 text-[11px] border font-black transition cursor-pointer ${
-                            isTouchDrag ? 'bg-slate-800 border-slate-700 text-white' : `${BUCKET_CONFIG[transitions.below].badgeBg}`
-                          }`}
+                          className={`px-2 h-8 rounded-lg flex items-center justify-center gap-0.5 text-[11px] font-black transition cursor-pointer ${BUCKET_CONFIG[transitions.below].badgeBg}`}
                           title={`Demote to ${BUCKET_CONFIG[transitions.below].label}`}
                         >
                           <span className="text-[14px] leading-none -mt-0.5">↓</span>
@@ -870,10 +916,10 @@ export default function Step2Refine({
                         onTouchMove={handleTouchMove}
                         onTouchEnd={handleTouchEnd}
                         className={`w-6 h-8 flex items-center justify-center text-lg cursor-grab active:cursor-grabbing select-none touch-none transition-transform ${
-                          isTouchDrag ? 'text-amber-400 scale-125' : 'text-[#0C1220]'
+                          isTouchDrag ? 'text-[#0C1220] scale-125' : 'text-[#0C1220]'
                         }`} 
                       >
-                        ☰
+                        ≡
                       </span>
                     )}
                   </div>
@@ -882,13 +928,15 @@ export default function Step2Refine({
             })}
           </div>
         )}
+        </div>
+      </div>
       </div>
 
       {/* STICKY BOTTOM NAVIGATION CONTROLS */}
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex items-center gap-3">
         <button
           onClick={handleBack}
-          className="bg-white hover:bg-slate-50 text-[#0C1220] border border-slate-200 font-black text-sm px-5 py-4 rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.10)] transition active:scale-[0.98] cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+          className="bg-white hover:bg-slate-50 text-[#0C1220] font-black text-sm px-5 py-4 rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.10)] transition active:scale-[0.98] cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
         >
           <span>←</span>
           <span>Back</span>
@@ -896,7 +944,7 @@ export default function Step2Refine({
 
         <button
           onClick={handleNext}
-          className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm px-8 py-4 rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer flex items-center gap-2.5 whitespace-nowrap"
+          className="bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm px-8 py-4 rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer flex items-center gap-2.5 whitespace-nowrap"
         >
           {stageIdx === REFINEMENT_STAGES.length - 1 && <FlyingWIcon className="w-6 h-4 text-slate-950" />}
           <span>{currentStage.nextBtn}</span>

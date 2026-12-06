@@ -660,7 +660,7 @@ export default function Step2Refine({
       {/* CUSTOM CONFIRMATION MODAL OVERLAY */}
       {pendingMove && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-[28px] shadow-2xl px-6 py-[25px] w-full max-w-sm animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl px-6 py-[25px] w-full max-w-sm animate-in zoom-in-95 duration-200">
             <div className="flex items-center gap-2 mb-3">
               <span className="text-2xl">{BUCKET_CONFIG[pendingMove.targetBucket].emoji}</span>
               <h3 className="text-xl font-black text-slate-900">
@@ -807,7 +807,7 @@ export default function Step2Refine({
       )}
 
       {/* ACTIVE BUCKET DRAG-AND-DROP CONTAINER */}
-      <div className="bg-white rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] overflow-hidden" onDragOver={canOrder ? handleDragOver : undefined} onDrop={canOrder ? () => handleDrop(bucket, songs.length) : undefined}>
+      <div className="bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] overflow-hidden" onDragOver={canOrder ? handleDragOver : undefined} onDrop={canOrder ? () => handleDrop(bucket, songs.length) : undefined}>
 
         {/* The bucket strip sits flush across the card's top
             (Dec 6, 2026 reskin): flat bucket color, white

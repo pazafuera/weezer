@@ -19,6 +19,7 @@ import { trackAnalytics } from '../lib/analytics';
 import {
   deriveInsightFacts,
   getEligibleInsights,
+  isTopSongsSnapshot,
 } from '../lib/instantInsights';
 import type { Insight, InsightFacts } from '../lib/instantInsights';
 import {
@@ -1019,7 +1020,19 @@ export default function StepInstantSort({
       shownIds: shownInsightIdsRef.current,
       phase: scope,
     });
-    const pick = eligible.find((i) => i.fresh) ?? eligible[0] ?? null;
+    // A card carrying the top-10 drag list already SHOWS
+    // the fan's top songs, so the snapshot insights that
+    // list them again (top three / top 10) are not
+    // adoptable here — take the next eligible insight, or
+    // none. Album-only cards carry no list and adopt as
+    // before; the ticker is untouched either way.
+    const listBearing =
+      serveCheckpoint !== null &&
+      rankedInScope(nextMaster, nextMap).length > 1;
+    const adoptable = listBearing
+      ? eligible.filter((i) => !isTopSongsSnapshot(i))
+      : eligible;
+    const pick = adoptable.find((i) => i.fresh) ?? adoptable[0] ?? null;
     if (pick) shownInsightIdsRef.current.add(pick.id);
 
     return {
@@ -1488,7 +1501,7 @@ export default function StepInstantSort({
                 />
               </div>
             </div>
-            <div className="shrink-0 rounded-t-[28px] bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
+            <div className="shrink-0 rounded-t-2xl bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
               <div
                 className="grid grid-cols-3 gap-2.5 px-4 pt-4 sm:px-6"
                 style={{
@@ -1614,7 +1627,6 @@ export default function StepInstantSort({
               topSongs={rankedInScope(masterList, triageMap).slice(0, 10)}
               onReorder={handlePayoffReorder}
               onKeepGoing={handleMilestoneContinue}
-              onBreak={handleExit}
               onShack={() => navigateTo('lore')}
             />
           </div>
@@ -1782,7 +1794,7 @@ export default function StepInstantSort({
                   style={{ backgroundColor: '#FFC72C', opacity: 0 }}
                 />
               </div>
-              <div className="shrink-0 rounded-t-[28px] bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
+              <div className="shrink-0 rounded-t-2xl bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
                 <div
                   className="grid grid-cols-3 gap-2.5 px-4 pt-4 sm:px-6"
                   style={{
@@ -2035,16 +2047,15 @@ function TickerLine({
  * tune-up — and the card scrolls when the list needs the
  * room. The freshest insight rides as a small line above
  * the buttons — this is the surface where it can't be
- * missed. "Keep going" resumes the deck; "Take a break"
- * leaves for the dashboard with nothing left to save; the
- * payoff's trivia off-ramp closes every card.
+ * missed. "Keep going" resumes the deck; the payoff's
+ * trivia off-ramp is the card's one break and closes
+ * every card.
  */
 function MilestoneCard({
   milestone,
   topSongs,
   onReorder,
   onKeepGoing,
-  onBreak,
   onShack,
 }: {
   milestone: MilestoneData;
@@ -2054,7 +2065,6 @@ function MilestoneCard({
   topSongs: Song[];
   onReorder: (nextOrder: Song[]) => void;
   onKeepGoing: () => void;
-  onBreak: () => void;
   onShack: () => void;
 }) {
   const theme = milestone.theme;
@@ -2069,9 +2079,10 @@ function MilestoneCard({
   const scrollRef = useRef<HTMLDivElement>(null);
   const showList = milestone.checkpoint !== null && topSongs.length > 1;
 
-  // The shared bottom block: the adopted insight, the two
-  // buttons, and the payoff's trivia off-ramp — in the
-  // payoff's order: primary action, then the break options.
+  // The shared bottom block: the adopted insight, "Keep
+  // going", and the payoff's trivia off-ramp — the one
+  // break, exactly as the payoff presents it (the payoff
+  // carries no dashboard button, and neither does this).
   const footer = (
     <div className="shrink-0 text-center">
       {milestone.insightText && (
@@ -2089,14 +2100,6 @@ function MilestoneCard({
         style={{ backgroundColor: primaryBg, color: primaryFg }}
       >
         Keep going
-      </button>
-      <button
-        type="button"
-        onClick={onBreak}
-        className="mt-2 cursor-pointer px-4 py-2 text-sm font-black opacity-70 transition-all hover:opacity-100 active:scale-[0.98]"
-        style={{ color: fg }}
-      >
-        Take a break
       </button>
       <div className="mt-5">
         <p
@@ -2189,7 +2192,7 @@ function MilestoneCard({
         >
           Drag any song to move it.
         </p>
-        <div className="mt-2.5 rounded-[24px] bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+        <div className="mt-2.5 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
           <RankedDragList
             songs={topSongs}
             onReorder={onReorder}

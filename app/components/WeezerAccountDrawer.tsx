@@ -723,7 +723,11 @@ export default function WeezerAccountDrawer({
                       <span className="text-[9px] uppercase text-[#3D4A63] block">
                         Username
                       </span>
-                      <span>@{profileRow?.username || userProfile?.username || '—'}</span>
+                      <span>
+                        {profileRow?.username || userProfile?.username
+                          ? `@${profileRow?.username || userProfile?.username}`
+                          : 'Not set'}
+                      </span>
                     </div>
                     <div>
                       <span className="text-[9px] uppercase text-[#3D4A63] block">

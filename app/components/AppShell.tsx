@@ -688,8 +688,9 @@ export default function AppShell({
                       </span>
                       <h3 className="text-xl font-black text-slate-950 truncate mt-1">
                         {userProfile?.displayName ||
-                          `@${userProfile?.username}` ||
-                          'Weezer Fan'}
+                          (userProfile?.username
+                            ? `@${userProfile.username}`
+                            : 'Guest')}
                       </h3>
                     </div>
                     {/* A shell has no sign-out (owner, Nov 9,

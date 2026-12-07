@@ -287,335 +287,49 @@ const VERDICTS: {
   },
 ];
 
-/** How long each verdict's fly-off holds the stage before
- *  the advance fires — matched to the longest animation
- *  track in runVerdictExit below. Skip is the quick one. */
-const VERDICT_EXIT_MS: Record<TriageValue, number> = {
-  banger: 460,
-  slaps: 460,
-  mid: 460,
-  skip: 360,
-  trash: 460,
-  unknown: 460,
-};
-
-// ════════════════════════════════════════════════════════════
-// PREVIEW-ONLY — verdict animation comparison tooling.
-// Mark is A/B-ing verdict exits in one preview build: the
-// header switcher (renderHeader's animSwitcher branch), the
-// variant state, the File it target rect, the Flip flip-in
-// latch, and the variant branches in runVerdictExit are all
-// part of this block. Strip them together in one pass once
-// he picks a winner; 'current' is the shipping behavior.
-// ════════════════════════════════════════════════════════════
-type VerdictAnimVariant = 'current' | 'fileit' | 'reveal' | 'flip';
-
-const ANIM_VARIANT_ORDER: VerdictAnimVariant[] = [
-  'current',
-  'fileit',
-  'reveal',
-  'flip',
-];
-
-const ANIM_VARIANT_LABELS: Record<VerdictAnimVariant, string> = {
-  current: 'Current',
-  fileit: 'File it',
-  reveal: 'Reveal',
-  flip: 'Flip',
-};
-
-/** The tapped verdict button's rect, captured at tap time —
- *  File it's flight target. Plain numbers, snapshot-shaped. */
-interface AnimTargetRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Variant exit durations — each in the same 300–500ms
- *  band as the Current per-bucket holds, so the deck's
- *  rhythm stays comparable whichever Mark is testing. */
-const FILEIT_EXIT_MS = 450;
-const REVEAL_EXIT_MS = 320;
+/** How long the verdict's flip exit holds the stage —
+ *  the flip's full run in runVerdictExit below. The
+ *  overlay (and the input guard) live exactly this long,
+ *  and the final verdict's finish defers by it too. */
 const FLIP_EXIT_MS = 340;
 
-/** How long a verdict's exit holds the stage (overlay +
- *  input guard) under the given variant. */
-function verdictExitMs(
-  bucket: TriageValue,
-  variant: VerdictAnimVariant
-): number {
-  switch (variant) {
-    case 'fileit':
-      return FILEIT_EXIT_MS;
-    case 'reveal':
-      return REVEAL_EXIT_MS;
-    case 'flip':
-      return FLIP_EXIT_MS;
-    default:
-      return VERDICT_EXIT_MS[bucket];
-  }
+/** How long a verdict's exit holds the stage. */
+function verdictExitMs(): number {
+  return FLIP_EXIT_MS;
 }
 
-/** easeOutQuint — the smooth glide the translation track
- *  rides on every exit. */
-const EXIT_GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-
 /**
- * The verdict fly-off, driven by the Web Animations API so
- * each property runs on its own clock instead of marching
- * in lockstep through one keyframe chain — that lockstep
- * is what made the CSS version feel rigid. Translation is
- * the base motion on the glide; rotation starts a beat
- * late and trails it (the lag is what reads as organic);
- * scale, where a verdict has it, runs shorter with a
- * slight overshoot; opacity holds near 1 until the card is
- * most of the way gone, then fades over the last stretch.
- * Mid and Don't Know It stay fade-led, but their opacity
- * still runs as its own track beside a slow drift. The
- * sideways exits arc — a slight downward drift as they
- * slide — and Trash's tilt keeps growing through its
- * drop. The Banger's gold flash is a plain overlay
- * confined to the title block, its opacity pulsing to a
- * 0.35 peak; no box-shadow is ever animated (paint-
- * expensive on phones). The exiting unit is handed to the
- * GPU (will-change + a translateZ(0) base) for the exit's
- * duration. It runs on the verdict overlay's body (the
- * tapped card's snapshot), started by the overlay's mount
- * effect alongside the unmount timer, so the two never
- * drift apart.
+ * The verdict exit, driven by the Web Animations API:
+ * the tapped card's snapshot flips edge-on — rotateY to
+ * 90° with a slight shrink — easing in and fading over
+ * the last stretch, while the screen it reveals flips in
+ * beneath it (the instant-flip-in class, keyed by the
+ * flipEntranceKey latch). No box-shadow is ever animated
+ * (paint-expensive on phones). The exiting unit is handed
+ * to the GPU (will-change + a translateZ(0) base) for the
+ * exit's duration. It runs on the verdict overlay's body
+ * (the tapped card's snapshot), started by the overlay's
+ * mount effect alongside the unmount timer, so the two
+ * never drift apart.
  */
-function runVerdictExit(
-  el: HTMLElement,
-  bucket: TriageValue,
-  flash: HTMLElement | null,
-  // PREVIEW-ONLY (anim variants): the comparison variants
-  // branch here; 'current' falls through to the per-bucket
-  // tracks below, unchanged.
-  variant: VerdictAnimVariant = 'current',
-  targetRect: AnimTargetRect | null = null
-): void {
+function runVerdictExit(el: HTMLElement): void {
   el.style.willChange = 'transform';
   el.style.transform = 'translateZ(0)';
-  // ── PREVIEW-ONLY variant: File it ──────────────────────
-  // The replica shrinks and flies into the verdict button
-  // that was tapped: its center travels to the button's
-  // center while it scales down to a tenth, fading out
-  // over the last stretch — an accelerating ease-in, like
-  // being sucked in. (No rect captured → fall through to
-  // Current rather than fly nowhere.)
-  if (variant === 'fileit' && targetRect) {
-    const body = el.getBoundingClientRect();
-    const dx =
-      targetRect.x +
-      targetRect.width / 2 -
-      (body.x + body.width / 2);
-    const dy =
-      targetRect.y +
-      targetRect.height / 2 -
-      (body.y + body.height / 2);
-    el.animate(
-      [
-        { transform: 'translate(0px, 0px) scale(1)', opacity: '1' },
-        {
-          transform: `translate(${dx * 0.7}px, ${dy * 0.7}px) scale(0.3)`,
-          opacity: '1',
-          offset: 0.7,
-        },
-        {
-          transform: `translate(${dx}px, ${dy}px) scale(0.1)`,
-          opacity: '0',
-        },
-      ],
-      {
-        duration: FILEIT_EXIT_MS,
-        easing: 'cubic-bezier(0.5, 0, 0.85, 0.4)',
-        fill: 'forwards',
-      }
-    );
-    return;
-  }
-  // ── PREVIEW-ONLY variant: Reveal ───────────────────────
-  // One clean slide off the stack: the Current exits'
-  // direction signs with none of their garnish — no scale
-  // overshoot, no rotation arcs, no gold flash — just a
-  // straight translate past the edge and a slight fade at
-  // the very end. The next screen already stands beneath.
-  if (variant === 'reveal') {
-    const dir: Record<TriageValue, string> = {
-      banger: '0% -110%',
-      slaps: '110% 0%',
-      skip: '-110% 0%',
-      mid: '0% 110%',
-      trash: '0% 110%',
-      unknown: '0% 110%',
-    };
-    el.animate(
-      [{ translate: '0% 0%' }, { translate: dir[bucket] }],
-      { duration: REVEAL_EXIT_MS, easing: EXIT_GLIDE, fill: 'forwards' }
-    );
-    el.animate(
-      [
-        { opacity: '1' },
-        { opacity: '1', offset: 0.75 },
-        { opacity: '0' },
-      ],
-      { duration: REVEAL_EXIT_MS, easing: 'linear', fill: 'forwards' }
-    );
-    return;
-  }
-  // ── PREVIEW-ONLY variant: Flip ─────────────────────────
-  // The replica flips edge-on — rotateY to 90° with a
-  // slight shrink, fading over the last stretch. The
-  // revealed screen's flip-in is the entrance side of this
-  // variant (the instant-flip-in class, keyed by the
-  // flipEntranceKey latch).
-  if (variant === 'flip') {
-    el.animate(
-      [
-        { transform: 'perspective(900px) rotateY(0deg) scale(1)' },
-        { transform: 'perspective(900px) rotateY(90deg) scale(0.94)' },
-      ],
-      { duration: FLIP_EXIT_MS, easing: 'ease-in', fill: 'forwards' }
-    );
-    el.animate(
-      [
-        { opacity: '1' },
-        { opacity: '1', offset: 0.6 },
-        { opacity: '0' },
-      ],
-      { duration: FLIP_EXIT_MS, easing: 'linear', fill: 'forwards' }
-    );
-    return;
-  }
-  const total = VERDICT_EXIT_MS[bucket];
-  const quick = bucket === 'skip';
-  // Rotation trails the slide: starts late, lands with it.
-  const tilt: KeyframeAnimationOptions = {
-    delay: quick ? 45 : 60,
-    duration: total - (quick ? 45 : 60),
-    easing: 'ease-out',
-    fill: 'forwards',
-  };
-  // Opacity on its own track: held near 1 until ~55% of
-  // the exit, then out over the last ~200ms — or, for the
-  // fade-led verdicts, a gradual sink across the whole run.
-  const fade = (gradual: boolean): Keyframe[] =>
-    gradual
-      ? [{ opacity: '1' }, { opacity: '0.55', offset: 0.5 }, { opacity: '0' }]
-      : [{ opacity: '1' }, { opacity: '1', offset: 0.55 }, { opacity: '0' }];
-  const fadeOpts: KeyframeAnimationOptions = {
-    duration: total,
-    easing: 'linear',
-    fill: 'forwards',
-  };
-  const glide: KeyframeAnimationOptions = {
-    duration: total,
-    easing: EXIT_GLIDE,
-    fill: 'forwards',
-  };
-  const scaleOpts: KeyframeAnimationOptions = {
-    duration: quick ? 300 : 380,
-    easing: 'ease-out',
-    fill: 'forwards',
-  };
-  switch (bucket) {
-    case 'banger':
-      el.animate(
-        [{ translate: '0% 0%' }, { translate: '0% -46%' }],
-        glide
-      );
-      // Slight overshoot — swells past its resting size
-      // before settling back as it leaves.
-      el.animate(
-        [
-          { scale: '1' },
-          { scale: '1.055', offset: 0.55 },
-          { scale: '1.04' },
-        ],
-        scaleOpts
-      );
-      el.animate(fade(false), fadeOpts);
-      if (flash) {
-        flash.animate(
-          [
-            { opacity: '0' },
-            { opacity: '0.35', offset: 0.55 },
-            { opacity: '0.15' },
-          ],
-          { duration: total, easing: 'ease-out', fill: 'forwards' }
-        );
-      }
-      break;
-    case 'slaps':
-      el.animate(
-        [
-          { translate: '0% 0%' },
-          { translate: '33% 1%', offset: 0.6 },
-          { translate: '55% 3%' },
-        ],
-        glide
-      );
-      el.animate([{ rotate: '0deg' }, { rotate: '3deg' }], tilt);
-      el.animate(fade(false), fadeOpts);
-      break;
-    case 'skip':
-      el.animate(
-        [
-          { translate: '0% 0%' },
-          { translate: '-33% 1%', offset: 0.6 },
-          { translate: '-55% 3%' },
-        ],
-        glide
-      );
-      el.animate([{ rotate: '0deg' }, { rotate: '-3deg' }], tilt);
-      el.animate(fade(false), fadeOpts);
-      break;
-    case 'mid':
-      el.animate(
-        [{ translate: '0% 0%' }, { translate: '0% 38%' }],
-        glide
-      );
-      el.animate([{ rotate: '0deg' }, { rotate: '1.5deg' }], {
-        ...tilt,
-        delay: 120,
-        duration: total - 120,
-      });
-      el.animate(fade(true), fadeOpts);
-      break;
-    case 'trash':
-      el.animate(
-        [{ translate: '0% 0%' }, { translate: '0% 60%' }],
-        glide
-      );
-      // The tilt keeps growing through the drop instead of
-      // arriving all at once.
-      el.animate(
-        [
-          { rotate: '0deg' },
-          { rotate: '-1deg', offset: 0.35 },
-          { rotate: '-3deg', offset: 0.7 },
-          { rotate: '-5deg' },
-        ],
-        { ...tilt, easing: 'linear' }
-      );
-      el.animate(fade(false), fadeOpts);
-      break;
-    case 'unknown':
-      el.animate(
-        [{ translate: '0% 0%' }, { translate: '0% 6%' }],
-        glide
-      );
-      el.animate([{ scale: '1' }, { scale: '0.92' }], scaleOpts);
-      el.animate([{ rotate: '0deg' }, { rotate: '1deg' }], {
-        ...tilt,
-        delay: 120,
-        duration: total - 120,
-      });
-      el.animate(fade(true), fadeOpts);
-      break;
-  }
+  el.animate(
+    [
+      { transform: 'perspective(900px) rotateY(0deg) scale(1)' },
+      { transform: 'perspective(900px) rotateY(90deg) scale(0.94)' },
+    ],
+    { duration: FLIP_EXIT_MS, easing: 'ease-in', fill: 'forwards' }
+  );
+  el.animate(
+    [
+      { opacity: '1' },
+      { opacity: '1', offset: 0.6 },
+      { opacity: '0' },
+    ],
+    { duration: FLIP_EXIT_MS, easing: 'linear', fill: 'forwards' }
+  );
 }
 
 type Card =
@@ -1019,32 +733,12 @@ export default function StepInstantSort({
     total: number;
     dealtCount: number;
     ticker: Insight | null;
-    // PREVIEW-ONLY (anim variants): the variant in force at
-    // tap time and File it's target rect ride the snapshot,
-    // like everything else the overlay needs.
-    variant: VerdictAnimVariant;
-    targetRect: AnimTargetRect | null;
   } | null>(null);
-  // PREVIEW-ONLY (anim variants): the switcher's state —
-  // component-level, so it survives verdicts for the whole
-  // comparison session.
-  const [animVariant, setAnimVariant] =
-    useState<VerdictAnimVariant>('current');
-  const cycleAnimVariant = () => {
-    setAnimVariant(
-      (v) =>
-        ANIM_VARIANT_ORDER[
-          (ANIM_VARIANT_ORDER.indexOf(v) + 1) %
-            ANIM_VARIANT_ORDER.length
-        ]
-    );
-  };
   const verdictExitRef = useRef(false);
   const verdictTimerRef = useRef<number | null>(null);
-  // The overlay's body element and its title-block gold
-  // flash — runVerdictExit animates them directly (WAAPI).
+  // The overlay's body element — runVerdictExit animates
+  // it directly (WAAPI).
   const songBodyRef = useRef<HTMLDivElement | null>(null);
-  const goldFlashRef = useRef<HTMLDivElement | null>(null);
   useEffect(
     () => () => {
       if (verdictTimerRef.current !== null) {
@@ -1061,19 +755,13 @@ export default function StepInstantSort({
   useEffect(() => {
     if (!verdictOverlay) return;
     if (songBodyRef.current) {
-      runVerdictExit(
-        songBodyRef.current,
-        verdictOverlay.bucket,
-        goldFlashRef.current,
-        verdictOverlay.variant,
-        verdictOverlay.targetRect
-      );
+      runVerdictExit(songBodyRef.current);
     }
     verdictTimerRef.current = window.setTimeout(() => {
       verdictTimerRef.current = null;
       verdictExitRef.current = false;
       setVerdictOverlay(null);
-    }, verdictExitMs(verdictOverlay.bucket, verdictOverlay.variant));
+    }, verdictExitMs());
   }, [verdictOverlay]);
   // The curtain that ends the pick beat: once the winner
   // has filled the face-off area and held, the advance runs
@@ -1094,11 +782,10 @@ export default function StepInstantSort({
   const coveredAdvanceRef = useRef(false);
   const [suppressedEntranceKey, setSuppressedEntranceKey] =
     useState<string | null>(null);
-  // PREVIEW-ONLY (anim variants): Flip's entrance side. Set
-  // alongside coveredAdvanceRef by a flip verdict; the latch
-  // below turns it into the revealed card's key, and that
-  // card — alone — plays the flip-in entrance instead of
-  // standing suppressed.
+  // Flip's entrance side. Set alongside coveredAdvanceRef
+  // by every verdict; the latch below turns it into the
+  // revealed card's key, and that card — alone — plays the
+  // flip-in entrance instead of standing suppressed.
   const flipAdvanceRef = useRef(false);
   const [flipEntranceKey, setFlipEntranceKey] = useState<
     string | null
@@ -1119,8 +806,8 @@ export default function StepInstantSort({
       lastCardKeyRef.current = currentCardKey;
       if (coveredAdvanceRef.current) {
         coveredAdvanceRef.current = false;
-        // PREVIEW-ONLY (anim variants): a flip verdict's
-        // reveal flips in instead of standing suppressed.
+        // A verdict's reveal flips in instead of standing
+        // suppressed.
         if (flipAdvanceRef.current) {
           flipAdvanceRef.current = false;
           setFlipEntranceKey(currentCardKey);
@@ -1622,14 +1309,7 @@ export default function StepInstantSort({
     setCard({ kind: 'faceoff', a: pair.a, b: pair.b, closing: true });
   };
 
-  const handleVerdict = (
-    song: Song,
-    bucket: TriageValue,
-    // PREVIEW-ONLY (anim variants): the tapped button's rect,
-    // captured by the button's own click handler — File
-    // it's flight target.
-    targetRect?: AnimTargetRect
-  ) => {
+  const handleVerdict = (song: Song, bucket: TriageValue) => {
     // A fly-off is already playing: swallow the tap whole
     // so a rapid second tap can never double-verdict.
     if (verdictExitRef.current) return;
@@ -1676,7 +1356,7 @@ export default function StepInstantSort({
           // this path; it covers the deck until the finish.)
           window.setTimeout(
             () => finishAll(),
-            reduceMotion ? 0 : verdictExitMs(bucket, animVariant)
+            reduceMotion ? 0 : verdictExitMs()
           );
         }
         return;
@@ -1738,10 +1418,10 @@ export default function StepInstantSort({
     // guard stays up for the whole exit.
     verdictExitRef.current = true;
     coveredAdvanceRef.current = true;
-    // PREVIEW-ONLY (anim variants): a flip verdict's reveal
-    // flips in; the variant and target rect ride the
-    // snapshot so the exit plays the tap-time choices.
-    flipAdvanceRef.current = animVariant === 'flip';
+    // The reveal flips in under the exit — the latch keyed
+    // off this flag gives the next screen the flip-in
+    // entrance instead of a suppressed one.
+    flipAdvanceRef.current = true;
     setVerdictOverlay({
       song,
       bucket,
@@ -1749,8 +1429,6 @@ export default function StepInstantSort({
       total: scopeSongs.length,
       dealtCount,
       ticker,
-      variant: animVariant,
-      targetRect: targetRect ?? null,
     });
     advance();
   };
@@ -1816,8 +1494,8 @@ export default function StepInstantSort({
     faceoffBeatRef.current = true;
     setFaceoffPick(winner.id);
     faceoffTimerRef.current = window.setTimeout(() => {
-      // A curtain reveal is never a flip reveal (PREVIEW-
-      // ONLY: keep the flip latch from leaking across beats).
+      // A curtain reveal is never a flip reveal — keep the
+      // flip latch from leaking across beats.
       flipAdvanceRef.current = false;
       coveredAdvanceRef.current = true;
       setCurtain({ song: winner, lifting: false });
@@ -1914,7 +1592,7 @@ export default function StepInstantSort({
   // standing in flow above the two panels on the top song's
   // treatment, so the panels split the remaining height into
   // two equal halves and each title centers in its own half.
-  const renderHeader = (opts?: { animSwitcher?: boolean }) => {
+  const renderHeader = () => {
     const headerLabel = `Song ${position} of ${total}`;
     const headerProgress = Math.round((dealtCount / total) * 100);
     const headerClose = handleExit;
@@ -1925,19 +1603,6 @@ export default function StepInstantSort({
             {headerLabel}
           </span>
           <div className="flex shrink-0 items-center gap-2.5">
-            {/* ── PREVIEW-ONLY: verdict animation switcher.
-                Song cards only (the caller passes the flag);
-                never on face-offs, milestones, or the
-                payoff. Strip with the anim-variant block. */}
-            {opts?.animSwitcher && (
-              <button
-                type="button"
-                onClick={cycleAnimVariant}
-                className="pointer-events-auto shrink-0 cursor-pointer text-[11px] font-bold text-white/70 transition-all hover:text-white active:scale-[0.95]"
-              >
-                {`Anim: ${ANIM_VARIANT_LABELS[animVariant]}`}
-              </button>
-            )}
             <button
               type="button"
               onClick={headerClose}
@@ -1963,8 +1628,8 @@ export default function StepInstantSort({
   // the cover's motion was its transition. Every other
   // arrival keeps its entrance exactly as before.
   const entranceSuppressed = suppressedEntranceKey === currentCardKey;
-  // PREVIEW-ONLY (anim variants): a flip verdict's reveal
-  // flips in instead of standing suppressed.
+  // A verdict's reveal flips in instead of standing
+  // suppressed.
   const flipIn = !reduceMotion && flipEntranceKey === currentCardKey;
 
   return (
@@ -2000,12 +1665,11 @@ export default function StepInstantSort({
         }
         .instant-rise-in { animation: instant-rise-in 260ms ease-out both; }
         .instant-arrive-in { animation: instant-rise-in 300ms ease-out both; }
-        /* PREVIEW-ONLY (anim variants): the Flip variant's
-           entrance — the revealed screen flips in from
-           edge-on. The delay holds it edge-on (invisible)
-           under the exit overlay until the flip exit lands
-           (FLIP_EXIT_MS, 340ms), then it turns the last
-           stretch into place. */
+        /* The verdict reveal's entrance — the revealed
+           screen flips in from edge-on. The delay holds it
+           edge-on (invisible) under the exit overlay until
+           the flip exit lands (FLIP_EXIT_MS, 340ms), then
+           it turns the last stretch into place. */
         @keyframes instant-flip-in {
           from { transform: perspective(900px) rotateY(-90deg); opacity: 0.35; }
           to { transform: perspective(900px) rotateY(0deg); opacity: 1; }
@@ -2039,7 +1703,7 @@ export default function StepInstantSort({
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
             >
-              {renderHeader({ animSwitcher: true })}
+              {renderHeader()}
               <div className="px-4 sm:px-6">
                 <div className={reduceMotion ? 'min-h-7' : 'h-7'}>
                   {ticker && (
@@ -2088,10 +1752,7 @@ export default function StepInstantSort({
               }`}
             >
               <div className="relative flex shrink-0 flex-col items-center">
-                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                  {card.song.album} · {card.song.year}
-                </span>
-                <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
+                <h2 className="text-4xl font-black leading-[1.05] text-white sm:text-6xl">
                   {card.song.title}
                 </h2>
                 <div className="mt-6">
@@ -2122,18 +1783,7 @@ export default function StepInstantSort({
                   <button
                     key={v.bucket}
                     type="button"
-                    onClick={(e) => {
-                      // PREVIEW-ONLY (anim variants): capture
-                      // this button's rect for File it.
-                      const r =
-                        e.currentTarget.getBoundingClientRect();
-                      handleVerdict(card.song, v.bucket, {
-                        x: r.x,
-                        y: r.y,
-                        width: r.width,
-                        height: r.height,
-                      });
-                    }}
+                    onClick={() => handleVerdict(card.song, v.bucket)}
                     className="cursor-pointer rounded-2xl bg-[#F1F5F9] px-2 py-3 text-sm font-black text-[#0C1220] transition-all hover:bg-[#E2E8F0] active:scale-[0.98]"
                   >
                     <span className="block">
@@ -2178,17 +1828,21 @@ export default function StepInstantSort({
             >
               {[card.a, card.b].map((song) => {
                 const beaten = faceoffPick !== null && faceoffPick !== song.id;
+                const foe = song.id === card.a.id ? card.b : card.a;
                 return (
-                  <button
+                  <div
                     key={song.id}
-                    type="button"
-                    onClick={() =>
-                      handleFaceoffWin(
-                        song,
-                        song.id === card.a.id ? card.b : card.a
-                      )
-                    }
-                    className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${song.title} — ${song.album}`}
+                    onClick={() => handleFaceoffWin(song, foe)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleFaceoffWin(song, foe);
+                      }
+                    }}
+                    className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
                     style={{
                       backgroundColor: CARD_GRAY,
                       // Winner takes the screen: at rest the
@@ -2208,20 +1862,47 @@ export default function StepInstantSort({
                     {/* The half IS the cover's zone: its own
                         artwork hazes the half edge-to-edge,
                         and the cover itself stands whole
-                        and sharp under the title — the
-                        album's identity, behind nothing. */}
+                        and sharp under the title — the cover
+                        names the album, so no text line has
+                        to. The title + cover + preview stack
+                        centers in the half. */}
                     <GhostCover cover={coverFor(song)} />
-                    <span className="relative text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                      {song.album} · {song.year}
-                    </span>
-                    <span className="relative mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                    <span className="relative text-3xl font-black leading-tight text-white sm:text-5xl">
                       {song.title}
                     </span>
                     <SharpCover
                       cover={coverFor(song)}
-                      className="relative mt-4 h-[21dvh] max-h-[200px] w-auto max-w-full"
+                      className="relative mt-4 h-[17dvh] max-h-[160px] w-auto max-w-full"
                     />
-                  </button>
+                    {/* The preview rides inside the half —
+                        one small button per song, so the fan
+                        can listen before picking. It fades
+                        out the moment a pick starts so the
+                        winner's beat is title-and-cover only,
+                        matching the curtain that follows it.
+                        Its wrapper stops the tap's
+                        propagation, so pressing play can
+                        never register as a pick. (The half
+                        is a role="button" div — a real
+                        <button> can't hold the preview
+                        button inside it.) */}
+                    <div
+                      className="relative mt-4 shrink-0"
+                      style={{
+                        opacity: faceoffPick !== null ? 0 : 1,
+                        transition: 'opacity 480ms ease-out',
+                        pointerEvents:
+                          faceoffPick !== null ? 'none' : 'auto',
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <DeckPreviewButton
+                        key={song.id}
+                        song={song}
+                        small
+                      />
+                    </div>
+                  </div>
                 );
               })}
               {/* The seam: a hairline so same-album halves
@@ -2307,7 +1988,7 @@ export default function StepInstantSort({
             panel exactly — the spacer above the title block
             replicates the face-off header's metrics (same
             safe-area padding, same row and progress heights)
-            so the eyebrow and title sit at the very spot the
+            so the title sits at the very spot the
             winner's just settled, on the same cover
             treatment; the header's own UI simply falls under
             the flat field. Then the whole sheet slides up and off,
@@ -2342,22 +2023,22 @@ export default function StepInstantSort({
             {/* The replica's treatment fills the same zone
                 the expanded winner panel's fills — the
                 whole area under the header spacer — and
-                its stack matches the winner's (eyebrow,
-                title, the sharp cover whole under it), so
-                nothing jumps when the curtain lifts. */}
+                its stack matches the winner's (title, the
+                sharp cover whole under it), plus a spacer
+                where the panel's faded-out preview button
+                still stands, so nothing jumps when the
+                curtain lifts. */}
             <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
               <GhostCover cover={coverFor(curtain.song)} />
               <div className="relative flex flex-col items-center">
-                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                  {curtain.song.album} · {curtain.song.year}
-                </span>
-                <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                <span className="text-3xl font-black leading-tight text-white sm:text-5xl">
                   {curtain.song.title}
                 </span>
                 <SharpCover
                   cover={coverFor(curtain.song)}
-                  className="relative mt-4 h-[21dvh] max-h-[200px] w-auto max-w-full"
+                  className="relative mt-4 h-[17dvh] max-h-[160px] w-auto max-w-full"
                 />
+                <div aria-hidden="true" style={{ height: 56 }} />
               </div>
             </div>
           </div>
@@ -2456,10 +2137,7 @@ export default function StepInstantSort({
                 }`}
               >
                 <div className="relative flex shrink-0 flex-col items-center">
-                  <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                    {verdictOverlay.song.album} · {verdictOverlay.song.year}
-                  </span>
-                  <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
+                  <h2 className="text-4xl font-black leading-[1.05] text-white sm:text-6xl">
                     {verdictOverlay.song.title}
                   </h2>
                   <div className="mt-6">
@@ -2476,16 +2154,6 @@ export default function StepInstantSort({
                       </span>
                     </div>
                   </div>
-                  {/* The Banger flash, confined to this title
-                      block: a gold wash over the title area
-                      alone, pulsed by the exit to a 0.35 peak —
-                      never the full card. */}
-                  <div
-                    ref={goldFlashRef}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
-                    style={{ backgroundColor: '#FFC72C', opacity: 0 }}
-                  />
                 </div>
                 {coverFor(verdictOverlay.song) && (
                   <div className="relative flex min-h-0 w-full flex-1 items-center justify-center pt-6">
@@ -2541,7 +2209,13 @@ export default function StepInstantSort({
  * playing. A song with no mapped preview renders nothing
  * (the map covers the full catalog).
  */
-function DeckPreviewButton({ song }: { song: Song }) {
+function DeckPreviewButton({
+  song,
+  small = false,
+}: {
+  song: Song;
+  small?: boolean;
+}) {
   const url = PREVIEW_MAP[song.id]?.previewUrl ?? null;
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -2605,7 +2279,7 @@ function DeckPreviewButton({ song }: { song: Song }) {
           ? `Pause preview of ${song.title}`
           : `Play preview of ${song.title}`
       }
-      className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
+      className={`flex ${small ? 'h-10 w-10' : 'h-14 w-14'} shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
         isPlaying
           ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
           : ''
@@ -2621,13 +2295,25 @@ function DeckPreviewButton({ song }: { song: Song }) {
       }
     >
       {isLoading ? (
-        <span className="block h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <span
+          className={`block animate-spin rounded-full border-2 border-current border-t-transparent ${
+            small ? 'h-4 w-4' : 'h-5 w-5'
+          }`}
+        />
       ) : isPlaying ? (
-        <span className="text-sm font-black leading-none tracking-tighter">
+        <span
+          className={`font-black leading-none tracking-tighter ${
+            small ? 'text-xs' : 'text-sm'
+          }`}
+        >
           ||
         </span>
       ) : (
-        <span className="ml-0.5 text-lg font-black leading-none">
+        <span
+          className={`ml-0.5 font-black leading-none ${
+            small ? 'text-sm' : 'text-lg'
+          }`}
+        >
           ▶
         </span>
       )}

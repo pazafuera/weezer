@@ -553,17 +553,15 @@ export default function Step1_5Matchups({
                   artwork hazes the half edge-to-edge, and
                   the cover itself stands whole and sharp
                   under the title, above the preview button
-                  — the album's identity, behind nothing. */}
+                  — the cover names the album, so no text
+                  line has to. */}
               <GhostCover cover={coverFor(song)} />
-              <span className="relative text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                {song.album} · {song.year}
-              </span>
-              <span className="relative mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+              <span className="relative text-3xl font-black leading-tight text-white sm:text-5xl">
                 {song.title}
               </span>
               <SharpCover
                 cover={coverFor(song)}
-                className="relative mt-4 h-[18dvh] max-h-[170px] w-auto max-w-full"
+                className="relative mt-4 h-[15dvh] max-h-[140px] w-auto max-w-full"
               />
               {/* The preview rides inside the half — one per
                   song, so the fan can listen before picking.
@@ -645,7 +643,7 @@ export default function Step1_5Matchups({
           mounts in the same commit as the advance it covers,
           laid out to match the expanded winner panel — the
           spacers replicate the header zone's and exit zone's
-          measured heights, so the eyebrow and title sit at
+          measured heights, so the title sits at
           the very spot the winner's just settled, on the
           same cover treatment. Then the whole sheet
           slides up and off, revealing the next pair
@@ -669,7 +667,7 @@ export default function Step1_5Matchups({
           {/* The replica's treatment fills the same zone
               the expanded winner panel's fills — the whole
               area between the two spacers — and its stack
-              matches the winner's (eyebrow, title, the
+              matches the winner's (title, the
               sharp cover whole under it), plus a spacer
               where the panel's faded-out preview button
               still stands, so the title sits at the very
@@ -678,17 +676,14 @@ export default function Step1_5Matchups({
           <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
             <GhostCover cover={coverFor(curtain.song)} />
             <div className="relative flex flex-col items-center">
-              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                {curtain.song.album} · {curtain.song.year}
-              </span>
-              <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+              <span className="text-3xl font-black leading-tight text-white sm:text-5xl">
                 {curtain.song.title}
               </span>
               <SharpCover
                 cover={coverFor(curtain.song)}
-                className="relative mt-4 h-[18dvh] max-h-[170px] w-auto max-w-full"
+                className="relative mt-4 h-[15dvh] max-h-[140px] w-auto max-w-full"
               />
-              <div aria-hidden="true" style={{ height: 76 }} />
+              <div aria-hidden="true" style={{ height: 60 }} />
             </div>
           </div>
           <div className="relative" style={{ height: curtain.bottom }} />
@@ -778,7 +773,7 @@ function SweepPreviewButton({ song }: { song: Song }) {
           ? `Pause preview of ${song.title}`
           : `Play preview of ${song.title}`
       }
-      className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
+      className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
         isPlaying
           ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
           : 'shadow-[0_6px_16px_rgba(12,18,32,0.30)]'
@@ -798,13 +793,13 @@ function SweepPreviewButton({ song }: { song: Song }) {
       }
     >
       {isLoading ? (
-        <span className="block h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <span className="block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : isPlaying ? (
-        <span className="text-sm font-black leading-none tracking-tighter">
+        <span className="text-xs font-black leading-none tracking-tighter">
           ||
         </span>
       ) : (
-        <span className="ml-0.5 text-lg font-black leading-none">
+        <span className="ml-0.5 text-sm font-black leading-none">
           ▶
         </span>
       )}

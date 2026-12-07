@@ -15,26 +15,30 @@ const SWEEP_STORE_KEY = 'weezer-sweep-cursors';
 
 /** The cover treatment, shared with the deck's face-offs
  *  (Dec 6, 2026): the canonical album colors were tried
- *  as card fields and only some of them work, and a blue
- *  field with the cover ghosted over it fought the
- *  artwork's own colors — so every song now stands on a
- *  neutral dark gray base with its own album cover
- *  standing in its zone (here, the half itself), present
- *  enough that the artwork's natural coloring clearly
- *  comes through, under a neutral gray scrim that
- *  deepens where the white text sits. The album reads
- *  through its artwork, not through a color. */
+ *  as card fields and only some of them work, and every
+ *  cropped-cover pass after them was sent back too —
+ *  Mark's clarification settled the model: the FULL
+ *  album cover in view, unstretched and uncropped, with
+ *  the extra space around it filled by the cover's own
+ *  artwork hazed out, the way a video fills the gaps
+ *  beside a too-narrow frame. So every song stands on a
+ *  neutral dark gray base with two layers of its own
+ *  cover: a heavily blurred copy bleeding edge-to-edge
+ *  under a neutral gray scrim (the haze), and the cover
+ *  itself whole and sharp on top of it (SharpCover). The
+ *  album reads through its artwork, not through a
+ *  color. */
 const CARD_GRAY = '#33373E';
-/** The cover's presence — the deck's value, tuned down
- *  in steps at Mark's playtests (0.62 → 0.50 → 0.44). */
+/** The blurred fill's presence — the deck's value, tuned
+ *  down in steps at Mark's playtests (0.62 → 0.50 →
+ *  0.44), carried over to the haze. */
 const GHOST_OPACITY = 0.44;
 
-/** The cover's framing inside its zone — the deck's
- *  value: horizontally centered, vertically anchored
- *  toward the top (15%), so the artwork's top edge —
- *  wordmarks, heads — stays in frame and the crop falls
- *  on the bottom. */
-const GHOST_POSITION = '50% 15%';
+/** The haze itself — the deck's values: a strong blur,
+ *  scaled up a quarter so the blur's soft falloff never
+ *  thins out to the gray base at the frame's edges. */
+const GHOST_BLUR = 'blur(28px)';
+const GHOST_SCALE = 'scale(1.25)';
 
 /** The neutral scrim over the cover — the deck's exact
  *  gradient: gray-black, lightest toward the zone's
@@ -51,12 +55,13 @@ const coverFor = (song: Song): string | null => {
   return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
 };
 
-/** The cover itself: fills whatever zone its host gives
- *  it (absolute inset-0 of that zone), framed toward the
- *  artwork's top (GHOST_POSITION), with the neutral
- *  scrim laid over it. The host is responsible for being
- *  positioned (relative), clipping (overflow-hidden),
- *  and for standing its content above the cover. */
+/** The hazy fill: the cover blurred out to fill whatever
+ *  zone its host gives it (absolute inset-0 of that
+ *  zone), with the neutral scrim laid over it — the
+ *  "extended artwork" around the sharp cover. The host
+ *  is responsible for being positioned (relative),
+ *  clipping (overflow-hidden), and for standing its
+ *  content above the fill. */
 function GhostCover({ cover }: { cover: string | null }) {
   if (!cover) return null;
   return (
@@ -68,7 +73,11 @@ function GhostCover({ cover }: { cover: string | null }) {
         aria-hidden="true"
         draggable={false}
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        style={{ opacity: GHOST_OPACITY, objectPosition: GHOST_POSITION }}
+        style={{
+          opacity: GHOST_OPACITY,
+          filter: GHOST_BLUR,
+          transform: GHOST_SCALE,
+        }}
       />
       <div
         aria-hidden="true"
@@ -76,6 +85,32 @@ function GhostCover({ cover }: { cover: string | null }) {
         style={{ backgroundImage: GHOST_SCRIM }}
       />
     </>
+  );
+}
+
+/** The cover itself, whole and sharp: the full artwork,
+ *  never cropped, never stretched (object-contain inside
+ *  its box), fully opaque, wearing the deck's rounded
+ *  corners and a soft shadow — a real element standing
+ *  in the half over its own haze. The caller sizes it
+ *  through className. */
+function SharpCover({
+  cover,
+  className,
+}: {
+  cover: string | null;
+  className?: string;
+}) {
+  if (!cover) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={cover}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className={`pointer-events-none rounded-2xl object-contain shadow-[0_14px_30px_rgba(12,18,32,0.35)] ${className ?? ''}`}
+    />
   );
 }
 
@@ -382,11 +417,13 @@ export default function Step1_5Matchups({
       </div>
 
       {/* THE TWO HALVES — each wears its song's cover
-          edge-to-edge (the half IS the cover's zone); the
-          title centers in its half and can never be
-          crushed by the layout around it (the halves split
-          whatever height the header and exit leave, and
-          nothing else competes for it). */}
+          treatment (the half IS the cover's zone: its
+          artwork hazed edge-to-edge, the cover itself
+          whole and sharp in the middle); the title centers
+          in its half and can never be crushed by the
+          layout around it (the halves split whatever
+          height the header and exit leave, and nothing
+          else competes for it). */}
       <div
         key={pairKey}
         className={`relative flex min-h-0 flex-1 flex-col${
@@ -421,10 +458,11 @@ export default function Step1_5Matchups({
                   'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
               }}
             >
-              {/* The song's album cover fills the half —
-                  the cover IS the album's identity now,
-                  behind the title and the preview button
-                  alike. */}
+              {/* The half IS the cover's zone: its own
+                  artwork hazes the half edge-to-edge, and
+                  the cover itself stands whole and sharp
+                  under the title, above the preview button
+                  — the album's identity, behind nothing. */}
               <GhostCover cover={coverFor(song)} />
               <span className="relative text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {song.album} · {song.year}
@@ -432,6 +470,10 @@ export default function Step1_5Matchups({
               <span className="relative mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
                 {song.title}
               </span>
+              <SharpCover
+                cover={coverFor(song)}
+                className="relative mt-4 h-[18dvh] max-h-[170px] w-auto max-w-full"
+              />
               {/* The preview rides inside the half — one per
                   song, so the fan can listen before picking.
                   It fades out the moment a pick starts so the
@@ -514,7 +556,7 @@ export default function Step1_5Matchups({
           spacers replicate the header zone's and exit zone's
           measured heights, so the eyebrow and title sit at
           the very spot the winner's just settled, on the
-          same cover-ghost treatment. Then the whole sheet
+          same cover treatment. Then the whole sheet
           slides up and off, revealing the next pair
           standing beneath it. It swallows taps by standing
           in front of everything for the lift's duration. */}
@@ -533,13 +575,15 @@ export default function Step1_5Matchups({
           }}
         >
           <div className="relative" style={{ height: curtain.top }} />
-          {/* The replica's cover fills the same zone the
-              expanded winner panel's cover fills — the
-              whole area between the two spacers — plus a
-              spacer where the panel's faded-out preview
-              button still stands, so the title sits at the
-              very spot the winner's settled and nothing
-              jumps when the curtain lifts. */}
+          {/* The replica's treatment fills the same zone
+              the expanded winner panel's fills — the whole
+              area between the two spacers — and its stack
+              matches the winner's (eyebrow, title, the
+              sharp cover whole under it), plus a spacer
+              where the panel's faded-out preview button
+              still stands, so the title sits at the very
+              spot the winner's settled and nothing jumps
+              when the curtain lifts. */}
           <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
             <GhostCover cover={coverFor(curtain.song)} />
             <div className="relative flex flex-col items-center">
@@ -549,6 +593,10 @@ export default function Step1_5Matchups({
               <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
                 {curtain.song.title}
               </span>
+              <SharpCover
+                cover={coverFor(curtain.song)}
+                className="relative mt-4 h-[18dvh] max-h-[170px] w-auto max-w-full"
+              />
               <div aria-hidden="true" style={{ height: 76 }} />
             </div>
           </div>
@@ -568,8 +616,8 @@ export default function Step1_5Matchups({
  * keyed by song and unmounts on any pair change, and its
  * cleanup pauses whatever is playing. Its resting finish
  * is the deck's white circle rung up (stronger fill, full
- * ring, a lift shadow) so it reads clearly on the ghosted
- * cover. One renders inside EACH half — both songs can be
+ * ring, a lift shadow) so it reads clearly on the hazy
+ * fill. One renders inside EACH half — both songs can be
  * heard before the pick — and the half's wrapper stops
  * the tap's propagation, so pressing play never registers
  * as a pick. A song with no mapped preview renders
@@ -650,8 +698,8 @@ function SweepPreviewButton({ song }: { song: Song }) {
           : {
               // The deck's white finish, rung up a notch —
               // a stronger fill and a full ring — so the
-              // button reads clearly against the ghosted
-              // cover behind it and is never missed.
+              // button reads clearly against the hazy
+              // fill behind it and is never missed.
               color: '#FFFFFF',
               borderColor: 'rgba(255,255,255,0.55)',
               backgroundColor: 'rgba(255,255,255,0.25)',

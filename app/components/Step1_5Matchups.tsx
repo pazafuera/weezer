@@ -137,6 +137,87 @@ function storeSweepCursor(title: string, c: number) {
   }
 }
 
+/**
+ * VIEWPORT STABILITY (Dec 6, 2026) — the takeover's height,
+ * pinned in measured pixels. `100dvh` tracks mobile Safari's
+ * dynamic viewport, which grows and shrinks as the browser
+ * chrome shows and hides during swipe gestures — the sweep
+ * resized mid-gesture, so the halves and the sharp covers
+ * inside them breathed. The fix measures the visual viewport
+ * once at mount and adopts a new height ONLY when the width
+ * changes with it (rotation, a real window resize) — the
+ * signature of a genuine geometry change. Height-only
+ * resizes are chrome showing/hiding and are ignored.
+ * Returns null until measured, so the caller can fall back
+ * to its `100dvh` class for the first paint. (The deck's
+ * copy of this hook lives in StepInstantSort.tsx.)
+ */
+function useStableViewportHeight(): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+  const widthRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const measure = () => {
+      const vv = window.visualViewport;
+      return {
+        w: vv ? vv.width : window.innerWidth,
+        h: vv ? vv.height : window.innerHeight,
+      };
+    };
+    const apply = () => {
+      const m = measure();
+      if (
+        widthRef.current === null ||
+        Math.abs(m.w - widthRef.current) > 1
+      ) {
+        widthRef.current = m.w;
+        setHeight(m.h);
+      }
+    };
+    apply();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', apply);
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    return () => {
+      vv?.removeEventListener('resize', apply);
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', apply);
+    };
+  }, []);
+
+  return height;
+}
+
+/**
+ * SCROLL LOCK — while the takeover stands, the page behind
+ * it must not scroll or rubber-band: html and body are held
+ * at overflow hidden with overscroll suppressed, and both
+ * are restored to whatever they were on unmount.
+ */
+function useScrollLock() {
+  useEffect(() => {
+    const body = document.body;
+    const root = document.documentElement;
+    const prev = {
+      bodyOverflow: body.style.overflow,
+      bodyOverscroll: body.style.overscrollBehavior,
+      rootOverflow: root.style.overflow,
+      rootOverscroll: root.style.overscrollBehavior,
+    };
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+    return () => {
+      body.style.overflow = prev.bodyOverflow;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+      root.style.overflow = prev.rootOverflow;
+      root.style.overscrollBehavior = prev.rootOverscroll;
+    };
+  }, []);
+}
+
 export default function Step1_5Matchups({
   songs,
   bucketTitle,
@@ -185,6 +266,13 @@ export default function Step1_5Matchups({
   // keyed by the pair it reveals).
   const [suppressedPairKey, setSuppressedPairKey] = useState<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
+
+  // The takeover stands at a measured, pinned height and
+  // the page behind it is scroll-locked for its whole life
+  // (see the two hooks above) — a swipe can never resize
+  // the sweep or scroll what's under it.
+  const stableHeight = useStableViewportHeight();
+  useScrollLock();
 
   useEffect(
     () => () => {
@@ -355,8 +443,11 @@ export default function Step1_5Matchups({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex h-[100dvh] flex-col overflow-hidden"
-      style={{ backgroundColor: CARD_GRAY }}
+      className="fixed inset-x-0 top-0 z-40 flex h-[100dvh] flex-col overflow-hidden overscroll-none"
+      style={{
+        backgroundColor: CARD_GRAY,
+        ...(stableHeight !== null ? { height: stableHeight } : {}),
+      }}
     >
       {/* Pair entrances: a fresh pair slides forward into
           place, like the deck's face-off cards — except a

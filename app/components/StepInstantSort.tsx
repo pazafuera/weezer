@@ -660,6 +660,88 @@ const BUCKET_CHIP_CLASS: Record<TriageValue, string> = {
 const pairKey = (a: string, b: string): string =>
   a < b ? `${a}|${b}` : `${b}|${a}`;
 
+/**
+ * VIEWPORT STABILITY (Dec 6, 2026) — the overlay's height,
+ * pinned in measured pixels. `100dvh` tracks mobile Safari's
+ * dynamic viewport, which grows and shrinks as the browser
+ * chrome shows and hides during swipe gestures — the deck
+ * resized mid-gesture, so the verdict sheet drifted and the
+ * flex-sized sharp cover breathed. The fix measures the
+ * visual viewport once at mount and adopts a new height
+ * ONLY when the width changes with it (rotation, a real
+ * window resize) — the signature of a genuine geometry
+ * change. Height-only resizes are chrome showing/hiding and
+ * are ignored, so nothing in the overlay ever moves because
+ * the browser's bars did. Returns null until measured, so
+ * the caller can fall back to its `100dvh` class for the
+ * first paint.
+ */
+function useStableViewportHeight(): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+  const widthRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const measure = () => {
+      const vv = window.visualViewport;
+      return {
+        w: vv ? vv.width : window.innerWidth,
+        h: vv ? vv.height : window.innerHeight,
+      };
+    };
+    const apply = () => {
+      const m = measure();
+      if (
+        widthRef.current === null ||
+        Math.abs(m.w - widthRef.current) > 1
+      ) {
+        widthRef.current = m.w;
+        setHeight(m.h);
+      }
+    };
+    apply();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', apply);
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    return () => {
+      vv?.removeEventListener('resize', apply);
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', apply);
+    };
+  }, []);
+
+  return height;
+}
+
+/**
+ * SCROLL LOCK — while the overlay stands, the page behind
+ * it must not scroll or rubber-band: html and body are held
+ * at overflow hidden with overscroll suppressed, and both
+ * are restored to whatever they were on unmount.
+ */
+function useScrollLock() {
+  useEffect(() => {
+    const body = document.body;
+    const root = document.documentElement;
+    const prev = {
+      bodyOverflow: body.style.overflow,
+      bodyOverscroll: body.style.overscrollBehavior,
+      rootOverflow: root.style.overflow,
+      rootOverscroll: root.style.overscrollBehavior,
+    };
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+    return () => {
+      body.style.overflow = prev.bodyOverflow;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+      root.style.overflow = prev.rootOverflow;
+      root.style.overscrollBehavior = prev.rootOverscroll;
+    };
+  }, []);
+}
+
 export default function StepInstantSort({
   onFinishAll,
 }: {
@@ -678,6 +760,13 @@ export default function StepInstantSort({
     communityTriageMaps,
     communityLoaded,
   } = useWeezer();
+
+  // The overlay stands at a measured, pinned height and the
+  // page behind it is scroll-locked for the deck's whole
+  // life (see the two hooks above) — a swipe on a card can
+  // never resize the deck or scroll what's under it.
+  const stableHeight = useStableViewportHeight();
+  useScrollLock();
 
   const [scope, setScope] = useState<'duo' | 'all'>(() =>
     DUO_DECK.every((s) => triageMap[s.id] !== undefined) &&
@@ -1653,7 +1742,10 @@ export default function StepInstantSort({
   const entranceSuppressed = suppressedEntranceKey === currentCardKey;
 
   return (
-    <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col bg-white">
+    <div
+      className="fixed inset-x-0 top-0 z-40 flex h-[100dvh] flex-col overscroll-none bg-white"
+      style={stableHeight !== null ? { height: stableHeight } : undefined}
+    >
       {/* Card entrances: a new card slides forward into place
           instead of hard-cutting, so the deck reads as one
           journey. Pure presentation — each animated element

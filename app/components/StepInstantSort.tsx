@@ -135,7 +135,7 @@ const CARD_GRAY = '#33373E';
  *  is genuinely there — recognizable at a glance, colors
  *  intact — with the scrim below carrying the contrast
  *  the white text needs. */
-const GHOST_OPACITY = 0.62;
+const GHOST_OPACITY = 0.5;
 
 /** The neutral scrim over the cover: gray-black, lightest
  *  toward the zone's upper middle, deepening at the edges

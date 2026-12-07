@@ -25,7 +25,16 @@ const SWEEP_STORE_KEY = 'weezer-sweep-cursors';
  *  deepens where the white text sits. The album reads
  *  through its artwork, not through a color. */
 const CARD_GRAY = '#33373E';
-const GHOST_OPACITY = 0.5;
+/** The cover's presence — the deck's value, tuned down
+ *  in steps at Mark's playtests (0.62 → 0.50 → 0.44). */
+const GHOST_OPACITY = 0.44;
+
+/** The cover's framing inside its zone — the deck's
+ *  value: horizontally centered, vertically anchored
+ *  toward the top (15%), so the artwork's top edge —
+ *  wordmarks, heads — stays in frame and the crop falls
+ *  on the bottom. */
+const GHOST_POSITION = '50% 15%';
 
 /** The neutral scrim over the cover — the deck's exact
  *  gradient: gray-black, lightest toward the zone's
@@ -43,7 +52,8 @@ const coverFor = (song: Song): string | null => {
 };
 
 /** The cover itself: fills whatever zone its host gives
- *  it (absolute inset-0 of that zone), with the neutral
+ *  it (absolute inset-0 of that zone), framed toward the
+ *  artwork's top (GHOST_POSITION), with the neutral
  *  scrim laid over it. The host is responsible for being
  *  positioned (relative), clipping (overflow-hidden),
  *  and for standing its content above the cover. */
@@ -58,7 +68,7 @@ function GhostCover({ cover }: { cover: string | null }) {
         aria-hidden="true"
         draggable={false}
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        style={{ opacity: GHOST_OPACITY }}
+        style={{ opacity: GHOST_OPACITY, objectPosition: GHOST_POSITION }}
       />
       <div
         aria-hidden="true"

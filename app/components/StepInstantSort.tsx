@@ -118,14 +118,20 @@ const PINKERTON = 'Pinkerton';
  *  was tried next, and Mark's playtest sent it back too:
  *  the full-viewport bleed blew the square artwork up to
  *  an extreme crop ("too far out"), and the blue tint
- *  fought the artwork's own colors. So the cover now
- *  stands in the CONTENT ZONE only — on a song card, the
- *  band between the deck header and the verdict sheet;
- *  on a face-off, the half itself — over a neutral dark
- *  gray base, present enough that the artwork's natural
- *  coloring clearly comes through, under a neutral gray
- *  scrim that deepens where the white text sits. The
- *  album reads through its artwork, not through a color.
+ *  fought the artwork's own colors. So the cover stands
+ *  in a contained zone over a neutral dark gray base —
+ *  on a face-off, the half itself; on a song card, the
+ *  FULL card from its very top (behind the deck header)
+ *  down to the verdict sheet: Mark's playtest of the
+ *  header-height gray band asked for the artwork to
+ *  extend up and fill that space instead. Everywhere,
+ *  the framing anchors toward the artwork's top, so
+ *  wordmarks and heads stay in frame and the crop falls
+ *  on the bottom. The artwork is present enough that
+ *  its natural coloring clearly comes through, under a
+ *  neutral gray scrim that deepens where the white text
+ *  sits. The album reads through its artwork, not
+ *  through a color.
  *  ALBUM_COLORS still drives other surfaces of the app
  *  (and the payoff's balance bar, which is labeled data)
  *  — just not card fields here. */
@@ -134,8 +140,17 @@ const CARD_GRAY = '#33373E';
 /** How present the cover is inside its zone: the artwork
  *  is genuinely there — recognizable at a glance, colors
  *  intact — with the scrim below carrying the contrast
- *  the white text needs. */
-const GHOST_OPACITY = 0.5;
+ *  the white text needs. Tuned down in steps at Mark's
+ *  playtests (0.62 → 0.50 → 0.44): a ghost, not a
+ *  backdrop. */
+const GHOST_OPACITY = 0.44;
+
+/** The cover's framing inside its zone: horizontally
+ *  centered, vertically anchored toward the top (15%),
+ *  so the artwork's top edge — wordmarks, heads — stays
+ *  in frame and whatever crop the zone demands falls on
+ *  the artwork's bottom instead. */
+const GHOST_POSITION = '50% 15%';
 
 /** The neutral scrim over the cover: gray-black, lightest
  *  toward the zone's upper middle, deepening at the edges
@@ -158,7 +173,8 @@ const coverFor = (song: Song): string | null =>
   coverForAlbum(BSIDE_ORIGIN_ALBUM[song.id] ?? song.album);
 
 /** The cover itself: fills whatever zone its host gives
- *  it (absolute inset-0 of that zone), with the neutral
+ *  it (absolute inset-0 of that zone), framed toward the
+ *  artwork's top (GHOST_POSITION), with the neutral
  *  scrim laid over it. The host is responsible for being
  *  positioned (relative), clipping (overflow-hidden),
  *  and for standing its content above the cover. */
@@ -173,7 +189,7 @@ function GhostCover({ cover }: { cover: string | null }) {
         aria-hidden="true"
         draggable={false}
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        style={{ opacity: GHOST_OPACITY }}
+        style={{ opacity: GHOST_OPACITY, objectPosition: GHOST_POSITION }}
       />
       <div
         aria-hidden="true"
@@ -1646,6 +1662,18 @@ export default function StepInstantSort({
             className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
             style={{ backgroundColor: CARD_GRAY }}
           >
+            {/* The cover spans the FULL card — from the
+                very top, behind the deck header, down to
+                the verdict sheet (opaque white, standing
+                over it). No gray band: the header elements
+                sit on the cover + scrim, whose top edge is
+                its darkest, so the counter, progress bar
+                and ticker stay readable. The cover is the
+                card's static backdrop layer — it changes
+                with the song and never rides the body's
+                entrance slide; the title and sheet move
+                over it. */}
+            <GhostCover cover={coverFor(card.song)} />
             <div
               className="relative shrink-0"
               style={{
@@ -1683,13 +1711,11 @@ export default function StepInstantSort({
               }`}
             >
             {/* The content zone — the band between the
-                header and the verdict sheet — is where the
-                cover lives: full-width inside that shorter,
-                wider frame, so the square artwork crops
-                close to its natural proportions instead of
-                blowing up across the whole viewport. */}
+                header and the verdict sheet. The cover
+                itself stands at the card's root (above),
+                spanning behind this zone and the header
+                alike; only the title block lives here. */}
             <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 py-8 text-center">
-              <GhostCover cover={coverFor(card.song)} />
               <div className="relative flex flex-col items-center">
                 <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                   {card.song.album} · {card.song.year}
@@ -1947,6 +1973,14 @@ export default function StepInstantSort({
             className="absolute inset-0 z-50 flex flex-col overflow-hidden"
             style={{ backgroundColor: CARD_GRAY }}
           >
+            {/* The replica's cover spans the full card,
+                exactly as the live card's does — from the
+                very top, behind the snapshot header, down
+                to the sheet. It stands at the root, static
+                like the header: the fly-off moves the body
+                (title + sheet) over it, the same layering
+                as the live card's entrance slide. */}
+            <GhostCover cover={coverFor(verdictOverlay.song)} />
             <div
               className="relative shrink-0"
               style={{
@@ -1994,12 +2028,12 @@ export default function StepInstantSort({
               className="relative flex min-h-0 flex-1 flex-col"
             >
               {/* The replica's content zone mirrors the
-                  live card's exactly — the cover stands
-                  here, between the header and the sheet,
-                  so the snapshot matches the card it
-                  preserves. */}
+                  live card's exactly — the title block
+                  alone; the cover stands at the root
+                  (above), spanning behind the header and
+                  this zone alike, so the snapshot matches
+                  the card it preserves. */}
               <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 py-8 text-center">
-                <GhostCover cover={coverFor(verdictOverlay.song)} />
                 <div className="relative flex flex-col items-center">
                   <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                     {verdictOverlay.song.album} · {verdictOverlay.song.year}

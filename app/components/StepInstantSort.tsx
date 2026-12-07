@@ -12,8 +12,6 @@ import {
   BSIDE_ORIGIN_ALBUM,
   FULL_SONG_POOL,
   SINGLE_SONG_IDS,
-  getAlbumTheme,
-  getAlbumThemeByName,
 } from '../data/constants';
 import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
@@ -43,8 +41,9 @@ import { exportNodeAsPng } from './shareables/exportImage';
  * The step renders as a fixed full-viewport overlay (z-40:
  * over the shell's header and footer, under its z-50 drawer
  * and claim prompts) whose surfaces fill the screen edge to
- * edge — the album color on song and face-off cards, white
- * on the payoff — with safe-area insets only where content
+ * edge — one blue field with the song's album cover ghosted
+ * over it on song and face-off cards, white on the payoff —
+ * with safe-area insets only where content
  * meets the notch or home indicator; a quiet ✕ in the deck
  * header exits to the dashboard.
  *
@@ -110,44 +109,57 @@ import { exportNodeAsPng } from './shareables/exportImage';
 const BLUE_ALBUM = 'The Blue Album';
 const PINKERTON = 'Pinkerton';
 
-/** Album theming rides the canonical palette — constants'
- *  ALBUM_COLORS, resolved per song by getAlbumTheme (a
- *  B-side wears its origin album's colors). One album, one
- *  color, everywhere: the deck's old band map (Blue,
- *  Pinkerton plum, everything else brand blue) is gone.
- *  Pinkerton is the palette's indigo; the Blue Album takes
- *  black text; light albums (White, Winter, Gold…) take
- *  dark text — so every surface below colors its text,
- *  eyebrows, tracks and washes from the theme's {bg, text}
- *  pair, never assuming white. */
-const themeFor = (song: Song): { bg: string; text: string } =>
-  getAlbumTheme(song);
+/** The universal song-card treatment (Dec 6, 2026): the
+ *  canonical album colors were tried as card fields and
+ *  only some of them work — Pinkerton's indigo yes,
+ *  Maladroit's mustard and the Green Album's lime no. So
+ *  every song now stands on the same field: the Blue
+ *  Album's blue (#0081C8 — the shade under "My Name Is
+ *  Jonas" on the payoff hero), the song's own album cover
+ *  ghosted over it full-bleed at low opacity, and white
+ *  text everywhere. The album reads through the cover,
+ *  not through a color. ALBUM_COLORS still drives other
+ *  surfaces of the app (and the payoff's balance bar,
+ *  which is labeled data) — just not card fields here. */
+const CARD_BLUE = '#0081C8';
 
-/** A theme color at an alpha — eyebrows, progress tracks,
- *  ticker pills and preview-button washes ride the theme's
- *  own text color, so they read on light album fields
- *  exactly as the white washes read on dark ones. */
-const themeAlpha = (hex: string, alpha: number): string => {
-  const h = hex.replace('#', '');
-  const full =
-    h.length === 3
-      ? h
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : h;
-  const n = parseInt(full, 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-};
+/** How present the ghosted cover is: strong enough to
+ *  recognize the artwork at a glance, faint enough that
+ *  white text over it never fights for contrast. */
+const GHOST_OPACITY = 0.18;
 
-/** The song's album cover from the canonical registry —
- *  a B-side wears its ORIGIN album's cover, exactly as it
- *  wears the origin album's colors. */
-const coverFor = (song: Song): string | null => {
-  const name = BSIDE_ORIGIN_ALBUM[song.id] ?? song.album;
-  const id = ALBUM_NAME_TO_ID[name];
+/** An album's cover from the canonical registry, by the
+ *  album's name. */
+const coverForAlbum = (album: string): string | null => {
+  const id = ALBUM_NAME_TO_ID[album];
   return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
 };
+
+/** The song's album cover — a B-side wears its ORIGIN
+ *  album's cover, exactly as it did its colors before. */
+const coverFor = (song: Song): string | null =>
+  coverForAlbum(BSIDE_ORIGIN_ALBUM[song.id] ?? song.album);
+
+/** The ghosted cover itself: full-bleed over the card's
+ *  blue base, behind everything the card carries. The
+ *  host is responsible for being positioned (relative)
+ *  and for standing its content above the ghost. */
+function GhostCover({ cover }: { cover: string | null }) {
+  if (!cover) return null;
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={cover}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        style={{ opacity: GHOST_OPACITY }}
+      />
+    </>
+  );
+}
 
 const blueSongs = FULL_SONG_POOL.filter((s) => s.album === BLUE_ALBUM);
 const pinkertonSongs = FULL_SONG_POOL.filter(
@@ -389,18 +401,28 @@ type Card =
   | { kind: 'payoff' };
 
 /** A widened-phase milestone beat: an album completed or a
- *  count checkpoint crossed. `theme` is the finished album's
- *  colors; null is the count checkpoint, which stands on the
- *  deck's pale-blue home field instead. */
+ *  count checkpoint crossed. A card carrying `albums`
+ *  stands on the cover-ghost treatment (the first album's
+ *  cover over the card blue); a checkpoint-only card stands
+ *  on the deck's pale-blue home field instead. */
 interface MilestoneData {
   id: string;
   headline: string;
+  /** The checkpoint-only card's sub-line. On an album
+   *  card the tallies are computed live by the card (they
+   *  must follow re-bucketing edits), so this carries
+   *  only the combined card's checkpoint note — "That's
+   *  also song #N." — or nothing. */
   sub: string;
-  theme: { bg: string; text: string } | null;
+  /** The albums this card celebrates, in finish order —
+   *  empty on a checkpoint-only card. The card renders a
+   *  section per album: fun facts, the live tally line,
+   *  and the album's songs with editable buckets. */
+  albums: string[];
   /** The count checkpoint this card marks (40/60/…/200),
    *  or null on an album-only card. A combined card carries
-   *  both a theme and a checkpoint. Checkpoint cards show
-   *  the fan's current top 10 as a drag list. */
+   *  both albums and a checkpoint. Checkpoint cards show
+   *  the fan's ranking as a paginated drag list. */
   checkpoint: number | null;
   /** The freshest eligible insight at trigger time, shown
    *  above the buttons — the can't-miss surface for it. */
@@ -421,13 +443,12 @@ const CHECKPOINTS = [40, 60, 80, 100, 120, 140, 160, 180, 200];
 const MIN_MILESTONE_GAP = 10;
 
 /** An album completion, captured at the verdict that
- *  finished it: the album's name and its bucket-tally line.
- *  The tallies are final the moment the album completes —
- *  every song is rated, and verdicts never revisit one —
- *  so a held album can wait with its numbers already true. */
+ *  finished it: just the album's name. The card computes
+ *  its tallies live from the triage map — a held album's
+ *  numbers stay true while it waits, and the card's own
+ *  re-bucketing edits move them in place. */
 interface AlbumFinish {
   album: string;
-  tallies: string;
 }
 
 /** The album-complete sub-line's bucket tallies, in bucket
@@ -444,6 +465,128 @@ const ALBUM_COUNT_LINES: {
   { bucket: 'trash', one: 'Trash', many: 'Trash' },
   { bucket: 'unknown', one: "Don't Know It", many: "Don't Know It" },
 ];
+
+/** An album's bucket-tally line over a triage map, in the
+ *  same format the milestone sub-line has always used —
+ *  computed live by the album card so its own re-bucketing
+ *  edits move the numbers in place. */
+const albumTallyLine = (
+  album: string,
+  map: Record<string, TriageValue>
+): string => {
+  const albumSongs = FULL_SONG_POOL.filter((s) => s.album === album);
+  const parts: string[] = [];
+  for (const line of ALBUM_COUNT_LINES) {
+    const count = albumSongs.filter(
+      (s) => map[s.id] === line.bucket
+    ).length;
+    if (count > 0) {
+      parts.push(`${count} ${count === 1 ? line.one : line.many}`);
+    }
+  }
+  return parts.join(' · ');
+};
+
+/** The album's songs in the fan's current order: ranked
+ *  songs in ranking order first, then the Don't Know It
+ *  songs (never in the ranking) in catalog order. */
+const albumSongsInOrder = (
+  album: string,
+  ranked: Song[],
+  map: Record<string, TriageValue>
+): Song[] => {
+  const rankedPart = ranked.filter((s) => s.album === album);
+  const seen = new Set(rankedPart.map((s) => s.id));
+  const rest = FULL_SONG_POOL.filter(
+    (s) => s.album === album && !seen.has(s.id) && map[s.id] !== undefined
+  );
+  return [...rankedPart, ...rest];
+};
+
+/** Album standings over a ranking: each started album's
+ *  rank (1-based) by the average position of its ranked
+ *  songs — the album whose songs sit highest on average
+ *  stands first. Albums with no ranked songs don't stand. */
+const albumStandings = (ranked: Song[]): Map<string, number> => {
+  const sums = new Map<string, { sum: number; n: number }>();
+  ranked.forEach((song, i) => {
+    const entry = sums.get(song.album) ?? { sum: 0, n: 0 };
+    entry.sum += i + 1;
+    entry.n += 1;
+    sums.set(song.album, entry);
+  });
+  const ordered = Array.from(sums.entries())
+    .map(([album, e]) => ({ album, avg: e.sum / e.n }))
+    .sort((a, b) => a.avg - b.avg);
+  const out = new Map<string, number>();
+  ordered.forEach((e, i) => out.set(e.album, i + 1));
+  return out;
+};
+
+/** Where the community puts an album: the median standing
+ *  of the album across the cached community rankings,
+ *  computed with the same average-position method as the
+ *  fan's own standing. Null when the community data isn't
+ *  loaded or too few fans have ranked the album — the
+ *  album card then simply skips the line. */
+const communityAlbumRank = (
+  album: string,
+  lists: Song[][],
+  maps: Record<string, TriageValue>[],
+  loaded: boolean
+): number | null => {
+  if (!loaded || lists.length === 0) return null;
+  const ranks: number[] = [];
+  lists.forEach((list, i) => {
+    const map = maps[i];
+    if (!map) return;
+    const ranked = list.filter((s) => isRealBucket(map[s.id]));
+    const standing = albumStandings(ranked).get(album);
+    if (standing !== undefined) ranks.push(standing);
+  });
+  if (ranks.length < 8) return null;
+  ranks.sort((a, b) => a - b);
+  return ranks[Math.floor(ranks.length / 2)];
+};
+
+/** The album card's fun facts — at most two lines, and
+ *  only lines the data supports: the album's standing in
+ *  the fan's own sort, the community's standing when the
+ *  cached community data can speak to it, and the fan's
+ *  top song from the album. */
+const albumFacts = (
+  album: string,
+  ranked: Song[],
+  lists: Song[][],
+  maps: Record<string, TriageValue>[],
+  loaded: boolean
+): string[] => {
+  const lines: string[] = [];
+  const standing = albumStandings(ranked).get(album);
+  if (standing !== undefined) {
+    lines.push(`${album} is your #${standing} favorite album so far.`);
+  }
+  const community = communityAlbumRank(album, lists, maps, loaded);
+  if (community !== null) {
+    lines.push(`Most fans rank it #${community}.`);
+  }
+  const top = ranked.find((s) => s.album === album);
+  if (top) {
+    lines.push(`Your top ${album} song: ${top.title}.`);
+  }
+  return lines.slice(0, 2);
+};
+
+/** The album card's bucket chips — one flat tint per
+ *  bucket, in the refine surfaces' pastel idiom. */
+const BUCKET_CHIP_CLASS: Record<TriageValue, string> = {
+  banger: 'bg-amber-100 text-amber-800',
+  slaps: 'bg-emerald-100 text-emerald-800',
+  mid: 'bg-slate-200 text-slate-600',
+  skip: 'bg-orange-100 text-orange-700',
+  trash: 'bg-rose-100 text-rose-700',
+  unknown: 'bg-slate-100 text-slate-500',
+};
 
 const pairKey = (a: string, b: string): string =>
   a < b ? `${a}|${b}` : `${b}|${a}`;
@@ -462,6 +605,9 @@ export default function StepInstantSort({
     syncRankingsToDatabase,
     navigateTo,
     userProfile,
+    communityMasterLists,
+    communityTriageMaps,
+    communityLoaded,
   } = useWeezer();
 
   const [scope, setScope] = useState<'duo' | 'all'>(() =>
@@ -937,16 +1083,7 @@ export default function StepInstantSort({
       albumSongs.every((s) => nextMap[s.id] !== undefined) &&
       !shownMilestoneIdsRef.current.has(`album:${song.album}`)
     ) {
-      const parts: string[] = [];
-      for (const line of ALBUM_COUNT_LINES) {
-        const count = albumSongs.filter(
-          (s) => nextMap[s.id] === line.bucket
-        ).length;
-        if (count > 0) {
-          parts.push(`${count} ${count === 1 ? line.one : line.many}`);
-        }
-      }
-      finished = { album: song.album, tallies: parts.join(' · ') };
+      finished = { album: song.album };
     }
     const prevDealt = FULL_ORDER.filter(
       (s) => prevMap[s.id] !== undefined
@@ -1007,7 +1144,6 @@ export default function StepInstantSort({
     const shown = shownMilestoneIdsRef.current;
     let headline: string;
     let sub: string;
-    let theme: { bg: string; text: string } | null = null;
     let id: string;
     if (albums.length > 0) {
       id = albums.map((a) => `album:${a.album}`).join('+');
@@ -1019,17 +1155,16 @@ export default function StepInstantSort({
               .map((a) => a.album)
               .join(', ')} and ${albums[albums.length - 1].album}`;
       headline = `That's every ${names} song.`;
+      // The tallies are the card's to compute live (its
+      // re-bucketing edits move them); this sub carries
+      // only the combined card's checkpoint note.
       sub =
-        albums.length === 1
-          ? albums[0].tallies
-          : albums
-              .map((a) => `${a.album}: ${a.tallies}`)
-              .join(' · ');
+        serveCheckpoint !== null
+          ? `That's also song #${serveCheckpoint}.`
+          : '';
       if (serveCheckpoint !== null) {
-        sub = `${sub} · That's also song #${serveCheckpoint}.`;
         id += `+checkpoint:${serveCheckpoint}`;
       }
-      theme = getAlbumThemeByName(albums[0].album);
     } else if (serveCheckpoint !== null) {
       id = `checkpoint:${serveCheckpoint}`;
       headline = `${serveCheckpoint} songs sorted.`;
@@ -1076,7 +1211,7 @@ export default function StepInstantSort({
       id,
       headline,
       sub,
-      theme,
+      albums: albums.map((a) => a.album),
       checkpoint: serveCheckpoint,
       insightText: pick?.text ?? null,
     };
@@ -1404,33 +1539,23 @@ export default function StepInstantSort({
   );
 
   // The deck header — counter and progress — sits on the
-  // album color: the theme's text color, its track a wash
-  // of the same. The safe-area top padding lives on the
+  // cover-ghost treatment: white text, its track a white
+  // wash. The safe-area top padding lives on the
   // wrappers in each card branch. On song cards the insight
   // ticker sits directly under the progress bar, in a
   // fixed-height slot so the layout never shifts as
   // insights come and go. Face-off cards get the header
   // standing in flow above the two panels on the top song's
-  // color, so the panels split the remaining height into
+  // treatment, so the panels split the remaining height into
   // two equal halves and each title centers in its own half.
   const renderHeader = () => {
     const headerLabel = `Song ${position} of ${total}`;
     const headerProgress = Math.round((dealtCount / total) * 100);
     const headerClose = handleExit;
-    const headerTheme =
-      card.kind === 'song'
-        ? themeFor(card.song)
-        : card.kind === 'faceoff'
-          ? themeFor(card.a)
-          : null;
-    const headerText = headerTheme ? headerTheme.text : '#FFFFFF';
     return (
       <div className="px-4 pb-3 sm:px-6">
         <div className="flex items-center justify-between gap-3">
-          <span
-            className="shrink-0 text-base font-black"
-            style={{ color: headerText }}
-          >
+          <span className="shrink-0 text-base font-black text-white">
             {headerLabel}
           </span>
           <button
@@ -1442,10 +1567,7 @@ export default function StepInstantSort({
             ✕
           </button>
         </div>
-        <div
-          className="mt-2 h-2.5 overflow-hidden rounded-full"
-          style={{ backgroundColor: themeAlpha(headerText, 0.3) }}
-        >
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
           <div
             className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
             style={{ width: `${headerProgress}%` }}
@@ -1498,11 +1620,12 @@ export default function StepInstantSort({
       `}</style>
         {card.kind === 'song' && (
           <div
-            className="flex min-h-0 flex-1 flex-col overflow-hidden"
-            style={{ backgroundColor: themeFor(card.song).bg }}
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+            style={{ backgroundColor: CARD_BLUE }}
           >
+            <GhostCover cover={coverFor(card.song)} />
             <div
-              className="shrink-0"
+              className="relative shrink-0"
               style={{
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
@@ -1515,7 +1638,6 @@ export default function StepInstantSort({
                       key={ticker.id}
                       insight={ticker}
                       reduceMotion={reduceMotion}
-                      themeText={themeFor(card.song).text}
                     />
                   )}
                 </div>
@@ -1539,16 +1661,10 @@ export default function StepInstantSort({
               }`}
             >
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-              <span
-                className="text-xs font-black uppercase tracking-[0.18em]"
-                style={{ color: themeAlpha(themeFor(card.song).text, 0.7) }}
-              >
+              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {card.song.album} · {card.song.year}
               </span>
-              <h2
-                className="mt-3 text-4xl font-black leading-[1.05] sm:text-6xl"
-                style={{ color: themeFor(card.song).text }}
-              >
+              <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
                 {card.song.title}
               </h2>
               <div className="mt-6">
@@ -1593,13 +1709,14 @@ export default function StepInstantSort({
         {card.kind === 'faceoff' && (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
-              className="shrink-0"
+              className="relative shrink-0"
               style={{
-                backgroundColor: themeFor(card.a).bg,
+                backgroundColor: CARD_BLUE,
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
             >
-              {renderHeader()}
+              <GhostCover cover={coverFor(card.a)} />
+              <div className="relative">{renderHeader()}</div>
             </div>
             <div
               key={`faceoff:${pairKey(card.a.id, card.b.id)}`}
@@ -1611,8 +1728,6 @@ export default function StepInstantSort({
             >
               {[card.a, card.b].map((song) => {
                 const beaten = faceoffPick !== null && faceoffPick !== song.id;
-                const theme = themeFor(song);
-                const cover = coverFor(song);
                 return (
                   <button
                     key={song.id}
@@ -1623,9 +1738,9 @@ export default function StepInstantSort({
                         song.id === card.a.id ? card.b : card.a
                       )
                     }
-                    className="flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center"
+                    className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center"
                     style={{
-                      backgroundColor: theme.bg,
+                      backgroundColor: CARD_BLUE,
                       // Winner takes the screen: at rest the
                       // halves split the area evenly; on a pick
                       // the loser's flex collapses to zero —
@@ -1640,35 +1755,16 @@ export default function StepInstantSort({
                         'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
                     }}
                   >
-                    {/* The album cover, above the title: the
-                        cover settles the album's identity in
-                        a way no color can. Its height is a
-                        share of the viewport (a half is a
-                        little under half the screen), capped —
-                        and it yields first: the title's sizes
-                        never change to make room for it. */}
-                    {cover && (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={cover}
-                          alt=""
-                          draggable={false}
-                          className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
-                          style={{ height: 'min(15dvh, 150px)' }}
-                        />
-                      </>
-                    )}
-                    <span
-                      className="text-xs font-black uppercase tracking-[0.18em]"
-                      style={{ color: themeAlpha(theme.text, 0.7) }}
-                    >
+                    {/* The song's album cover, ghosted over
+                        the whole half: the cover IS the
+                        album's identity now — no color field
+                        and no cover square competing with
+                        the title. */}
+                    <GhostCover cover={coverFor(song)} />
+                    <span className="relative text-xs font-black uppercase tracking-[0.18em] text-white/70">
                       {song.album} · {song.year}
                     </span>
-                    <span
-                      className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
-                      style={{ color: theme.text }}
-                    >
+                    <span className="relative mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
                       {song.title}
                     </span>
                   </button>
@@ -1682,17 +1778,9 @@ export default function StepInstantSort({
                   full-screen beat. */}
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 transition-opacity duration-[480ms] ${
+                className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 transition-opacity duration-[480ms] ${
                   faceoffPick !== null ? 'opacity-0' : ''
                 }`}
-                style={{
-                  // A dark hairline with a light edge: it
-                  // reads against a dark half and a light
-                  // one alike, whichever two albums meet.
-                  backgroundColor: 'rgba(12,18,32,0.28)',
-                  boxShadow:
-                    '0 0 0 1px rgba(255,255,255,0.30), 0 1px 6px rgba(12,18,32,0.30)',
-                }}
               />
               <span
                 className={`pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)] transition-opacity duration-[480ms] ${
@@ -1717,9 +1805,16 @@ export default function StepInstantSort({
             <MilestoneCard
               milestone={card.milestone}
               rankedSongs={rankedInScope(masterList, triageMap)}
+              triageMap={triageMap}
+              onRebucket={(song, bucket) =>
+                setSongBucket(song.id, bucket)
+              }
               onReorder={handlePayoffReorder}
               onKeepGoing={handleMilestoneContinue}
               onShack={() => navigateTo('lore')}
+              communityLists={communityMasterLists}
+              communityMaps={communityTriageMaps}
+              communityLoaded={communityLoaded}
             />
           </div>
         )}
@@ -1751,9 +1846,9 @@ export default function StepInstantSort({
             replicates the face-off header's metrics (same
             safe-area padding, same row and progress heights)
             so the eyebrow and title sit at the very spot the
-            winner's just settled, on the same album color;
-            the header's own UI simply falls under the flat
-            color. Then the whole sheet slides up and off,
+            winner's just settled, on the same cover-ghost
+            treatment; the header's own UI simply falls under
+            the flat field. Then the whole sheet slides up and off,
             revealing the next screen standing beneath it.
             It swallows taps by standing in front of
             everything for the lift's duration. */}
@@ -1762,7 +1857,7 @@ export default function StepInstantSort({
             aria-hidden="true"
             className="instant-curtain absolute inset-0 z-50 flex flex-col"
             style={{
-              backgroundColor: themeFor(curtain.song).bg,
+              backgroundColor: CARD_BLUE,
               transform: curtain.lifting
                 ? 'translateY(-100%)'
                 : 'translateY(0)',
@@ -1771,7 +1866,9 @@ export default function StepInstantSort({
                 : 'none',
             }}
           >
+            <GhostCover cover={coverFor(curtain.song)} />
             <div
+              className="relative"
               style={{
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
@@ -1781,35 +1878,14 @@ export default function StepInstantSort({
                 <div className="mt-2 h-2.5" />
               </div>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
-              {/* The replica carries the cover too, in the
-                  same size and spot as the expanded winner
-                  panel's, so nothing jumps when the curtain
-                  lifts. */}
-              {coverFor(curtain.song) && (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={coverFor(curtain.song) ?? undefined}
-                    alt=""
-                    draggable={false}
-                    className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
-                    style={{ height: 'min(15dvh, 150px)' }}
-                  />
-                </>
-              )}
-              <span
-                className="text-xs font-black uppercase tracking-[0.18em]"
-                style={{
-                  color: themeAlpha(themeFor(curtain.song).text, 0.7),
-                }}
-              >
+            <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
+              {/* The replica wears the winner's ghosted
+                  cover too, so nothing jumps when the
+                  curtain lifts. */}
+              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {curtain.song.album} · {curtain.song.year}
               </span>
-              <span
-                className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
-                style={{ color: themeFor(curtain.song).text }}
-              >
+              <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
                 {curtain.song.title}
               </span>
             </div>
@@ -1819,8 +1895,8 @@ export default function StepInstantSort({
         {/* The verdict overlay: the tapped card, preserved
             whole — header, ticker, title block, verdict
             sheet — as an opaque full-deck snapshot standing
-            in exactly the place the live card stood, on its
-            album color. The deck advanced in the same tick
+            in exactly the place the live card stood, on the
+            same cover-ghost treatment. The deck advanced in the same tick
             as the tap, so the next screen is already rendered
             beneath it; the overlay's body plays the verdict's
             fly-off (runVerdictExit, driven by the mount
@@ -1837,35 +1913,25 @@ export default function StepInstantSort({
           <div
             aria-hidden="true"
             className="absolute inset-0 z-50 flex flex-col overflow-hidden"
-            style={{ backgroundColor: themeFor(verdictOverlay.song).bg }}
+            style={{ backgroundColor: CARD_BLUE }}
           >
+            <GhostCover cover={coverFor(verdictOverlay.song)} />
             <div
-              className="shrink-0"
+              className="relative shrink-0"
               style={{
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
             >
               <div className="px-4 pb-3 sm:px-6">
                 <div className="flex items-center justify-between gap-3">
-                  <span
-                    className="shrink-0 text-base font-black"
-                    style={{ color: themeFor(verdictOverlay.song).text }}
-                  >
+                  <span className="shrink-0 text-base font-black text-white">
                     {`Song ${verdictOverlay.position} of ${verdictOverlay.total}`}
                   </span>
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500">
                     ✕
                   </div>
                 </div>
-                <div
-                  className="mt-2 h-2.5 overflow-hidden rounded-full"
-                  style={{
-                    backgroundColor: themeAlpha(
-                      themeFor(verdictOverlay.song).text,
-                      0.3
-                    ),
-                  }}
-                >
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
                   <div
                     className="h-full rounded-full bg-[#FFC72C]"
                     style={{
@@ -1882,21 +1948,8 @@ export default function StepInstantSort({
                 <div className="h-7">
                   {verdictOverlay.ticker && (
                     <div className="flex h-full items-center justify-center">
-                      <div
-                        className="flex max-w-full items-center overflow-hidden rounded-full px-3.5 py-1"
-                        style={{
-                          backgroundColor: themeAlpha(
-                            themeFor(verdictOverlay.song).text,
-                            0.2
-                          ),
-                        }}
-                      >
-                        <span
-                          className="inline-block whitespace-nowrap text-sm font-medium"
-                          style={{
-                            color: themeFor(verdictOverlay.song).text,
-                          }}
-                        >
+                      <div className="flex max-w-full items-center overflow-hidden rounded-full bg-white/20 px-3.5 py-1">
+                        <span className="inline-block whitespace-nowrap text-sm font-medium text-white">
                           {verdictOverlay.ticker.text}
                         </span>
                       </div>
@@ -1910,33 +1963,19 @@ export default function StepInstantSort({
               className="relative flex min-h-0 flex-1 flex-col"
             >
               <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-                <span
-                  className="text-xs font-black uppercase tracking-[0.18em]"
-                  style={{
-                    color: themeAlpha(themeFor(verdictOverlay.song).text, 0.7),
-                  }}
-                >
+                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
                   {verdictOverlay.song.album} · {verdictOverlay.song.year}
                 </span>
-                <h2
-                  className="mt-3 text-4xl font-black leading-[1.05] sm:text-6xl"
-                  style={{ color: themeFor(verdictOverlay.song).text }}
-                >
+                <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
                   {verdictOverlay.song.title}
                 </h2>
                 <div className="mt-6">
                   <div
                     className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm"
                     style={{
-                      color: themeFor(verdictOverlay.song).text,
-                      borderColor: themeAlpha(
-                        themeFor(verdictOverlay.song).text,
-                        0.4
-                      ),
-                      backgroundColor: themeAlpha(
-                        themeFor(verdictOverlay.song).text,
-                        0.2
-                      ),
+                      color: '#FFFFFF',
+                      borderColor: 'rgba(255,255,255,0.4)',
+                      backgroundColor: 'rgba(255,255,255,0.2)',
                     }}
                   >
                     <span className="ml-0.5 text-lg font-black leading-none">
@@ -1990,14 +2029,15 @@ export default function StepInstantSort({
 
 /**
  * The song card's preview button: the triage deck's playback
- * approach (the shared AudioPreviewButton's) in a finish
- * that reads on the album color — the verified PREVIEW_MAP
- * URL, the app-wide kill-all-audio convention so only one
- * preview ever plays at a time, and playback that ends with
- * the card: the button is keyed by song and unmounts on any
- * card change (verdict, face-off, payoff, exit), and its
- * cleanup pauses whatever is playing. A song with no mapped
- * preview renders nothing (the map covers the full catalog).
+ * approach (the shared AudioPreviewButton's) in the white
+ * finish that reads on the cover-ghost treatment — the
+ * verified PREVIEW_MAP URL, the app-wide kill-all-audio
+ * convention so only one preview ever plays at a time, and
+ * playback that ends with the card: the button is keyed by
+ * song and unmounts on any card change (verdict, face-off,
+ * payoff, exit), and its cleanup pauses whatever is
+ * playing. A song with no mapped preview renders nothing
+ * (the map covers the full catalog).
  */
 function DeckPreviewButton({ song }: { song: Song }) {
   const url = PREVIEW_MAP[song.id]?.previewUrl ?? null;
@@ -2030,12 +2070,6 @@ function DeckPreviewButton({ song }: { song: Song }) {
   }, []);
 
   if (!url) return null;
-
-  // The resting finish rides the song's theme: a wash and
-  // border of the theme's text color at low alpha — the
-  // white treatment on dark albums, a dark one on light
-  // albums, so the button reads on both.
-  const theme = themeFor(song);
 
   const togglePlay = async () => {
     if (isPlaying && audioRef.current) {
@@ -2078,9 +2112,9 @@ function DeckPreviewButton({ song }: { song: Song }) {
         isPlaying
           ? undefined
           : {
-              color: theme.text,
-              borderColor: themeAlpha(theme.text, 0.4),
-              backgroundColor: themeAlpha(theme.text, 0.2),
+              color: '#FFFFFF',
+              borderColor: 'rgba(255,255,255,0.4)',
+              backgroundColor: 'rgba(255,255,255,0.2)',
             }
       }
     >
@@ -2102,9 +2136,9 @@ function DeckPreviewButton({ song }: { song: Song }) {
 /**
  * One ticker insight as a line of text on a
  * translucent pill, centered in the slot under the progress
- * bar — the pill's soft wash of the theme's text color
- * lifts the line off the album color so it reads as its
- * own beat, on light album fields as well as dark ones. It slides in
+ * bar — the pill's soft white wash
+ * lifts the line off the cover-ghost treatment so it reads as its
+ * own beat. It slides in
  * vertically (a short drop with a fade, ~300ms) whenever a
  * new insight takes the slot. The line is single-line and
  * never wraps or ellipsizes: if the text is wider than the
@@ -2119,14 +2153,9 @@ function DeckPreviewButton({ song }: { song: Song }) {
 function TickerLine({
   insight,
   reduceMotion,
-  themeText = '#FFFFFF',
 }: {
   insight: Insight;
   reduceMotion: boolean;
-  /** The song card's theme text color — the pill is a wash
-   *  of it and the line is set in it, so the ticker reads
-   *  on light album fields as well as dark ones. */
-  themeText?: string;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
@@ -2177,14 +2206,8 @@ function TickerLine({
   if (reduceMotion) {
     return (
       <div className="flex items-center justify-center py-0.5">
-        <div
-          className="max-w-full rounded-full px-3.5 py-1"
-          style={{ backgroundColor: themeAlpha(themeText, 0.2) }}
-        >
-          <p
-            className="text-center text-sm font-medium leading-snug line-clamp-2"
-            style={{ color: themeText }}
-          >
+        <div className="max-w-full rounded-full bg-white/20 px-3.5 py-1">
+          <p className="text-center text-sm font-medium leading-snug text-white line-clamp-2">
             {insight.text}
           </p>
         </div>
@@ -2201,19 +2224,15 @@ function TickerLine({
         transition: 'opacity 300ms ease, transform 300ms ease',
       }}
     >
-      <div
-        className="flex max-w-full items-center overflow-hidden rounded-full px-3.5 py-1"
-        style={{ backgroundColor: themeAlpha(themeText, 0.2) }}
-      >
+      <div className="flex max-w-full items-center overflow-hidden rounded-full bg-white/20 px-3.5 py-1">
         <div
           ref={viewportRef}
           className="min-w-0 overflow-hidden"
         >
           <span
             ref={textRef}
-            className="inline-block whitespace-nowrap text-sm font-medium"
+            className="inline-block whitespace-nowrap text-sm font-medium text-white"
             style={{
-              color: themeText,
               transform: `translateX(${shift}px)`,
               transition: scrollMs
                 ? `transform ${scrollMs}ms linear`
@@ -2231,24 +2250,34 @@ function TickerLine({
 /**
  * A milestone beat in the widened deck: full-screen and
  * edge-to-edge like the payoff, in the payoff's type voice.
- * An album completion stands on the album's own colors; a
- * count checkpoint stands on the deck's pale-blue home
- * field. A checkpoint card (and a combined card) puts the
- * fan's current top 10 under the headline as the payoff's
- * drag list on a white sheet — the break doubles as a
- * tune-up — and the card scrolls when the list needs the
- * room. The freshest insight rides as a small line above
- * the buttons — this is the surface where it can't be
- * missed. "Keep going" resumes the deck; the payoff's
- * trivia off-ramp is the card's one break and closes
- * every card.
+ * An album completion stands on the cover-ghost treatment
+ * and carries the album with it: a couple of fun facts
+ * about the fan's take on it, the bucket tallies, and the
+ * album's songs in the fan's current order — each with its
+ * bucket on a chip that re-opens the verdict picker, so a
+ * song can change buckets right there on the card. A count
+ * checkpoint stands on the deck's pale-blue home field. A
+ * checkpoint card (and a combined card, below its album
+ * sections) puts the fan's ranking under the headline as
+ * the payoff's drag list on a white sheet — the break
+ * doubles as a tune-up — and the card scrolls when the
+ * lists need the room. The freshest insight rides as a
+ * small line above the buttons — this is the surface
+ * where it can't be missed. "Keep going" resumes the
+ * deck; the payoff's trivia off-ramp is the card's one
+ * break and closes every card.
  */
 function MilestoneCard({
   milestone,
   rankedSongs,
+  triageMap,
+  onRebucket,
   onReorder,
   onKeepGoing,
   onShack,
+  communityLists,
+  communityMaps,
+  communityLoaded,
 }: {
   milestone: MilestoneData;
   /** Everything the fan has ranked so far, in order —
@@ -2256,19 +2285,34 @@ function MilestoneCard({
    *  in chunks of 10 so any stretch of the ranking can
    *  be tuned up, not just the top. */
   rankedSongs: Song[];
+  /** The live triage map — the album sections read their
+   *  songs' buckets from it, so a re-bucketing edit moves
+   *  the list and the tallies in place. */
+  triageMap: Record<string, TriageValue>;
+  /** Re-bucket one song — the context's setSongBucket,
+   *  the same funnel the deck's own verdicts write
+   *  through, so the edit persists through the normal
+   *  sync. Milestones are planned only inside the deck's
+   *  verdict handler, so an edit here can never
+   *  re-trigger, dismiss, or re-fire this card. */
+  onRebucket: (song: Song, bucket: TriageValue) => void;
   onReorder: (nextOrder: Song[]) => void;
   onKeepGoing: () => void;
   onShack: () => void;
+  /** The cached community rankings — context state this
+   *  card only reads (no fetch of its own); the album
+   *  facts' "most fans" line uses them when loaded. */
+  communityLists: Song[][];
+  communityMaps: Record<string, TriageValue>[];
+  communityLoaded: boolean;
 }) {
-  const theme = milestone.theme;
-  const fg = theme ? theme.text : '#0C1220';
-  // The primary pill must contrast with the field: white on
-  // the dark album fields and the pale checkpoint field
-  // takes the brand blue; a light album field takes ink.
-  const primaryBg =
-    theme === null ? '#0072CE' : theme.text === '#fff' ? '#FFFFFF' : '#0C1220';
-  const primaryFg =
-    theme === null ? '#FFFFFF' : theme.text === '#fff' ? '#0C1220' : '#FFFFFF';
+  const hasAlbums = milestone.albums.length > 0;
+  const fg = hasAlbums ? '#FFFFFF' : '#0C1220';
+  // The primary pill must contrast with the field: white
+  // on the cover-ghost treatment; the pale checkpoint
+  // field takes the brand blue.
+  const primaryBg = hasAlbums ? '#FFFFFF' : '#0072CE';
+  const primaryFg = hasAlbums ? '#0C1220' : '#FFFFFF';
   const scrollRef = useRef<HTMLDivElement>(null);
   const showList = milestone.checkpoint !== null && rankedSongs.length > 1;
 
@@ -2285,6 +2329,12 @@ function MilestoneCard({
   const safePage = Math.min(page, pageCount - 1);
   const chunkStart = safePage * PAGE_SIZE;
   const chunk = rankedSongs.slice(chunkStart, chunkStart + PAGE_SIZE);
+
+  // The album sections' verdict picker: at most one
+  // song's picker is open at a time.
+  const [pickerSongId, setPickerSongId] = useState<string | null>(
+    null
+  );
 
   // The shared bottom block: the adopted insight, "Keep
   // going", and the payoff's trivia off-ramp — the one
@@ -2327,9 +2377,175 @@ function MilestoneCard({
     </div>
   );
 
+  // The checkpoint's drag-list section — the checkpoint
+  // layout's own, and on a combined card it follows the
+  // album sections.
+  const dragSection = showList ? (
+    <div className="mt-7 shrink-0">
+      <p
+        className="text-center text-xs font-semibold"
+        style={{ color: fg, opacity: 0.7 }}
+      >
+        Drag any song to move it.
+      </p>
+      {pageCount > 1 && (
+        <div className="mt-1.5 flex items-center justify-center gap-1">
+          <button
+            type="button"
+            aria-label="Previous 10 songs"
+            disabled={safePage === 0}
+            onClick={() => setPage(safePage - 1)}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center text-2xl font-black leading-none transition-all active:scale-90 disabled:cursor-default disabled:opacity-25"
+            style={{ color: fg }}
+          >
+            ‹
+          </button>
+          <span
+            className="min-w-24 text-center text-xs font-bold"
+            style={{ color: fg, opacity: 0.7 }}
+          >
+            {chunkStart + 1}–{chunkStart + chunk.length} of{' '}
+            {rankedSongs.length}
+          </span>
+          <button
+            type="button"
+            aria-label="Next 10 songs"
+            disabled={safePage >= pageCount - 1}
+            onClick={() => setPage(safePage + 1)}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center text-2xl font-black leading-none transition-all active:scale-90 disabled:cursor-default disabled:opacity-25"
+            style={{ color: fg }}
+          >
+            ›
+          </button>
+        </div>
+      )}
+      <div className="mt-2.5 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+        <RankedDragList
+          key={safePage}
+          songs={chunk}
+          onReorder={onReorder}
+          scrollRef={scrollRef}
+          className="relative"
+          rankOffset={chunkStart}
+        />
+      </div>
+    </div>
+  ) : null;
+
+  // One album's section: the fun facts, the live tally
+  // line, and the album's songs in the fan's current
+  // order — each row carrying its bucket on a chip, and
+  // a tap on the row opening the verdict picker so the
+  // song can change buckets right there. Everything is
+  // read live from the triage map, so an edit moves the
+  // row, the tallies, and the facts in place.
+  const renderAlbumSection = (album: string) => {
+    const songs = albumSongsInOrder(album, rankedSongs, triageMap);
+    const tallies = albumTallyLine(album, triageMap);
+    const facts = albumFacts(
+      album,
+      rankedSongs,
+      communityLists,
+      communityMaps,
+      communityLoaded
+    );
+    return (
+      <div key={album} className="mt-6 shrink-0">
+        {milestone.albums.length > 1 && (
+          <h3 className="text-center text-xs font-black uppercase tracking-[0.18em] text-white/70">
+            {album}
+          </h3>
+        )}
+        {facts.length > 0 && (
+          <div
+            className={`space-y-1 text-center${
+              milestone.albums.length > 1 ? ' mt-2' : ''
+            }`}
+          >
+            {facts.map((line) => (
+              <p key={line} className="text-base font-bold text-white">
+                {line}
+              </p>
+            ))}
+          </div>
+        )}
+        {tallies && (
+          <p className="mt-2 text-center text-sm font-bold text-white/80">
+            {tallies}
+          </p>
+        )}
+        <div className="mt-3 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+          {songs.map((song) => {
+            const bucket = triageMap[song.id];
+            if (bucket === undefined) return null;
+            const rankIdx = rankedSongs.findIndex(
+              (s) => s.id === song.id
+            );
+            const pickerOpen = pickerSongId === song.id;
+            const chipLabel =
+              VERDICTS.find((v) => v.bucket === bucket)?.label ?? '';
+            return (
+              <div key={song.id}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPickerSongId(pickerOpen ? null : song.id)
+                  }
+                  aria-expanded={pickerOpen}
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-1.5 py-2 text-left transition-all active:scale-[0.99]"
+                >
+                  <span className="w-6 shrink-0 text-center text-sm font-black text-[#0072CE]">
+                    {rankIdx >= 0 ? rankIdx + 1 : '–'}
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-[#0C1220]">
+                    {song.title}
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black ${BUCKET_CHIP_CLASS[bucket]}`}
+                  >
+                    {chipLabel}
+                  </span>
+                </button>
+                {pickerOpen && (
+                  <div className="grid grid-cols-3 gap-2 px-1.5 pb-2 pt-0.5">
+                    {VERDICTS.map((v) => (
+                      <button
+                        key={v.bucket}
+                        type="button"
+                        onClick={() => {
+                          onRebucket(song, v.bucket);
+                          setPickerSongId(null);
+                        }}
+                        className={`cursor-pointer rounded-2xl px-2 py-2.5 text-center transition-all active:scale-[0.97] ${
+                          bucket === v.bucket
+                            ? 'bg-[#DBEAFE] ring-2 ring-[#0072CE]'
+                            : 'bg-[#F1F5F9] hover:bg-[#E2E8F0]'
+                        }`}
+                      >
+                        <span className="block text-[13px] font-black text-[#0C1220]">
+                          <span className="mr-1" aria-hidden="true">
+                            {v.emoji}
+                          </span>
+                          {v.label}
+                        </span>
+                        <span className="mt-0.5 block text-[10px] font-semibold text-slate-500">
+                          {v.descriptor}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
   const fieldStyle: React.CSSProperties = {
-    backgroundColor: theme ? theme.bg : '#E9F4FC',
-    ...(theme
+    backgroundColor: hasAlbums ? CARD_BLUE : '#E9F4FC',
+    ...(hasAlbums
       ? {}
       : {
           backgroundImage:
@@ -2340,9 +2556,10 @@ function MilestoneCard({
     paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
   };
 
-  if (!showList) {
-    // Album-only card: the tallies ride the sub-line and
-    // the layout is the original centered beat.
+  if (!hasAlbums && !showList) {
+    // Checkpoint-only card with too little ranked to
+    // list: the sub-line carries the beat and the layout
+    // is the original centered one.
     return (
       <div
         className="flex min-h-0 flex-1 flex-col px-6"
@@ -2367,12 +2584,57 @@ function MilestoneCard({
     );
   }
 
-  // Checkpoint (or combined) card: headline up top, the
-  // drag list on a white sheet under it — one chunk of
-  // 10 at a time, with a slim pager stepping through the
-  // whole ranking — buttons at the end of the scroll.
-  // The root is the drag list's auto-scroll container,
-  // like the payoff's root is for its own list.
+  if (hasAlbums) {
+    // Album (or combined) card: the ghost stands on the
+    // root and the scroll lives in an inner container, so
+    // the cover never scrolls away from under the
+    // headline. Album sections first; on a combined card
+    // the checkpoint's note and its drag-list section
+    // follow. The inner scroller is the drag list's
+    // auto-scroll container, like the payoff's root is
+    // for its own list.
+    return (
+      <div
+        className="relative flex min-h-0 flex-1 flex-col"
+        style={fieldStyle}
+      >
+        <GhostCover cover={coverForAlbum(milestone.albums[0])} />
+        <div
+          ref={scrollRef}
+          className="relative min-h-0 flex-1 overflow-y-auto px-6"
+        >
+          <div className="flex min-h-full flex-col">
+            <div className="shrink-0 pt-6 text-center">
+              <h2 className="text-4xl font-black leading-[1.05] text-white sm:text-5xl">
+                {milestone.headline}
+              </h2>
+            </div>
+            {milestone.albums.map((album) =>
+              renderAlbumSection(album)
+            )}
+            {showList && (
+              <>
+                {milestone.sub && (
+                  <p className="mt-7 shrink-0 text-center text-base font-bold text-white/80">
+                    {milestone.sub}
+                  </p>
+                )}
+                {dragSection}
+              </>
+            )}
+            <div className="mt-auto shrink-0 pt-7">{footer}</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Checkpoint-only card: headline up top, the drag list
+  // on a white sheet under it — one chunk of 10 at a
+  // time, with a slim pager stepping through the whole
+  // ranking — buttons at the end of the scroll. The root
+  // is the drag list's auto-scroll container, like the
+  // payoff's root is for its own list.
   return (
     <div
       ref={scrollRef}
@@ -2393,55 +2655,7 @@ function MilestoneCard({
           {milestone.sub}
         </p>
       </div>
-      <div className="mt-7 shrink-0">
-        <p
-          className="text-center text-xs font-semibold"
-          style={{ color: fg, opacity: 0.7 }}
-        >
-          Drag any song to move it.
-        </p>
-        {pageCount > 1 && (
-          <div className="mt-1.5 flex items-center justify-center gap-1">
-            <button
-              type="button"
-              aria-label="Previous 10 songs"
-              disabled={safePage === 0}
-              onClick={() => setPage(safePage - 1)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center text-2xl font-black leading-none transition-all active:scale-90 disabled:cursor-default disabled:opacity-25"
-              style={{ color: fg }}
-            >
-              ‹
-            </button>
-            <span
-              className="min-w-24 text-center text-xs font-bold"
-              style={{ color: fg, opacity: 0.7 }}
-            >
-              {chunkStart + 1}–{chunkStart + chunk.length} of{' '}
-              {rankedSongs.length}
-            </span>
-            <button
-              type="button"
-              aria-label="Next 10 songs"
-              disabled={safePage >= pageCount - 1}
-              onClick={() => setPage(safePage + 1)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center text-2xl font-black leading-none transition-all active:scale-90 disabled:cursor-default disabled:opacity-25"
-              style={{ color: fg }}
-            >
-              ›
-            </button>
-          </div>
-        )}
-        <div className="mt-2.5 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
-          <RankedDragList
-            key={safePage}
-            songs={chunk}
-            onReorder={onReorder}
-            scrollRef={scrollRef}
-            className="relative"
-            rankOffset={chunkStart}
-          />
-        </div>
-      </div>
+      {dragSection}
       <div className="mt-auto shrink-0 pt-7">{footer}</div>
     </div>
   );
@@ -2900,27 +3114,21 @@ function Payoff({
 
       {top && (
         <div
-          className="mt-5 shrink-0 rounded-[20px] px-5 py-5 text-center"
-          style={{ backgroundColor: themeFor(top).bg }}
+          className="relative mt-5 shrink-0 overflow-hidden rounded-[20px] px-5 py-5 text-center"
+          style={{ backgroundColor: CARD_BLUE }}
         >
-          <span
-            className="text-xs font-black uppercase tracking-[0.18em]"
-            style={{ color: themeAlpha(themeFor(top).text, 0.7) }}
-          >
-            Your #1
-          </span>
-          <h2
-            className="mt-1.5 text-3xl font-black leading-tight sm:text-4xl"
-            style={{ color: themeFor(top).text }}
-          >
-            {top.title}
-          </h2>
-          <p
-            className="mt-1 text-sm font-bold"
-            style={{ color: themeAlpha(themeFor(top).text, 0.8) }}
-          >
-            {top.album} · {top.year}
-          </p>
+          <GhostCover cover={coverFor(top)} />
+          <div className="relative">
+            <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+              Your #1
+            </span>
+            <h2 className="mt-1.5 text-3xl font-black leading-tight text-white sm:text-4xl">
+              {top.title}
+            </h2>
+            <p className="mt-1 text-sm font-bold text-white/80">
+              {top.album} · {top.year}
+            </p>
+          </div>
         </div>
       )}
 

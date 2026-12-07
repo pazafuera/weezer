@@ -25,7 +25,7 @@ const SWEEP_STORE_KEY = 'weezer-sweep-cursors';
  *  deepens where the white text sits. The album reads
  *  through its artwork, not through a color. */
 const CARD_GRAY = '#33373E';
-const GHOST_OPACITY = 0.62;
+const GHOST_OPACITY = 0.5;
 
 /** The neutral scrim over the cover — the deck's exact
  *  gradient: gray-black, lightest toward the zone's

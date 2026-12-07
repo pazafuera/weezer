@@ -41,8 +41,9 @@ import { exportNodeAsPng } from './shareables/exportImage';
  * The step renders as a fixed full-viewport overlay (z-40:
  * over the shell's header and footer, under its z-50 drawer
  * and claim prompts) whose surfaces fill the screen edge to
- * edge — one blue field with the song's album cover ghosted
- * over it on song and face-off cards, white on the payoff —
+ * edge — one gray field with the song's album cover standing
+ * in the content zone on song and face-off cards, white on
+ * the payoff —
  * with safe-area insets only where content
  * meets the notch or home indicator; a quiet ✕ in the deck
  * header exits to the dashboard.
@@ -112,21 +113,37 @@ const PINKERTON = 'Pinkerton';
 /** The universal song-card treatment (Dec 6, 2026): the
  *  canonical album colors were tried as card fields and
  *  only some of them work — Pinkerton's indigo yes,
- *  Maladroit's mustard and the Green Album's lime no. So
- *  every song now stands on the same field: the Blue
- *  Album's blue (#0081C8 — the shade under "My Name Is
- *  Jonas" on the payoff hero), the song's own album cover
- *  ghosted over it full-bleed at low opacity, and white
- *  text everywhere. The album reads through the cover,
- *  not through a color. ALBUM_COLORS still drives other
- *  surfaces of the app (and the payoff's balance bar,
- *  which is labeled data) — just not card fields here. */
-const CARD_BLUE = '#0081C8';
+ *  Maladroit's mustard and the Green Album's lime no. A
+ *  blue field with the cover ghosted over it full-bleed
+ *  was tried next, and Mark's playtest sent it back too:
+ *  the full-viewport bleed blew the square artwork up to
+ *  an extreme crop ("too far out"), and the blue tint
+ *  fought the artwork's own colors. So the cover now
+ *  stands in the CONTENT ZONE only — on a song card, the
+ *  band between the deck header and the verdict sheet;
+ *  on a face-off, the half itself — over a neutral dark
+ *  gray base, present enough that the artwork's natural
+ *  coloring clearly comes through, under a neutral gray
+ *  scrim that deepens where the white text sits. The
+ *  album reads through its artwork, not through a color.
+ *  ALBUM_COLORS still drives other surfaces of the app
+ *  (and the payoff's balance bar, which is labeled data)
+ *  — just not card fields here. */
+const CARD_GRAY = '#33373E';
 
-/** How present the ghosted cover is: strong enough to
- *  recognize the artwork at a glance, faint enough that
- *  white text over it never fights for contrast. */
-const GHOST_OPACITY = 0.18;
+/** How present the cover is inside its zone: the artwork
+ *  is genuinely there — recognizable at a glance, colors
+ *  intact — with the scrim below carrying the contrast
+ *  the white text needs. */
+const GHOST_OPACITY = 0.62;
+
+/** The neutral scrim over the cover: gray-black, lightest
+ *  toward the zone's upper middle, deepening at the edges
+ *  (where the zone meets the gray around it) and across
+ *  the center band where the title sits — so the artwork
+ *  shows through everywhere and the text never fights it. */
+const GHOST_SCRIM =
+  'linear-gradient(to bottom, rgba(22,24,29,0.52), rgba(22,24,29,0.30) 32%, rgba(22,24,29,0.38) 55%, rgba(22,24,29,0.52))';
 
 /** An album's cover from the canonical registry, by the
  *  album's name. */
@@ -140,10 +157,11 @@ const coverForAlbum = (album: string): string | null => {
 const coverFor = (song: Song): string | null =>
   coverForAlbum(BSIDE_ORIGIN_ALBUM[song.id] ?? song.album);
 
-/** The ghosted cover itself: full-bleed over the card's
- *  blue base, behind everything the card carries. The
- *  host is responsible for being positioned (relative)
- *  and for standing its content above the ghost. */
+/** The cover itself: fills whatever zone its host gives
+ *  it (absolute inset-0 of that zone), with the neutral
+ *  scrim laid over it. The host is responsible for being
+ *  positioned (relative), clipping (overflow-hidden),
+ *  and for standing its content above the cover. */
 function GhostCover({ cover }: { cover: string | null }) {
   if (!cover) return null;
   return (
@@ -156,6 +174,11 @@ function GhostCover({ cover }: { cover: string | null }) {
         draggable={false}
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         style={{ opacity: GHOST_OPACITY }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: GHOST_SCRIM }}
       />
     </>
   );
@@ -402,9 +425,9 @@ type Card =
 
 /** A widened-phase milestone beat: an album completed or a
  *  count checkpoint crossed. A card carrying `albums`
- *  stands on the cover-ghost treatment (the first album's
- *  cover over the card blue); a checkpoint-only card stands
- *  on the deck's pale-blue home field instead. */
+ *  stands on the card's gray field (the first album's
+ *  cover in a band under the headline); a checkpoint-only
+ *  card stands on the deck's pale-blue home field instead. */
 interface MilestoneData {
   id: string;
   headline: string;
@@ -1539,7 +1562,7 @@ export default function StepInstantSort({
   );
 
   // The deck header — counter and progress — sits on the
-  // cover-ghost treatment: white text, its track a white
+  // card's gray base: white text, its track a white
   // wash. The safe-area top padding lives on the
   // wrappers in each card branch. On song cards the insight
   // ticker sits directly under the progress bar, in a
@@ -1621,9 +1644,8 @@ export default function StepInstantSort({
         {card.kind === 'song' && (
           <div
             className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
-            style={{ backgroundColor: CARD_BLUE }}
+            style={{ backgroundColor: CARD_GRAY }}
           >
-            <GhostCover cover={coverFor(card.song)} />
             <div
               className="relative shrink-0"
               style={{
@@ -1660,18 +1682,27 @@ export default function StepInstantSort({
                   : ' instant-card-in'
               }`}
             >
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                {card.song.album} · {card.song.year}
-              </span>
-              <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
-                {card.song.title}
-              </h2>
-              <div className="mt-6">
-                <DeckPreviewButton
-                  key={card.song.id}
-                  song={card.song}
-                />
+            {/* The content zone — the band between the
+                header and the verdict sheet — is where the
+                cover lives: full-width inside that shorter,
+                wider frame, so the square artwork crops
+                close to its natural proportions instead of
+                blowing up across the whole viewport. */}
+            <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 py-8 text-center">
+              <GhostCover cover={coverFor(card.song)} />
+              <div className="relative flex flex-col items-center">
+                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                  {card.song.album} · {card.song.year}
+                </span>
+                <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
+                  {card.song.title}
+                </h2>
+                <div className="mt-6">
+                  <DeckPreviewButton
+                    key={card.song.id}
+                    song={card.song}
+                  />
+                </div>
               </div>
             </div>
             <div className="shrink-0 rounded-t-2xl bg-white shadow-[0_-8px_28px_rgba(12,18,32,0.12)]">
@@ -1711,11 +1742,10 @@ export default function StepInstantSort({
             <div
               className="relative shrink-0"
               style={{
-                backgroundColor: CARD_BLUE,
+                backgroundColor: CARD_GRAY,
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
             >
-              <GhostCover cover={coverFor(card.a)} />
               <div className="relative">{renderHeader()}</div>
             </div>
             <div
@@ -1740,7 +1770,7 @@ export default function StepInstantSort({
                     }
                     className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center"
                     style={{
-                      backgroundColor: CARD_BLUE,
+                      backgroundColor: CARD_GRAY,
                       // Winner takes the screen: at rest the
                       // halves split the area evenly; on a pick
                       // the loser's flex collapses to zero —
@@ -1755,11 +1785,10 @@ export default function StepInstantSort({
                         'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
                     }}
                   >
-                    {/* The song's album cover, ghosted over
-                        the whole half: the cover IS the
-                        album's identity now — no color field
-                        and no cover square competing with
-                        the title. */}
+                    {/* The song's album cover fills the
+                        half — the half IS the cover's zone:
+                        the cover IS the album's identity
+                        now, behind the title. */}
                     <GhostCover cover={coverFor(song)} />
                     <span className="relative text-xs font-black uppercase tracking-[0.18em] text-white/70">
                       {song.album} · {song.year}
@@ -1846,7 +1875,7 @@ export default function StepInstantSort({
             replicates the face-off header's metrics (same
             safe-area padding, same row and progress heights)
             so the eyebrow and title sit at the very spot the
-            winner's just settled, on the same cover-ghost
+            winner's just settled, on the same cover
             treatment; the header's own UI simply falls under
             the flat field. Then the whole sheet slides up and off,
             revealing the next screen standing beneath it.
@@ -1857,7 +1886,7 @@ export default function StepInstantSort({
             aria-hidden="true"
             className="instant-curtain absolute inset-0 z-50 flex flex-col"
             style={{
-              backgroundColor: CARD_BLUE,
+              backgroundColor: CARD_GRAY,
               transform: curtain.lifting
                 ? 'translateY(-100%)'
                 : 'translateY(0)',
@@ -1866,7 +1895,6 @@ export default function StepInstantSort({
                 : 'none',
             }}
           >
-            <GhostCover cover={coverFor(curtain.song)} />
             <div
               className="relative"
               style={{
@@ -1878,16 +1906,20 @@ export default function StepInstantSort({
                 <div className="mt-2 h-2.5" />
               </div>
             </div>
-            <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
-              {/* The replica wears the winner's ghosted
-                  cover too, so nothing jumps when the
-                  curtain lifts. */}
-              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                {curtain.song.album} · {curtain.song.year}
-              </span>
-              <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
-                {curtain.song.title}
-              </span>
+            {/* The replica's cover fills the same zone the
+                expanded winner panel's cover fills — the
+                whole area under the header spacer — so
+                nothing jumps when the curtain lifts. */}
+            <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
+              <GhostCover cover={coverFor(curtain.song)} />
+              <div className="relative flex flex-col items-center">
+                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                  {curtain.song.album} · {curtain.song.year}
+                </span>
+                <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                  {curtain.song.title}
+                </span>
+              </div>
             </div>
           </div>
         )}
@@ -1896,7 +1928,7 @@ export default function StepInstantSort({
             whole — header, ticker, title block, verdict
             sheet — as an opaque full-deck snapshot standing
             in exactly the place the live card stood, on the
-            same cover-ghost treatment. The deck advanced in the same tick
+            same cover treatment. The deck advanced in the same tick
             as the tap, so the next screen is already rendered
             beneath it; the overlay's body plays the verdict's
             fly-off (runVerdictExit, driven by the mount
@@ -1913,9 +1945,8 @@ export default function StepInstantSort({
           <div
             aria-hidden="true"
             className="absolute inset-0 z-50 flex flex-col overflow-hidden"
-            style={{ backgroundColor: CARD_BLUE }}
+            style={{ backgroundColor: CARD_GRAY }}
           >
-            <GhostCover cover={coverFor(verdictOverlay.song)} />
             <div
               className="relative shrink-0"
               style={{
@@ -1962,25 +1993,33 @@ export default function StepInstantSort({
               ref={songBodyRef}
               className="relative flex min-h-0 flex-1 flex-col"
             >
-              <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-                <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-                  {verdictOverlay.song.album} · {verdictOverlay.song.year}
-                </span>
-                <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
-                  {verdictOverlay.song.title}
-                </h2>
-                <div className="mt-6">
-                  <div
-                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm"
-                    style={{
-                      color: '#FFFFFF',
-                      borderColor: 'rgba(255,255,255,0.4)',
-                      backgroundColor: 'rgba(255,255,255,0.2)',
-                    }}
-                  >
-                    <span className="ml-0.5 text-lg font-black leading-none">
-                      ▶
-                    </span>
+              {/* The replica's content zone mirrors the
+                  live card's exactly — the cover stands
+                  here, between the header and the sheet,
+                  so the snapshot matches the card it
+                  preserves. */}
+              <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 py-8 text-center">
+                <GhostCover cover={coverFor(verdictOverlay.song)} />
+                <div className="relative flex flex-col items-center">
+                  <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                    {verdictOverlay.song.album} · {verdictOverlay.song.year}
+                  </span>
+                  <h2 className="mt-3 text-4xl font-black leading-[1.05] text-white sm:text-6xl">
+                    {verdictOverlay.song.title}
+                  </h2>
+                  <div className="mt-6">
+                    <div
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border backdrop-blur-sm"
+                      style={{
+                        color: '#FFFFFF',
+                        borderColor: 'rgba(255,255,255,0.4)',
+                        backgroundColor: 'rgba(255,255,255,0.2)',
+                      }}
+                    >
+                      <span className="ml-0.5 text-lg font-black leading-none">
+                        ▶
+                      </span>
+                    </div>
                   </div>
                 </div>
                 {/* The Banger flash, confined to this title
@@ -2250,8 +2289,9 @@ function TickerLine({
 /**
  * A milestone beat in the widened deck: full-screen and
  * edge-to-edge like the payoff, in the payoff's type voice.
- * An album completion stands on the cover-ghost treatment
- * and carries the album with it: a couple of fun facts
+ * An album completion stands on the card's gray field with
+ * the album's cover in a band under the headline, and
+ * carries the album with it: a couple of fun facts
  * about the fan's take on it, the bucket tallies, and the
  * album's songs in the fan's current order — each with its
  * bucket on a chip that re-opens the verdict picker, so a
@@ -2309,7 +2349,7 @@ function MilestoneCard({
   const hasAlbums = milestone.albums.length > 0;
   const fg = hasAlbums ? '#FFFFFF' : '#0C1220';
   // The primary pill must contrast with the field: white
-  // on the cover-ghost treatment; the pale checkpoint
+  // on the album card's gray field; the pale checkpoint
   // field takes the brand blue.
   const primaryBg = hasAlbums ? '#FFFFFF' : '#0072CE';
   const primaryFg = hasAlbums ? '#0C1220' : '#FFFFFF';
@@ -2544,7 +2584,7 @@ function MilestoneCard({
   };
 
   const fieldStyle: React.CSSProperties = {
-    backgroundColor: hasAlbums ? CARD_BLUE : '#E9F4FC',
+    backgroundColor: hasAlbums ? CARD_GRAY : '#E9F4FC',
     ...(hasAlbums
       ? {}
       : {
@@ -2585,20 +2625,20 @@ function MilestoneCard({
   }
 
   if (hasAlbums) {
-    // Album (or combined) card: the ghost stands on the
-    // root and the scroll lives in an inner container, so
-    // the cover never scrolls away from under the
-    // headline. Album sections first; on a combined card
-    // the checkpoint's note and its drag-list section
-    // follow. The inner scroller is the drag list's
-    // auto-scroll container, like the payoff's root is
-    // for its own list.
+    // Album (or combined) card: the field is the card's
+    // gray, the scroll lives in an inner container, and
+    // the finished album's cover stands in a band under
+    // the headline — artwork at a natural size, not a
+    // backdrop stretched behind the whole scroll. Album
+    // sections first; on a combined card the checkpoint's
+    // note and its drag-list section follow. The inner
+    // scroller is the drag list's auto-scroll container,
+    // like the payoff's root is for its own list.
     return (
       <div
         className="relative flex min-h-0 flex-1 flex-col"
         style={fieldStyle}
       >
-        <GhostCover cover={coverForAlbum(milestone.albums[0])} />
         <div
           ref={scrollRef}
           className="relative min-h-0 flex-1 overflow-y-auto px-6"
@@ -2608,6 +2648,11 @@ function MilestoneCard({
               <h2 className="text-4xl font-black leading-[1.05] text-white sm:text-5xl">
                 {milestone.headline}
               </h2>
+            </div>
+            <div className="relative mt-5 h-44 shrink-0 overflow-hidden rounded-2xl sm:h-52">
+              <GhostCover
+                cover={coverForAlbum(milestone.albums[0])}
+              />
             </div>
             {milestone.albums.map((album) =>
               renderAlbumSection(album)
@@ -3115,7 +3160,7 @@ function Payoff({
       {top && (
         <div
           className="relative mt-5 shrink-0 overflow-hidden rounded-[20px] px-5 py-5 text-center"
-          style={{ backgroundColor: CARD_BLUE }}
+          style={{ backgroundColor: CARD_GRAY }}
         >
           <GhostCover cover={coverFor(top)} />
           <div className="relative">

@@ -13,16 +13,26 @@ import type { TriageValue } from '../context/WeezerContext';
 
 const SWEEP_STORE_KEY = 'weezer-sweep-cursors';
 
-/** The cover-ghost treatment, shared with the deck's
- *  face-offs (Dec 6, 2026): the canonical album colors
- *  were tried as card fields and only some of them work,
- *  so every song stands on the same field — the Blue
- *  Album's blue (#0081C8) with the song's own album cover
- *  ghosted over it full-bleed at low opacity, and white
- *  text everywhere. The album reads through the cover,
- *  not through a color. */
-const CARD_BLUE = '#0081C8';
-const GHOST_OPACITY = 0.18;
+/** The cover treatment, shared with the deck's face-offs
+ *  (Dec 6, 2026): the canonical album colors were tried
+ *  as card fields and only some of them work, and a blue
+ *  field with the cover ghosted over it fought the
+ *  artwork's own colors — so every song now stands on a
+ *  neutral dark gray base with its own album cover
+ *  standing in its zone (here, the half itself), present
+ *  enough that the artwork's natural coloring clearly
+ *  comes through, under a neutral gray scrim that
+ *  deepens where the white text sits. The album reads
+ *  through its artwork, not through a color. */
+const CARD_GRAY = '#33373E';
+const GHOST_OPACITY = 0.62;
+
+/** The neutral scrim over the cover — the deck's exact
+ *  gradient: gray-black, lightest toward the zone's
+ *  upper middle, deepening at the edges and across the
+ *  center band where the title sits. */
+const GHOST_SCRIM =
+  'linear-gradient(to bottom, rgba(22,24,29,0.52), rgba(22,24,29,0.30) 32%, rgba(22,24,29,0.38) 55%, rgba(22,24,29,0.52))';
 
 /** The song's album cover from the canonical registry —
  *  a B-side wears its ORIGIN album's cover. */
@@ -32,10 +42,11 @@ const coverFor = (song: Song): string | null => {
   return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
 };
 
-/** The ghosted cover itself: full-bleed over the card's
- *  blue base, behind everything the surface carries. The
- *  host is responsible for being positioned (relative)
- *  and for standing its content above the ghost. */
+/** The cover itself: fills whatever zone its host gives
+ *  it (absolute inset-0 of that zone), with the neutral
+ *  scrim laid over it. The host is responsible for being
+ *  positioned (relative), clipping (overflow-hidden),
+ *  and for standing its content above the cover. */
 function GhostCover({ cover }: { cover: string | null }) {
   if (!cover) return null;
   return (
@@ -48,6 +59,11 @@ function GhostCover({ cover }: { cover: string | null }) {
         draggable={false}
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         style={{ opacity: GHOST_OPACITY }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: GHOST_SCRIM }}
       />
     </>
   );
@@ -295,7 +311,7 @@ export default function Step1_5Matchups({
   return (
     <div
       className="fixed inset-0 z-40 flex h-[100dvh] flex-col overflow-hidden"
-      style={{ backgroundColor: CARD_BLUE }}
+      style={{ backgroundColor: CARD_GRAY }}
     >
       {/* Pair entrances: a fresh pair slides forward into
           place, like the deck's face-off cards — except a
@@ -316,19 +332,18 @@ export default function Step1_5Matchups({
       `}</style>
 
       {/* TOP ZONE — the compact sorting-incomplete banner and
-          the slim header, standing on the top song's
-          cover-ghost treatment the way the deck's face-off
-          header does. Its measured height is what the
-          curtain's top spacer replicates. */}
+          the slim header, standing on the sweep's gray base
+          the way the deck's face-off header does. Its
+          measured height is what the curtain's top spacer
+          replicates. */}
       <div
         ref={topZoneRef}
         className="relative shrink-0"
         style={{
-          backgroundColor: CARD_BLUE,
+          backgroundColor: CARD_GRAY,
           paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
         }}
       >
-        <GhostCover cover={coverFor(currentPair[0])} />
         <div className="relative">
           {triageMap && onKeepSorting && (
             <div className="px-4 pb-2 sm:px-6">
@@ -356,11 +371,12 @@ export default function Step1_5Matchups({
         </div>
       </div>
 
-      {/* THE TWO HALVES — each wears its song's cover-ghost
-          treatment edge-to-edge; the title centers in its
-          half and can never be crushed by the layout around
-          it (the halves split whatever height the header
-          and exit leave, and nothing else competes for it). */}
+      {/* THE TWO HALVES — each wears its song's cover
+          edge-to-edge (the half IS the cover's zone); the
+          title centers in its half and can never be
+          crushed by the layout around it (the halves split
+          whatever height the header and exit leave, and
+          nothing else competes for it). */}
       <div
         key={pairKey}
         className={`relative flex min-h-0 flex-1 flex-col${
@@ -381,7 +397,7 @@ export default function Step1_5Matchups({
               aria-label={`${song.title} — ${song.album}`}
               className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
               style={{
-                backgroundColor: CARD_BLUE,
+                backgroundColor: CARD_GRAY,
                 // Winner takes the screen: at rest the halves
                 // split the area evenly; on a pick the loser's
                 // flex collapses to zero — fading as it
@@ -395,10 +411,10 @@ export default function Step1_5Matchups({
                   'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
               }}
             >
-              {/* The song's album cover, ghosted over the
-                  whole half — the cover IS the album's
-                  identity now, behind the title and the
-                  preview button alike. */}
+              {/* The song's album cover fills the half —
+                  the cover IS the album's identity now,
+                  behind the title and the preview button
+                  alike. */}
               <GhostCover cover={coverFor(song)} />
               <span className="relative text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {song.album} · {song.year}
@@ -452,17 +468,16 @@ export default function Step1_5Matchups({
           exist, every pick has already improved the working
           order, so exiting KEEPS them and the label says
           that. It lives in the overlay's own layout on the
-          bottom song's treatment, above the safe area,
-          where no browser chrome can cover it. */}
+          gray base, above the safe area, where no browser
+          chrome can cover it. */}
       <div
         ref={exitZoneRef}
         className="relative shrink-0"
         style={{
-          backgroundColor: CARD_BLUE,
+          backgroundColor: CARD_GRAY,
           paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
         }}
       >
-        <GhostCover cover={coverFor(currentPair[1])} />
         <div className="relative flex justify-center px-4 pb-1 pt-2">
           <button
             type="button"
@@ -498,7 +513,7 @@ export default function Step1_5Matchups({
           aria-hidden="true"
           className="sweep-curtain absolute inset-0 z-50 flex flex-col"
           style={{
-            backgroundColor: CARD_BLUE,
+            backgroundColor: CARD_GRAY,
             transform: curtain.lifting
               ? 'translateY(-100%)'
               : 'translateY(0)',
@@ -507,21 +522,25 @@ export default function Step1_5Matchups({
               : 'none',
           }}
         >
-          <GhostCover cover={coverFor(curtain.song)} />
           <div className="relative" style={{ height: curtain.top }} />
-          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
-            {/* The replica wears the winner's ghosted cover
-                too, plus a spacer where the panel's faded-out
-                preview button still stands — so the title
-                sits at the very spot the winner's settled,
-                and nothing jumps when the curtain lifts. */}
-            <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
-              {curtain.song.album} · {curtain.song.year}
-            </span>
-            <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
-              {curtain.song.title}
-            </span>
-            <div aria-hidden="true" style={{ height: 76 }} />
+          {/* The replica's cover fills the same zone the
+              expanded winner panel's cover fills — the
+              whole area between the two spacers — plus a
+              spacer where the panel's faded-out preview
+              button still stands, so the title sits at the
+              very spot the winner's settled and nothing
+              jumps when the curtain lifts. */}
+          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
+            <GhostCover cover={coverFor(curtain.song)} />
+            <div className="relative flex flex-col items-center">
+              <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+                {curtain.song.album} · {curtain.song.year}
+              </span>
+              <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
+                {curtain.song.title}
+              </span>
+              <div aria-hidden="true" style={{ height: 76 }} />
+            </div>
           </div>
           <div className="relative" style={{ height: curtain.bottom }} />
         </div>

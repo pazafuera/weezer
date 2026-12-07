@@ -6,7 +6,6 @@ import {
   ALBUM_NAME_TO_ID,
   BSIDE_ORIGIN_ALBUM,
   Song,
-  getAlbumTheme,
 } from '../data/constants';
 import { PREVIEW_MAP } from '../data/previewMap';
 import { SortingIncompleteNotice } from './SharedUI';
@@ -14,41 +13,45 @@ import type { TriageValue } from '../context/WeezerContext';
 
 const SWEEP_STORE_KEY = 'weezer-sweep-cursors';
 
-/** Album theming rides the canonical palette — constants'
- *  ALBUM_COLORS, resolved per song by getAlbumTheme (a
- *  B-side wears its origin album's colors), exactly as the
- *  deck's face-off panels do: the two halves wear their
- *  songs' {bg, text} pairs, never assuming white text —
- *  light albums (White, Winter, Gold…) take dark text and
- *  dark-tinted washes instead of white ones. */
-const themeFor = (song: Song): { bg: string; text: string } =>
-  getAlbumTheme(song);
-
-/** A theme color at an alpha — eyebrows, progress tracks
- *  and button washes ride the theme's own text color, so
- *  they read on light album fields exactly as the white
- *  washes read on dark ones. */
-const themeAlpha = (hex: string, alpha: number): string => {
-  const h = hex.replace('#', '');
-  const full =
-    h.length === 3
-      ? h
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : h;
-  const n = parseInt(full, 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-};
+/** The cover-ghost treatment, shared with the deck's
+ *  face-offs (Dec 6, 2026): the canonical album colors
+ *  were tried as card fields and only some of them work,
+ *  so every song stands on the same field — the Blue
+ *  Album's blue (#0081C8) with the song's own album cover
+ *  ghosted over it full-bleed at low opacity, and white
+ *  text everywhere. The album reads through the cover,
+ *  not through a color. */
+const CARD_BLUE = '#0081C8';
+const GHOST_OPACITY = 0.18;
 
 /** The song's album cover from the canonical registry —
- *  a B-side wears its ORIGIN album's cover, exactly as it
- *  wears the origin album's colors. */
+ *  a B-side wears its ORIGIN album's cover. */
 const coverFor = (song: Song): string | null => {
   const name = BSIDE_ORIGIN_ALBUM[song.id] ?? song.album;
   const id = ALBUM_NAME_TO_ID[name];
   return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
 };
+
+/** The ghosted cover itself: full-bleed over the card's
+ *  blue base, behind everything the surface carries. The
+ *  host is responsible for being positioned (relative)
+ *  and for standing its content above the ghost. */
+function GhostCover({ cover }: { cover: string | null }) {
+  if (!cover) return null;
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={cover}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        style={{ opacity: GHOST_OPACITY }}
+      />
+    </>
+  );
+}
 
 function readSweepCursor(title: string, n: number): number | null {
   try {
@@ -292,7 +295,7 @@ export default function Step1_5Matchups({
   return (
     <div
       className="fixed inset-0 z-40 flex h-[100dvh] flex-col overflow-hidden"
-      style={{ backgroundColor: themeFor(currentPair[0]).bg }}
+      style={{ backgroundColor: CARD_BLUE }}
     >
       {/* Pair entrances: a fresh pair slides forward into
           place, like the deck's face-off cards — except a
@@ -313,61 +316,51 @@ export default function Step1_5Matchups({
       `}</style>
 
       {/* TOP ZONE — the compact sorting-incomplete banner and
-          the slim header, standing on the top song's album
-          color the way the deck's face-off header does. Its
-          measured height is what the curtain's top spacer
-          replicates. */}
+          the slim header, standing on the top song's
+          cover-ghost treatment the way the deck's face-off
+          header does. Its measured height is what the
+          curtain's top spacer replicates. */}
       <div
         ref={topZoneRef}
-        className="shrink-0"
+        className="relative shrink-0"
         style={{
-          backgroundColor: themeFor(currentPair[0]).bg,
+          backgroundColor: CARD_BLUE,
           paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
         }}
       >
-        {triageMap && onKeepSorting && (
-          <div className="px-4 pb-2 sm:px-6">
-            <SortingIncompleteNotice
-              compact
-              triageMap={triageMap}
-              onKeepSorting={onKeepSorting}
-            />
-          </div>
-        )}
-        <div className="px-4 pb-3 sm:px-6">
-          <span
-            className="text-xs font-black uppercase tracking-[0.18em]"
-            style={{
-              color: themeAlpha(themeFor(currentPair[0]).text, 0.7),
-            }}
-          >
-            Matchup {round} of {totalRounds}
-          </span>
-          <h2
-            className="mt-1 text-xl font-black leading-tight sm:text-2xl"
-            style={{ color: themeFor(currentPair[0]).text }}
-          >
-            Which {bucketTitle} is Better?
-          </h2>
-          <div
-            className="mt-2 h-2.5 overflow-hidden rounded-full"
-            style={{
-              backgroundColor: themeAlpha(themeFor(currentPair[0]).text, 0.3),
-            }}
-          >
-            <div
-              className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
-              style={{ width: `${progress}%` }}
-            />
+        <GhostCover cover={coverFor(currentPair[0])} />
+        <div className="relative">
+          {triageMap && onKeepSorting && (
+            <div className="px-4 pb-2 sm:px-6">
+              <SortingIncompleteNotice
+                compact
+                triageMap={triageMap}
+                onKeepSorting={onKeepSorting}
+              />
+            </div>
+          )}
+          <div className="px-4 pb-3 sm:px-6">
+            <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
+              Matchup {round} of {totalRounds}
+            </span>
+            <h2 className="mt-1 text-xl font-black leading-tight text-white sm:text-2xl">
+              Which {bucketTitle} is Better?
+            </h2>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
+              <div
+                className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* THE TWO HALVES — each wears its song's album color
-          edge-to-edge; the title centers in its half and can
-          never be crushed by the layout around it (the halves
-          split whatever height the header and exit leave, and
-          nothing else competes for it). */}
+      {/* THE TWO HALVES — each wears its song's cover-ghost
+          treatment edge-to-edge; the title centers in its
+          half and can never be crushed by the layout around
+          it (the halves split whatever height the header
+          and exit leave, and nothing else competes for it). */}
       <div
         key={pairKey}
         className={`relative flex min-h-0 flex-1 flex-col${
@@ -378,8 +371,6 @@ export default function Step1_5Matchups({
       >
         {currentPair.map((song, idx) => {
           const beaten = pick !== null && pick !== idx;
-          const theme = themeFor(song);
-          const cover = coverFor(song);
           return (
             <div
               key={song.id}
@@ -388,9 +379,9 @@ export default function Step1_5Matchups({
               role="button"
               tabIndex={0}
               aria-label={`${song.title} — ${song.album}`}
-              className="flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(12,18,32,0.5),inset_0_0_0_6px_rgba(255,255,255,0.55)]"
+              className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
               style={{
-                backgroundColor: theme.bg,
+                backgroundColor: CARD_BLUE,
                 // Winner takes the screen: at rest the halves
                 // split the area evenly; on a pick the loser's
                 // flex collapses to zero — fading as it
@@ -404,46 +395,26 @@ export default function Step1_5Matchups({
                   'flex-grow 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 480ms ease-out',
               }}
             >
-              {/* The album cover, above the title: the cover
-                  settles the album's identity in a way no
-                  color can. Its height is a share of the
-                  viewport (a half is well under half the
-                  screen here — the header and exit zones take
-                  their cut), capped — and it yields first:
-                  the title's sizes never change for it. It
-                  stays in place through the winner's
-                  expansion, and the curtain replica carries
-                  it too, so nothing jumps. */}
-              {cover && (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={cover}
-                    alt=""
-                    draggable={false}
-                    className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
-                    style={{ height: 'min(12.5dvh, 136px)' }}
-                  />
-                </>
-              )}
-              <span
-                className="text-xs font-black uppercase tracking-[0.18em]"
-                style={{ color: themeAlpha(theme.text, 0.7) }}
-              >
+              {/* The song's album cover, ghosted over the
+                  whole half — the cover IS the album's
+                  identity now, behind the title and the
+                  preview button alike. */}
+              <GhostCover cover={coverFor(song)} />
+              <span className="relative text-xs font-black uppercase tracking-[0.18em] text-white/70">
                 {song.album} · {song.year}
               </span>
-              <span
-                className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
-                style={{ color: theme.text }}
-              >
+              <span className="relative mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
                 {song.title}
               </span>
-              {/* The preview rides inside the half; it fades
-                  out the moment a pick starts so the winner's
-                  beat is title-only, matching the curtain
-                  that follows it. */}
+              {/* The preview rides inside the half — one per
+                  song, so the fan can listen before picking.
+                  It fades out the moment a pick starts so the
+                  winner's beat is title-only, matching the
+                  curtain that follows it. Its wrapper stops
+                  the tap's propagation, so pressing play can
+                  never register as a pick. */}
               <div
-                className="mt-5 shrink-0"
+                className="relative mt-5 shrink-0"
                 style={{
                   opacity: pick !== null ? 0 : 1,
                   transition: 'opacity 480ms ease-out',
@@ -463,17 +434,9 @@ export default function Step1_5Matchups({
             the winner's full-screen beat. */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 transition-opacity duration-[480ms] ${
+          className={`pointer-events-none absolute inset-x-0 top-1/2 z-[5] h-[2px] -translate-y-1/2 bg-white/30 transition-opacity duration-[480ms] ${
             pick !== null ? 'opacity-0' : ''
           }`}
-          style={{
-            // A dark hairline with a light edge: it reads
-            // against a dark half and a light one alike,
-            // whichever two albums meet.
-            backgroundColor: 'rgba(12,18,32,0.28)',
-            boxShadow:
-              '0 0 0 1px rgba(255,255,255,0.30), 0 1px 6px rgba(12,18,32,0.30)',
-          }}
         />
         <span
           className={`pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)] transition-opacity duration-[480ms] ${
@@ -489,17 +452,18 @@ export default function Step1_5Matchups({
           exist, every pick has already improved the working
           order, so exiting KEEPS them and the label says
           that. It lives in the overlay's own layout on the
-          bottom song's color, above the safe area, where no
-          browser chrome can cover it. */}
+          bottom song's treatment, above the safe area,
+          where no browser chrome can cover it. */}
       <div
         ref={exitZoneRef}
-        className="shrink-0"
+        className="relative shrink-0"
         style={{
-          backgroundColor: themeFor(currentPair[1]).bg,
+          backgroundColor: CARD_BLUE,
           paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
         }}
       >
-        <div className="flex justify-center px-4 pb-1 pt-2">
+        <GhostCover cover={coverFor(currentPair[1])} />
+        <div className="relative flex justify-center px-4 pb-1 pt-2">
           <button
             type="button"
             onClick={handleExit}
@@ -507,9 +471,9 @@ export default function Step1_5Matchups({
               pick !== null ? 'pointer-events-none opacity-60' : ''
             }`}
             style={{
-              color: themeFor(currentPair[1]).text,
-              borderColor: themeAlpha(themeFor(currentPair[1]).text, 0.4),
-              backgroundColor: themeAlpha(themeFor(currentPair[1]).text, 0.2),
+              color: '#FFFFFF',
+              borderColor: 'rgba(255,255,255,0.4)',
+              backgroundColor: 'rgba(255,255,255,0.2)',
             }}
           >
             {picksMade <= 0
@@ -525,16 +489,16 @@ export default function Step1_5Matchups({
           spacers replicate the header zone's and exit zone's
           measured heights, so the eyebrow and title sit at
           the very spot the winner's just settled, on the
-          same album color. Then the whole sheet slides up
-          and off, revealing the next pair standing beneath
-          it. It swallows taps by standing in front of
-          everything for the lift's duration. */}
+          same cover-ghost treatment. Then the whole sheet
+          slides up and off, revealing the next pair
+          standing beneath it. It swallows taps by standing
+          in front of everything for the lift's duration. */}
       {curtain && (
         <div
           aria-hidden="true"
           className="sweep-curtain absolute inset-0 z-50 flex flex-col"
           style={{
-            backgroundColor: themeFor(curtain.song).bg,
+            backgroundColor: CARD_BLUE,
             transform: curtain.lifting
               ? 'translateY(-100%)'
               : 'translateY(0)',
@@ -543,44 +507,23 @@ export default function Step1_5Matchups({
               : 'none',
           }}
         >
-          <div style={{ height: curtain.top }} />
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
-            {/* The replica carries the cover too, in the
-                same size and spot as the expanded winner
-                panel's, plus a spacer where the panel's
-                faded-out preview button still stands — so
-                the title sits at the very spot the winner's
-                settled, and nothing jumps when the curtain
-                lifts. */}
-            {coverFor(curtain.song) && (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={coverFor(curtain.song) ?? undefined}
-                  alt=""
-                  draggable={false}
-                  className="mb-4 w-auto shrink-0 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.30)]"
-                  style={{ height: 'min(12.5dvh, 136px)' }}
-                />
-              </>
-            )}
-            <span
-              className="text-xs font-black uppercase tracking-[0.18em]"
-              style={{
-                color: themeAlpha(themeFor(curtain.song).text, 0.7),
-              }}
-            >
+          <GhostCover cover={coverFor(curtain.song)} />
+          <div className="relative" style={{ height: curtain.top }} />
+          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
+            {/* The replica wears the winner's ghosted cover
+                too, plus a spacer where the panel's faded-out
+                preview button still stands — so the title
+                sits at the very spot the winner's settled,
+                and nothing jumps when the curtain lifts. */}
+            <span className="text-xs font-black uppercase tracking-[0.18em] text-white/70">
               {curtain.song.album} · {curtain.song.year}
             </span>
-            <span
-              className="mt-2 text-3xl font-black leading-tight sm:text-5xl"
-              style={{ color: themeFor(curtain.song).text }}
-            >
+            <span className="mt-2 text-3xl font-black leading-tight text-white sm:text-5xl">
               {curtain.song.title}
             </span>
             <div aria-hidden="true" style={{ height: 76 }} />
           </div>
-          <div style={{ height: curtain.bottom }} />
+          <div className="relative" style={{ height: curtain.bottom }} />
         </div>
       )}
     </div>
@@ -589,12 +532,18 @@ export default function Step1_5Matchups({
 
 /**
  * The deck's circular preview button (StepInstantSort's
- * DeckPreviewButton), carried over as-is: the verified
- * PREVIEW_MAP URL, the app-wide kill-all-audio convention so
- * only one preview ever plays at a time, and playback that
- * ends with the pair — the button is keyed by song and
- * unmounts on any pair change, and its cleanup pauses
- * whatever is playing. A song with no mapped preview renders
+ * DeckPreviewButton) in the sweep's finish: the same
+ * verified PREVIEW_MAP URL, the app-wide kill-all-audio
+ * convention so only one preview ever plays at a time,
+ * and playback that ends with the pair — the button is
+ * keyed by song and unmounts on any pair change, and its
+ * cleanup pauses whatever is playing. Its resting finish
+ * is the deck's white circle rung up (stronger fill, full
+ * ring, a lift shadow) so it reads clearly on the ghosted
+ * cover. One renders inside EACH half — both songs can be
+ * heard before the pick — and the half's wrapper stops
+ * the tap's propagation, so pressing play never registers
+ * as a pick. A song with no mapped preview renders
  * nothing (the map covers the full catalog).
  */
 function SweepPreviewButton({ song }: { song: Song }) {
@@ -628,12 +577,6 @@ function SweepPreviewButton({ song }: { song: Song }) {
   }, []);
 
   if (!url) return null;
-
-  // The resting finish rides the song's theme: a wash and
-  // border of the theme's text color at low alpha — the
-  // white treatment on dark albums, a dark one on light
-  // albums, so the button reads on both.
-  const theme = themeFor(song);
 
   const togglePlay = async () => {
     if (isPlaying && audioRef.current) {
@@ -670,15 +613,19 @@ function SweepPreviewButton({ song }: { song: Song }) {
       className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
         isPlaying
           ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
-          : ''
+          : 'shadow-[0_6px_16px_rgba(12,18,32,0.30)]'
       }`}
       style={
         isPlaying
           ? undefined
           : {
-              color: theme.text,
-              borderColor: themeAlpha(theme.text, 0.4),
-              backgroundColor: themeAlpha(theme.text, 0.2),
+              // The deck's white finish, rung up a notch —
+              // a stronger fill and a full ring — so the
+              // button reads clearly against the ghosted
+              // cover behind it and is never missed.
+              color: '#FFFFFF',
+              borderColor: 'rgba(255,255,255,0.55)',
+              backgroundColor: 'rgba(255,255,255,0.25)',
             }
       }
     >

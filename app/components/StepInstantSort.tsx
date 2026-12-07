@@ -299,6 +299,65 @@ const VERDICT_EXIT_MS: Record<TriageValue, number> = {
   unknown: 460,
 };
 
+// ════════════════════════════════════════════════════════════
+// PREVIEW-ONLY — verdict animation comparison tooling.
+// Mark is A/B-ing verdict exits in one preview build: the
+// header switcher (renderHeader's animSwitcher branch), the
+// variant state, the File it target rect, the Flip flip-in
+// latch, and the variant branches in runVerdictExit are all
+// part of this block. Strip them together in one pass once
+// he picks a winner; 'current' is the shipping behavior.
+// ════════════════════════════════════════════════════════════
+type VerdictAnimVariant = 'current' | 'fileit' | 'reveal' | 'flip';
+
+const ANIM_VARIANT_ORDER: VerdictAnimVariant[] = [
+  'current',
+  'fileit',
+  'reveal',
+  'flip',
+];
+
+const ANIM_VARIANT_LABELS: Record<VerdictAnimVariant, string> = {
+  current: 'Current',
+  fileit: 'File it',
+  reveal: 'Reveal',
+  flip: 'Flip',
+};
+
+/** The tapped verdict button's rect, captured at tap time —
+ *  File it's flight target. Plain numbers, snapshot-shaped. */
+interface AnimTargetRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Variant exit durations — each in the same 300–500ms
+ *  band as the Current per-bucket holds, so the deck's
+ *  rhythm stays comparable whichever Mark is testing. */
+const FILEIT_EXIT_MS = 450;
+const REVEAL_EXIT_MS = 320;
+const FLIP_EXIT_MS = 340;
+
+/** How long a verdict's exit holds the stage (overlay +
+ *  input guard) under the given variant. */
+function verdictExitMs(
+  bucket: TriageValue,
+  variant: VerdictAnimVariant
+): number {
+  switch (variant) {
+    case 'fileit':
+      return FILEIT_EXIT_MS;
+    case 'reveal':
+      return REVEAL_EXIT_MS;
+    case 'flip':
+      return FLIP_EXIT_MS;
+    default:
+      return VERDICT_EXIT_MS[bucket];
+  }
+}
+
 /** easeOutQuint — the smooth glide the translation track
  *  rides on every exit. */
 const EXIT_GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -330,10 +389,106 @@ const EXIT_GLIDE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 function runVerdictExit(
   el: HTMLElement,
   bucket: TriageValue,
-  flash: HTMLElement | null
+  flash: HTMLElement | null,
+  // PREVIEW-ONLY (anim variants): the comparison variants
+  // branch here; 'current' falls through to the per-bucket
+  // tracks below, unchanged.
+  variant: VerdictAnimVariant = 'current',
+  targetRect: AnimTargetRect | null = null
 ): void {
   el.style.willChange = 'transform';
   el.style.transform = 'translateZ(0)';
+  // ── PREVIEW-ONLY variant: File it ──────────────────────
+  // The replica shrinks and flies into the verdict button
+  // that was tapped: its center travels to the button's
+  // center while it scales down to a tenth, fading out
+  // over the last stretch — an accelerating ease-in, like
+  // being sucked in. (No rect captured → fall through to
+  // Current rather than fly nowhere.)
+  if (variant === 'fileit' && targetRect) {
+    const body = el.getBoundingClientRect();
+    const dx =
+      targetRect.x +
+      targetRect.width / 2 -
+      (body.x + body.width / 2);
+    const dy =
+      targetRect.y +
+      targetRect.height / 2 -
+      (body.y + body.height / 2);
+    el.animate(
+      [
+        { transform: 'translate(0px, 0px) scale(1)', opacity: '1' },
+        {
+          transform: `translate(${dx * 0.7}px, ${dy * 0.7}px) scale(0.3)`,
+          opacity: '1',
+          offset: 0.7,
+        },
+        {
+          transform: `translate(${dx}px, ${dy}px) scale(0.1)`,
+          opacity: '0',
+        },
+      ],
+      {
+        duration: FILEIT_EXIT_MS,
+        easing: 'cubic-bezier(0.5, 0, 0.85, 0.4)',
+        fill: 'forwards',
+      }
+    );
+    return;
+  }
+  // ── PREVIEW-ONLY variant: Reveal ───────────────────────
+  // One clean slide off the stack: the Current exits'
+  // direction signs with none of their garnish — no scale
+  // overshoot, no rotation arcs, no gold flash — just a
+  // straight translate past the edge and a slight fade at
+  // the very end. The next screen already stands beneath.
+  if (variant === 'reveal') {
+    const dir: Record<TriageValue, string> = {
+      banger: '0% -110%',
+      slaps: '110% 0%',
+      skip: '-110% 0%',
+      mid: '0% 110%',
+      trash: '0% 110%',
+      unknown: '0% 110%',
+    };
+    el.animate(
+      [{ translate: '0% 0%' }, { translate: dir[bucket] }],
+      { duration: REVEAL_EXIT_MS, easing: EXIT_GLIDE, fill: 'forwards' }
+    );
+    el.animate(
+      [
+        { opacity: '1' },
+        { opacity: '1', offset: 0.75 },
+        { opacity: '0' },
+      ],
+      { duration: REVEAL_EXIT_MS, easing: 'linear', fill: 'forwards' }
+    );
+    return;
+  }
+  // ── PREVIEW-ONLY variant: Flip ─────────────────────────
+  // The replica flips edge-on — rotateY to 90° with a
+  // slight shrink, fading over the last stretch. The
+  // revealed screen's flip-in is the entrance side of this
+  // variant (the instant-flip-in class, keyed by the
+  // flipEntranceKey latch).
+  if (variant === 'flip') {
+    el.animate(
+      [
+        { transform: 'perspective(900px) rotateY(0deg) scale(1)' },
+        { transform: 'perspective(900px) rotateY(90deg) scale(0.94)' },
+      ],
+      { duration: FLIP_EXIT_MS, easing: 'ease-in', fill: 'forwards' }
+    );
+    el.animate(
+      [
+        { opacity: '1' },
+        { opacity: '1', offset: 0.6 },
+        { opacity: '0' },
+      ],
+      { duration: FLIP_EXIT_MS, easing: 'linear', fill: 'forwards' }
+    );
+    return;
+  }
   const total = VERDICT_EXIT_MS[bucket];
   const quick = bucket === 'skip';
   // Rotation trails the slide: starts late, lands with it.
@@ -864,7 +1019,26 @@ export default function StepInstantSort({
     total: number;
     dealtCount: number;
     ticker: Insight | null;
+    // PREVIEW-ONLY (anim variants): the variant in force at
+    // tap time and File it's target rect ride the snapshot,
+    // like everything else the overlay needs.
+    variant: VerdictAnimVariant;
+    targetRect: AnimTargetRect | null;
   } | null>(null);
+  // PREVIEW-ONLY (anim variants): the switcher's state —
+  // component-level, so it survives verdicts for the whole
+  // comparison session.
+  const [animVariant, setAnimVariant] =
+    useState<VerdictAnimVariant>('current');
+  const cycleAnimVariant = () => {
+    setAnimVariant(
+      (v) =>
+        ANIM_VARIANT_ORDER[
+          (ANIM_VARIANT_ORDER.indexOf(v) + 1) %
+            ANIM_VARIANT_ORDER.length
+        ]
+    );
+  };
   const verdictExitRef = useRef(false);
   const verdictTimerRef = useRef<number | null>(null);
   // The overlay's body element and its title-block gold
@@ -890,14 +1064,16 @@ export default function StepInstantSort({
       runVerdictExit(
         songBodyRef.current,
         verdictOverlay.bucket,
-        goldFlashRef.current
+        goldFlashRef.current,
+        verdictOverlay.variant,
+        verdictOverlay.targetRect
       );
     }
     verdictTimerRef.current = window.setTimeout(() => {
       verdictTimerRef.current = null;
       verdictExitRef.current = false;
       setVerdictOverlay(null);
-    }, VERDICT_EXIT_MS[verdictOverlay.bucket]);
+    }, verdictExitMs(verdictOverlay.bucket, verdictOverlay.variant));
   }, [verdictOverlay]);
   // The curtain that ends the pick beat: once the winner
   // has filled the face-off area and held, the advance runs
@@ -918,6 +1094,15 @@ export default function StepInstantSort({
   const coveredAdvanceRef = useRef(false);
   const [suppressedEntranceKey, setSuppressedEntranceKey] =
     useState<string | null>(null);
+  // PREVIEW-ONLY (anim variants): Flip's entrance side. Set
+  // alongside coveredAdvanceRef by a flip verdict; the latch
+  // below turns it into the revealed card's key, and that
+  // card — alone — plays the flip-in entrance instead of
+  // standing suppressed.
+  const flipAdvanceRef = useRef(false);
+  const [flipEntranceKey, setFlipEntranceKey] = useState<
+    string | null
+  >(null);
   /** The current card's identity, in the same key form the
    *  animated elements use — the latch watches it change. */
   const currentCardKey =
@@ -934,7 +1119,14 @@ export default function StepInstantSort({
       lastCardKeyRef.current = currentCardKey;
       if (coveredAdvanceRef.current) {
         coveredAdvanceRef.current = false;
-        setSuppressedEntranceKey(currentCardKey);
+        // PREVIEW-ONLY (anim variants): a flip verdict's
+        // reveal flips in instead of standing suppressed.
+        if (flipAdvanceRef.current) {
+          flipAdvanceRef.current = false;
+          setFlipEntranceKey(currentCardKey);
+        } else {
+          setSuppressedEntranceKey(currentCardKey);
+        }
       }
     }
   });
@@ -1430,7 +1622,14 @@ export default function StepInstantSort({
     setCard({ kind: 'faceoff', a: pair.a, b: pair.b, closing: true });
   };
 
-  const handleVerdict = (song: Song, bucket: TriageValue) => {
+  const handleVerdict = (
+    song: Song,
+    bucket: TriageValue,
+    // PREVIEW-ONLY (anim variants): the tapped button's rect,
+    // captured by the button's own click handler — File
+    // it's flight target.
+    targetRect?: AnimTargetRect
+  ) => {
     // A fly-off is already playing: swallow the tap whole
     // so a rapid second tap can never double-verdict.
     if (verdictExitRef.current) return;
@@ -1477,7 +1676,7 @@ export default function StepInstantSort({
           // this path; it covers the deck until the finish.)
           window.setTimeout(
             () => finishAll(),
-            reduceMotion ? 0 : VERDICT_EXIT_MS[bucket]
+            reduceMotion ? 0 : verdictExitMs(bucket, animVariant)
           );
         }
         return;
@@ -1539,6 +1738,10 @@ export default function StepInstantSort({
     // guard stays up for the whole exit.
     verdictExitRef.current = true;
     coveredAdvanceRef.current = true;
+    // PREVIEW-ONLY (anim variants): a flip verdict's reveal
+    // flips in; the variant and target rect ride the
+    // snapshot so the exit plays the tap-time choices.
+    flipAdvanceRef.current = animVariant === 'flip';
     setVerdictOverlay({
       song,
       bucket,
@@ -1546,6 +1749,8 @@ export default function StepInstantSort({
       total: scopeSongs.length,
       dealtCount,
       ticker,
+      variant: animVariant,
+      targetRect: targetRect ?? null,
     });
     advance();
   };
@@ -1611,6 +1816,9 @@ export default function StepInstantSort({
     faceoffBeatRef.current = true;
     setFaceoffPick(winner.id);
     faceoffTimerRef.current = window.setTimeout(() => {
+      // A curtain reveal is never a flip reveal (PREVIEW-
+      // ONLY: keep the flip latch from leaking across beats).
+      flipAdvanceRef.current = false;
       coveredAdvanceRef.current = true;
       setCurtain({ song: winner, lifting: false });
       advance();
@@ -1706,7 +1914,7 @@ export default function StepInstantSort({
   // standing in flow above the two panels on the top song's
   // treatment, so the panels split the remaining height into
   // two equal halves and each title centers in its own half.
-  const renderHeader = () => {
+  const renderHeader = (opts?: { animSwitcher?: boolean }) => {
     const headerLabel = `Song ${position} of ${total}`;
     const headerProgress = Math.round((dealtCount / total) * 100);
     const headerClose = handleExit;
@@ -1716,14 +1924,29 @@ export default function StepInstantSort({
           <span className="shrink-0 text-base font-black text-white">
             {headerLabel}
           </span>
-          <button
-            type="button"
-            onClick={headerClose}
-            aria-label="Close"
-            className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
-          >
-            ✕
-          </button>
+          <div className="flex shrink-0 items-center gap-2.5">
+            {/* ── PREVIEW-ONLY: verdict animation switcher.
+                Song cards only (the caller passes the flag);
+                never on face-offs, milestones, or the
+                payoff. Strip with the anim-variant block. */}
+            {opts?.animSwitcher && (
+              <button
+                type="button"
+                onClick={cycleAnimVariant}
+                className="pointer-events-auto shrink-0 cursor-pointer text-[11px] font-bold text-white/70 transition-all hover:text-white active:scale-[0.95]"
+              >
+                {`Anim: ${ANIM_VARIANT_LABELS[animVariant]}`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={headerClose}
+              aria-label="Close"
+              className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
+            >
+              ✕
+            </button>
+          </div>
         </div>
         <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30">
           <div
@@ -1740,6 +1963,9 @@ export default function StepInstantSort({
   // the cover's motion was its transition. Every other
   // arrival keeps its entrance exactly as before.
   const entranceSuppressed = suppressedEntranceKey === currentCardKey;
+  // PREVIEW-ONLY (anim variants): a flip verdict's reveal
+  // flips in instead of standing suppressed.
+  const flipIn = !reduceMotion && flipEntranceKey === currentCardKey;
 
   return (
     <div
@@ -1774,8 +2000,19 @@ export default function StepInstantSort({
         }
         .instant-rise-in { animation: instant-rise-in 260ms ease-out both; }
         .instant-arrive-in { animation: instant-rise-in 300ms ease-out both; }
+        /* PREVIEW-ONLY (anim variants): the Flip variant's
+           entrance — the revealed screen flips in from
+           edge-on. The delay holds it edge-on (invisible)
+           under the exit overlay until the flip exit lands
+           (FLIP_EXIT_MS, 340ms), then it turns the last
+           stretch into place. */
+        @keyframes instant-flip-in {
+          from { transform: perspective(900px) rotateY(-90deg); opacity: 0.35; }
+          to { transform: perspective(900px) rotateY(0deg); opacity: 1; }
+        }
+        .instant-flip-in { animation: instant-flip-in 260ms ease-out both; animation-delay: 300ms; }
         @media (prefers-reduced-motion: reduce) {
-          .instant-card-in, .instant-rise-in, .instant-arrive-in { animation: none !important; }
+          .instant-card-in, .instant-rise-in, .instant-arrive-in, .instant-flip-in { animation: none !important; }
           .instant-curtain { transition: none !important; }
         }
       `}</style>
@@ -1802,7 +2039,7 @@ export default function StepInstantSort({
                 paddingTop: 'max(1rem, env(safe-area-inset-top))',
               }}
             >
-              {renderHeader()}
+              {renderHeader({ animSwitcher: true })}
               <div className="px-4 sm:px-6">
                 <div className={reduceMotion ? 'min-h-7' : 'h-7'}>
                   {ticker && (
@@ -1827,9 +2064,13 @@ export default function StepInstantSort({
             <div
               key={`song:${card.song.id}`}
               className={`relative flex min-h-0 flex-1 flex-col${
-                reduceMotion || entranceSuppressed
+                reduceMotion
                   ? ''
-                  : ' instant-card-in'
+                  : flipIn
+                    ? ' instant-flip-in'
+                    : entranceSuppressed
+                      ? ''
+                      : ' instant-card-in'
               }`}
             >
             {/* The content zone — the band between the
@@ -1881,7 +2122,18 @@ export default function StepInstantSort({
                   <button
                     key={v.bucket}
                     type="button"
-                    onClick={() => handleVerdict(card.song, v.bucket)}
+                    onClick={(e) => {
+                      // PREVIEW-ONLY (anim variants): capture
+                      // this button's rect for File it.
+                      const r =
+                        e.currentTarget.getBoundingClientRect();
+                      handleVerdict(card.song, v.bucket, {
+                        x: r.x,
+                        y: r.y,
+                        width: r.width,
+                        height: r.height,
+                      });
+                    }}
                     className="cursor-pointer rounded-2xl bg-[#F1F5F9] px-2 py-3 text-sm font-black text-[#0C1220] transition-all hover:bg-[#E2E8F0] active:scale-[0.98]"
                   >
                     <span className="block">
@@ -1915,9 +2167,13 @@ export default function StepInstantSort({
             <div
               key={`faceoff:${pairKey(card.a.id, card.b.id)}`}
               className={`relative flex min-h-0 flex-1 flex-col${
-                reduceMotion || entranceSuppressed
+                reduceMotion
                   ? ''
-                  : ' instant-card-in'
+                  : flipIn
+                    ? ' instant-flip-in'
+                    : entranceSuppressed
+                      ? ''
+                      : ' instant-card-in'
               }`}
             >
               {[card.a, card.b].map((song) => {
@@ -1995,9 +2251,13 @@ export default function StepInstantSort({
           <div
             key={`milestone:${card.milestone.id}`}
             className={`flex min-h-0 flex-1 flex-col${
-              reduceMotion || entranceSuppressed
+              reduceMotion
                 ? ''
-                : ' instant-rise-in'
+                : flipIn
+                  ? ' instant-flip-in'
+                  : entranceSuppressed
+                    ? ''
+                    : ' instant-rise-in'
             }`}
           >
             <MilestoneCard
@@ -2021,9 +2281,13 @@ export default function StepInstantSort({
           <div
             key="payoff"
             className={`flex min-h-0 flex-1 flex-col${
-              reduceMotion || entranceSuppressed
+              reduceMotion
                 ? ''
-                : ' instant-arrive-in'
+                : flipIn
+                  ? ' instant-flip-in'
+                  : entranceSuppressed
+                    ? ''
+                    : ' instant-arrive-in'
             }`}
           >
             <Payoff

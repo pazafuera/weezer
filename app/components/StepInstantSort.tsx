@@ -268,6 +268,44 @@ const FULL_ORDER: Song[] = (() => {
   return [...blueSongs, ...pinkertonSongs, ...singles, ...rest];
 })();
 
+/** The deck header's counter and progress values. The
+ *  opening phase reports the plain counts. The widened
+ *  phase counts only the current stint — the run of songs
+ *  to the next checkpoint — instead of the whole catalog:
+ *  checkpoints land every 20 verdicts past the opening 20,
+ *  so the overall ordinal folds into its stint purely
+ *  arithmetically, with no stored state (a returning user
+ *  resumes mid-stint and the counts are already right).
+ *  The bar follows the ordinal in the widened phase, so
+ *  the last card of a stint stands at a full bar just
+ *  before its verdict serves the checkpoint card. */
+const headerCounts = (
+  ordinal: number,
+  dealt: number,
+  total: number,
+  widened: boolean
+): { label: string; progress: number } => {
+  if (!widened) {
+    return {
+      label: `Song ${ordinal} of ${total}`,
+      progress: total > 0 ? Math.round((dealt / total) * 100) : 0,
+    };
+  }
+  const opening = DUO_DECK.length;
+  const stintStart = Math.max(
+    0,
+    opening + 20 * Math.floor((ordinal - 1 - opening) / 20)
+  );
+  const stintEnd = Math.min(stintStart + 20, total);
+  const stintSize = stintEnd - stintStart;
+  const stintPosition = ordinal - stintStart;
+  return {
+    label: `Song ${stintPosition} of ${stintSize}`,
+    progress:
+      stintSize > 0 ? Math.round((stintPosition / stintSize) * 100) : 0,
+  };
+};
+
 const VERDICTS: {
   bucket: TriageValue;
   label: string;
@@ -732,6 +770,7 @@ export default function StepInstantSort({
     position: number;
     total: number;
     dealtCount: number;
+    widened: boolean;
     ticker: Insight | null;
   } | null>(null);
   const verdictExitRef = useRef(false);
@@ -1428,6 +1467,7 @@ export default function StepInstantSort({
       position: Math.min(dealtCount + 1, scopeSongs.length),
       total: scopeSongs.length,
       dealtCount,
+      widened: scope === 'all',
       ticker,
     });
     advance();
@@ -1593,8 +1633,12 @@ export default function StepInstantSort({
   // treatment, so the panels split the remaining height into
   // two equal halves and each title centers in its own half.
   const renderHeader = () => {
-    const headerLabel = `Song ${position} of ${total}`;
-    const headerProgress = Math.round((dealtCount / total) * 100);
+    const { label: headerLabel, progress: headerProgress } = headerCounts(
+      position,
+      dealtCount,
+      total,
+      scope === 'all'
+    );
     const headerClose = handleExit;
     return (
       <div className="px-4 pb-3 sm:px-6">
@@ -1631,6 +1675,18 @@ export default function StepInstantSort({
   // A verdict's reveal flips in instead of standing
   // suppressed.
   const flipIn = !reduceMotion && flipEntranceKey === currentCardKey;
+
+  // The verdict overlay's header shows the snapshot's own
+  // counts, run through the same stint transform as the
+  // live header.
+  const overlayCounts = verdictOverlay
+    ? headerCounts(
+        verdictOverlay.position,
+        verdictOverlay.dealtCount,
+        verdictOverlay.total,
+        verdictOverlay.widened
+      )
+    : null;
 
   return (
     <div
@@ -2085,7 +2141,7 @@ export default function StepInstantSort({
               <div className="px-4 pb-3 sm:px-6">
                 <div className="flex items-center justify-between gap-3">
                   <span className="shrink-0 text-base font-black text-white">
-                    {`Song ${verdictOverlay.position} of ${verdictOverlay.total}`}
+                    {overlayCounts?.label}
                   </span>
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500">
                     ✕
@@ -2095,11 +2151,7 @@ export default function StepInstantSort({
                   <div
                     className="h-full rounded-full bg-[#FFC72C]"
                     style={{
-                      width: `${Math.round(
-                        (verdictOverlay.dealtCount /
-                          verdictOverlay.total) *
-                          100
-                      )}%`,
+                      width: `${overlayCounts?.progress ?? 0}%`,
                     }}
                   />
                 </div>

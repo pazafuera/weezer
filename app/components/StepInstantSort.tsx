@@ -462,13 +462,6 @@ const SETLIST_RULES: {
   { bucket: 'mid', first: 16, step: 16 },
 ];
 
-/** The setlist card's eyebrow per bucket. */
-const SETLIST_EYEBROWS: Record<SetlistBucket, string> = {
-  banger: 'YOUR BANGERS',
-  slaps: 'YOUR SLAPS',
-  mid: 'YOUR MIDS',
-};
-
 /** An album completion, captured at the verdict that
  *  finished it: just the album's name. The card computes
  *  its tallies live from the triage map — a held album's
@@ -2809,7 +2802,8 @@ function TickerLine({
  * album's songs in the fan's current order — each with its
  * bucket on a chip that re-opens the verdict picker, so a
  * song can change buckets right there on the card. A count
- * checkpoint stands on the deck's pale-blue home field. A
+ * checkpoint stands on the deck's pale-blue home field,
+ * its headline and sub-line riding on a brand-blue slab. A
  * checkpoint card (and a combined card, below its album
  * sections) puts the fan's ranking under the headline as
  * the payoff's drag list on a white sheet — the break
@@ -3118,19 +3112,15 @@ function MilestoneCard({
         className="flex min-h-0 flex-1 flex-col px-6"
         style={fieldStyle}
       >
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
-          <h2
-            className="text-4xl font-black leading-[1.05] sm:text-5xl"
-            style={{ color: fg }}
-          >
-            {milestone.headline}
-          </h2>
-          <p
-            className="mt-3 text-base font-bold opacity-80"
-            style={{ color: fg }}
-          >
-            {milestone.sub}
-          </p>
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+          <div className="w-full rounded-2xl bg-[#0072CE] px-5 py-5 text-center shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+            <h2 className="text-4xl font-black leading-[1.05] text-white sm:text-5xl">
+              {milestone.headline}
+            </h2>
+            <p className="mt-3 text-base font-bold text-white/80">
+              {milestone.sub}
+            </p>
+          </div>
         </div>
         {footer}
       </div>
@@ -3178,9 +3168,11 @@ function MilestoneCard({
             {showList && (
               <>
                 {milestone.sub && (
-                  <p className="mt-7 shrink-0 text-center text-base font-bold text-white/80">
-                    {milestone.sub}
-                  </p>
+                  <div className="mt-7 shrink-0 rounded-2xl bg-[#0072CE] px-5 py-5 text-center shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+                    <p className="text-base font-bold text-white">
+                      {milestone.sub}
+                    </p>
+                  </div>
                 )}
                 {dragSection}
               </>
@@ -3204,19 +3196,15 @@ function MilestoneCard({
       className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6"
       style={fieldStyle}
     >
-      <div className="shrink-0 pt-6 text-center">
-        <h2
-          className="text-4xl font-black leading-[1.05] sm:text-5xl"
-          style={{ color: fg }}
-        >
-          {milestone.headline}
-        </h2>
-        <p
-          className="mt-3 text-base font-bold opacity-80"
-          style={{ color: fg }}
-        >
-          {milestone.sub}
-        </p>
+      <div className="shrink-0 pt-6">
+        <div className="rounded-2xl bg-[#0072CE] px-5 py-5 text-center shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+          <h2 className="text-4xl font-black leading-[1.05] text-white sm:text-5xl">
+            {milestone.headline}
+          </h2>
+          <p className="mt-3 text-base font-bold text-white/80">
+            {milestone.sub}
+          </p>
+        </div>
       </div>
       {dragSection}
       <div className="mt-auto shrink-0 pt-7">{footer}</div>
@@ -3237,8 +3225,11 @@ function MilestoneCard({
  * path the moment it's tapped. Skip spends the game
  * without moving anything. The card stands on the deck's
  * pale-blue home field, in the checkpoint milestone's
- * layout voice: eyebrow, headline, one premise line, the
- * five songs as rows on a white sheet.
+ * layout voice: headline, one premise line, the five
+ * songs as rows on a white sheet. The card never names
+ * the bucket the songs came from — as far as the player
+ * is concerned, it's just a concert that can't fit
+ * them all.
  */
 function SetlistCard({
   game,
@@ -3263,16 +3254,13 @@ function SetlistCard({
       }}
     >
       <div className="shrink-0 pt-6 text-center">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0072CE]">
-          {SETLIST_EYEBROWS[game.bucket]}
-        </p>
-        <h2 className="mt-3 text-4xl font-black leading-[1.05] text-[#0C1220] sm:text-5xl">
-          {cut ? 'One has to go.' : 'One gets the encore.'}
+        <h2 className="text-4xl font-black leading-[1.05] text-[#0C1220] sm:text-5xl">
+          {cut ? 'Which one goes?' : 'One gets the encore.'}
         </h2>
         <p className="mt-3 text-base font-bold text-[#0C1220] opacity-80">
           {cut
-            ? 'The setlist only has room for four.'
-            : 'One of these closes the show.'}
+            ? "You're at a Weezer concert. They've only got time for four of these."
+            : "You're at a Weezer concert. The crowd wants one more."}
         </p>
       </div>
       <div className="mt-7 shrink-0 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">

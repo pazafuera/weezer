@@ -2201,16 +2201,16 @@ export default function StepInstantSort({
                         handleFaceoffWin(song, foe);
                       }
                     }}
-                    className="relative flex min-h-0 cursor-pointer flex-col items-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+                    className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
                     style={{
                       backgroundColor: CARD_GRAY,
                       // Winner takes the screen: at rest the
                       // halves split the area evenly; on a pick
                       // the loser's flex collapses to zero —
                       // fading as it shrinks — and the winner
-                      // grows into the whole area, its title
-                      // holding the top while the cover zone
-                      // below it grows into the freed height.
+                      // grows into the whole area, its cover
+                      // growing with the freed height until
+                      // the 46vw cap takes over.
                       flexGrow: beaten ? 0 : 1,
                       flexShrink: 1,
                       flexBasis: '0%',
@@ -2220,59 +2220,67 @@ export default function StepInstantSort({
                     }}
                   >
                     {/* The half IS the cover's zone: its own
-                        artwork hazes the half edge-to-edge,
-                        and the cover itself stands whole
-                        and sharp under the title — the cover
-                        names the album, so no text line has
-                        to. The stack is built to ALWAYS fit
-                        the half (Dec 8, 2026, the sweep's
-                        fix carried over): the title and the
-                        preview button are flex-none — the
-                        title's pt-6 and the preview's pb-6
-                        hold them clear of the seam and its
-                        VS badge — and the sharp cover stands
-                        in a flex-1 min-h-0 zone that absorbs
-                        whatever height is left, shrinking on
-                        short viewports instead of pushing
-                        the stack out of the half. */}
+                        artwork hazes the half edge-to-edge.
+                        The composition is horizontal (Dec 8,
+                        2026, owner's redesign — the centered
+                        title / cover / button stack this
+                        replaced first clipped, then only fit
+                        by shrinking everything): the sharp
+                        cover at the LEFT in a square box sized
+                        by the half's height and capped at
+                        46vw so the title column keeps its
+                        floor, the preview button overlaid on
+                        the cover's bottom-right corner, and
+                        the title in the column to the right,
+                        vertically centered, wrapping there if
+                        it needs to — never truncated, and
+                        nothing stacks, so there is no vertical
+                        budget left to blow. The cover names
+                        the album, so no text line has to. */}
                     <GhostCover cover={coverFor(song)} />
-                    <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
-                      {song.title}
-                    </span>
-                    <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
+                    <div
+                      className="relative shrink-0"
+                      style={{
+                        height: 'min(100%, 46vw)',
+                        aspectRatio: '1 / 1',
+                      }}
+                    >
                       <SharpCover
                         cover={coverFor(song)}
-                        className="h-full max-h-[160px] w-auto max-w-full"
+                        className="h-full w-full"
                       />
+                      {/* The preview rides ON the cover —
+                          one button per song, so the fan can
+                          listen before picking. It fades out
+                          the moment a pick starts so the
+                          winner's beat is cover-and-title
+                          only, matching the curtain that
+                          follows it. Its wrapper stops the
+                          tap's propagation, so pressing play
+                          can never register as a pick. (The
+                          half is a role="button" div — a real
+                          <button> can't hold the preview
+                          button inside it.) */}
+                      <div
+                        className="absolute bottom-2 right-2"
+                        style={{
+                          opacity: faceoffPick !== null ? 0 : 1,
+                          transition: 'opacity 480ms ease-out',
+                          pointerEvents:
+                            faceoffPick !== null ? 'none' : 'auto',
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <DeckPreviewButton
+                          key={song.id}
+                          song={song}
+                          medium
+                        />
+                      </div>
                     </div>
-                    {/* The preview rides inside the half —
-                        one small button per song, so the fan
-                        can listen before picking. It fades
-                        out the moment a pick starts so the
-                        winner's beat is title-and-cover only,
-                        matching the curtain that follows it.
-                        Its wrapper stops the tap's
-                        propagation, so pressing play can
-                        never register as a pick. (The half
-                        is a role="button" div — a real
-                        <button> can't hold the preview
-                        button inside it.) */}
-                    <div
-                      className="relative mt-3 shrink-0 pb-6"
-                      style={{
-                        opacity: faceoffPick !== null ? 0 : 1,
-                        transition: 'opacity 480ms ease-out',
-                        pointerEvents:
-                          faceoffPick !== null ? 'none' : 'auto',
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <DeckPreviewButton
-                        key={song.id}
-                        song={song}
-                        small
-                      />
-                    </div>
+                    <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+                      {song.title}
+                    </span>
                   </div>
                 );
               })}
@@ -2415,25 +2423,33 @@ export default function StepInstantSort({
             {/* The replica's treatment fills the same zone
                 the expanded winner panel's fills — the
                 whole area under the header spacer — and
-                its stack is the winner's stack built the
-                same way (flex-none title, the sharp cover
-                whole in a flex-1 zone), plus a spacer the
-                exact measure of the panel's faded-out
-                preview block (its gap, the button, and its
-                bottom padding), so nothing jumps when the
-                curtain lifts. */}
-            <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-6 text-center">
+                its composition is the winner's, built the
+                same way: the sharp cover at the left in the
+                same square box (same height rule, so it
+                lands at the same size), the title in the
+                column beside it. The preview button is not
+                replicated — the live winner's has faded out
+                by the time the curtain stands, and being
+                overlaid on the cover it leaves no geometry
+                behind. So nothing jumps when the curtain
+                lifts. */}
+            <div className="relative flex min-h-0 flex-1 flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left">
               <GhostCover cover={coverFor(curtain.song)} />
-              <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
-                {curtain.song.title}
-              </span>
-              <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
+              <div
+                className="relative shrink-0"
+                style={{
+                  height: 'min(100%, 46vw)',
+                  aspectRatio: '1 / 1',
+                }}
+              >
                 <SharpCover
                   cover={coverFor(curtain.song)}
-                  className="h-full max-h-[160px] w-auto max-w-full"
+                  className="h-full w-full"
                 />
               </div>
-              <div aria-hidden="true" className="shrink-0" style={{ height: 76 }} />
+              <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+                {curtain.song.title}
+              </span>
             </div>
           </div>
         )}
@@ -2602,9 +2618,14 @@ export default function StepInstantSort({
 function DeckPreviewButton({
   song,
   small = false,
+  medium = false,
 }: {
   song: Song;
   small?: boolean;
+  /** 44px — the face-off halves' size since the Dec 8, 2026
+   *  horizontal redesign, where the button overlays the
+   *  cover's bottom-right corner. */
+  medium?: boolean;
 }) {
   const url = PREVIEW_MAP[song.id]?.previewUrl ?? null;
   const [isPlaying, setIsPlaying] = useState(false);
@@ -2669,7 +2690,7 @@ function DeckPreviewButton({
           ? `Pause preview of ${song.title}`
           : `Play preview of ${song.title}`
       }
-      className={`flex ${small ? 'h-10 w-10' : 'h-14 w-14'} shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
+      className={`flex ${small ? 'h-10 w-10' : medium ? 'h-11 w-11' : 'h-14 w-14'} shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
         isPlaying
           ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
           : ''
@@ -2687,13 +2708,13 @@ function DeckPreviewButton({
       {isLoading ? (
         <span
           className={`block animate-spin rounded-full border-2 border-current border-t-transparent ${
-            small ? 'h-4 w-4' : 'h-5 w-5'
+            small || medium ? 'h-4 w-4' : 'h-5 w-5'
           }`}
         />
       ) : isPlaying ? (
         <span
           className={`font-black leading-none tracking-tighter ${
-            small ? 'text-xs' : 'text-sm'
+            small || medium ? 'text-xs' : 'text-sm'
           }`}
         >
           ||
@@ -2701,7 +2722,7 @@ function DeckPreviewButton({
       ) : (
         <span
           className={`ml-0.5 font-black leading-none ${
-            small ? 'text-sm' : 'text-lg'
+            small || medium ? 'text-sm' : 'text-lg'
           }`}
         >
           ▶

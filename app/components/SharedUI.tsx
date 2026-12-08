@@ -108,12 +108,16 @@ export function SortingIncompleteNotice({
     ? scopeIds.filter((id) => triageMap[id] !== undefined).length
     : countCategorizedSongs(triageMap);
   if (sortedCount >= total) return null;
+  // Copy rewritten Dec 8, 2026 (owner): the old "…of {total}
+  // songs sorted. This page covers only those." read as
+  // technical, not human. The catalog total is gone on
+  // purpose — "so far" carries it.
   if (compact) {
     return (
       <div className="bg-[#FFC72C] rounded-2xl px-3.5 py-2 shadow-[0_8px_20px_rgba(12,18,32,0.18)]">
         <p className="text-xs font-bold text-slate-950 leading-snug text-center">
-          Haven&apos;t finished sorting — {sortedCount} of {total} songs
-          sorted. This page covers only those.{' '}
+          You&apos;ve sorted {sortedCount} songs so far. This page only
+          uses those — sort more to bring in the rest.{' '}
           <button
             type="button"
             onClick={onKeepSorting}
@@ -128,8 +132,8 @@ export function SortingIncompleteNotice({
   return (
     <div className="bg-[#FFC72C] rounded-[28px] px-4 py-[15px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
       <p className="text-sm sm:text-base font-bold text-slate-950 leading-snug text-center">
-        You haven&apos;t finished sorting — {sortedCount} of {total} songs
-        sorted. This page only covers the songs you&apos;ve sorted so far.{' '}
+        You&apos;ve sorted {sortedCount} songs so far. This page only
+        uses those — sort more to bring in the rest.{' '}
         <button
           type="button"
           onClick={onKeepSorting}

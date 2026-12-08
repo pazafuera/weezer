@@ -398,9 +398,7 @@ interface MilestoneData {
   headline: string;
   /** The checkpoint-only card's sub-line. On an album
    *  card the tallies are computed live by the card (they
-   *  must follow re-bucketing edits), so this carries
-   *  only the combined card's checkpoint note — "That's
-   *  also song #N." — or nothing. */
+   *  must follow re-bucketing edits), so this is empty. */
   sub: string;
   /** The albums this card celebrates, in finish order —
    *  empty on a checkpoint-only card. The card renders a
@@ -408,9 +406,10 @@ interface MilestoneData {
    *  and the album's songs with editable buckets. */
   albums: string[];
   /** The count checkpoint this card marks (40/60/…/200),
-   *  or null on an album-only card. A combined card carries
-   *  both albums and a checkpoint. Checkpoint cards show
-   *  the fan's ranking as a paginated drag list. */
+   *  or null on an album card — the two never combine: a
+   *  checkpoint crossed on an album card's verdict is
+   *  consumed silently instead. Checkpoint cards show the
+   *  fan's ranking as a paginated drag list. */
   checkpoint: number | null;
   /** The freshest eligible insight at trigger time, shown
    *  above the buttons — the can't-miss surface for it. */
@@ -584,7 +583,7 @@ const albumFacts = (
   const lines: string[] = [];
   const standing = albumStandings(ranked).get(album);
   if (standing !== undefined) {
-    lines.push(`${album} is your #${standing} favorite album so far.`);
+    lines.push(`Your #${standing} album so far.`);
   }
   const community = communityAlbumRank(album, lists, maps, loaded);
   if (community !== null) {
@@ -592,7 +591,7 @@ const albumFacts = (
   }
   const top = ranked.find((s) => s.album === album);
   if (top) {
-    lines.push(`Your top ${album} song: ${top.title}.`);
+    lines.push(`Top song: ${top.title}.`);
   }
   return lines.slice(0, 2);
 };
@@ -1021,9 +1020,10 @@ export default function StepInstantSort({
 
   // Milestone cards: one event per display, the kind
   // carried by the event name — the analytics row has no
-  // properties channel. A combined album + checkpoint card
-  // is both occurrences at once, so it fires both names.
-  // The ref set is the per-occurrence guard: milestone
+  // properties channel. Album and checkpoint cards never
+  // combine, so an id carries exactly one kind (a
+  // checkpoint consumed by an album card's verdict fires
+  // nothing). The ref set is the per-occurrence guard: milestone
   // ids are one-way by design (shownMilestoneIdsRef), and
   // this keeps a re-render or remount from counting one
   // twice.
@@ -1229,10 +1229,13 @@ export default function StepInstantSort({
    *  an album card serves only once MIN_MILESTONE_GAP
    *  verdicts have passed since the last card shown —
    *  inside the window the album is HELD, and a later
-   *  verdict serves it once the gap has passed, while the
-   *  next checkpoint folds it (and any album finishing on
-   *  that same verdict) into one combined card. Two albums
-   *  held together serve as one card naming both. The card
+   *  verdict serves it once the gap has passed. An album
+   *  card never pairs with a checkpoint: when both land
+   *  on one verdict the album serves alone and the
+   *  checkpoint is consumed silently (never shown, never
+   *  re-served — the next checkpoint is simply the next
+   *  multiple of 20). Two albums held together serve as
+   *  one card naming both. The card
    *  adopts the freshest eligible insight at serve time
    *  (marked shown, so the ticker won't repeat it) —
    *  milestones are where an insight can't be missed. */
@@ -1282,30 +1285,45 @@ export default function StepInstantSort({
 
     let albums: AlbumFinish[] = [];
     let serveCheckpoint: number | null = null;
-    if (checkpoint !== null) {
-      // A checkpoint anchors: held albums fold into it,
-      // along with an album finishing on this very verdict.
+    // A checkpoint crossed on a verdict where an album
+    // card serves is consumed silently: marked shown
+    // below so it never re-serves, but it never appears
+    // on the card — no note, no drag list, no checkpoint
+    // event. (Mark's ruling: two milestones at once → the
+    // album completion wins.)
+    let consumedCheckpoint: number | null = null;
+    // Which albums can take a card on this verdict? A
+    // fresh finish serves once the gap has passed (or on
+    // the final verdict, where held albums flush rather
+    // than be lost); held albums serve under the same
+    // conditions, a fresh finish riding along.
+    const albumServable =
+      (finished !== null || heldAlbumsRef.current.length > 0) &&
+      (gapPassed || finalVerdict);
+    if (albumServable) {
       albums = [...heldAlbumsRef.current];
-      if (finished) albums.push(finished);
       heldAlbumsRef.current = [];
-      serveCheckpoint = checkpoint;
-    } else if (finished !== null && !gapPassed && !finalVerdict) {
-      // Too soon after the last card: hold this album. It
-      // is not marked shown and not dropped — a later
+      if (finished) albums.push(finished);
+      if (checkpoint !== null) consumedCheckpoint = checkpoint;
+    } else if (finished !== null && checkpoint === null) {
+      // Too soon after the last card, and no checkpoint
+      // crossing to anchor this verdict: hold this album.
+      // It is not marked shown and not dropped — a later
       // verdict serves it once the gap has passed.
       heldAlbumsRef.current = [...heldAlbumsRef.current, finished];
       return null;
-    } else if (
-      heldAlbumsRef.current.length > 0 &&
-      (gapPassed || finalVerdict)
-    ) {
-      // The gap has passed: held albums take their card,
-      // with this verdict's own finish riding along.
-      albums = heldAlbumsRef.current;
-      heldAlbumsRef.current = [];
-      if (finished) albums.push(finished);
-    } else if (finished !== null) {
-      albums = [finished];
+    } else if (checkpoint !== null) {
+      // The checkpoint serves alone, the moment it
+      // crosses. An album finishing inside the gap window
+      // on this same verdict is held for a later verdict
+      // rather than paired with it.
+      if (finished !== null) {
+        heldAlbumsRef.current = [
+          ...heldAlbumsRef.current,
+          finished,
+        ];
+      }
+      serveCheckpoint = checkpoint;
     } else {
       return null;
     }
@@ -1326,15 +1344,10 @@ export default function StepInstantSort({
               .join(', ')} and ${albums[albums.length - 1].album}`;
       headline = `That's every ${names} song.`;
       // The tallies are the card's to compute live (its
-      // re-bucketing edits move them); this sub carries
-      // only the combined card's checkpoint note.
-      sub =
-        serveCheckpoint !== null
-          ? `That's also song #${serveCheckpoint}.`
-          : '';
-      if (serveCheckpoint !== null) {
-        id += `+checkpoint:${serveCheckpoint}`;
-      }
+      // re-bucketing edits move them); the sub stays
+      // empty — an album card never carries a checkpoint
+      // note or the checkpoint's drag list.
+      sub = '';
     } else if (serveCheckpoint !== null) {
       id = `checkpoint:${serveCheckpoint}`;
       headline = `${serveCheckpoint} songs sorted.`;
@@ -1348,6 +1361,12 @@ export default function StepInstantSort({
     for (const a of albums) shown.add(`album:${a.album}`);
     if (serveCheckpoint !== null) {
       shown.add(`checkpoint:${serveCheckpoint}`);
+    }
+    if (consumedCheckpoint !== null) {
+      // Consumed, not shown: recorded so the crossing is
+      // never planned again, but the card above carries
+      // no trace of it.
+      shown.add(`checkpoint:${consumedCheckpoint}`);
     }
     lastMilestoneDealtRef.current = nextDealt;
 
@@ -2804,8 +2823,7 @@ function TickerLine({
  * song can change buckets right there on the card. A count
  * checkpoint stands on the deck's pale-blue home field,
  * its headline and sub-line riding on a brand-blue slab. A
- * checkpoint card (and a combined card, below its album
- * sections) puts the fan's ranking under the headline as
+ * checkpoint card puts the fan's ranking under the headline as
  * the payoff's drag list on a white sheet — the break
  * doubles as a tune-up — and the card scrolls when the
  * lists need the room. The freshest insight rides as a
@@ -2925,8 +2943,7 @@ function MilestoneCard({
   );
 
   // The checkpoint's drag-list section — the checkpoint
-  // layout's own, and on a combined card it follows the
-  // album sections.
+  // layout's own.
   const dragSection = showList ? (
     <div className="mt-7 shrink-0">
       <p
@@ -3128,16 +3145,15 @@ function MilestoneCard({
   }
 
   if (hasAlbums) {
-    // Album (or combined) card: the field is the card's
-    // gray, the scroll lives in an inner container, and
-    // the finished album's cover stands in a band under
-    // the headline — the whole artwork sharp and whole
-    // over its own haze, at a natural size, not a
-    // backdrop stretched behind the whole scroll. Album
-    // sections first; on a combined card the checkpoint's
-    // note and its drag-list section follow. The inner
-    // scroller is the drag list's auto-scroll container,
-    // like the payoff's root is for its own list.
+    // Album card: the field is the card's gray, the
+    // scroll lives in an inner container, and the
+    // finished album's cover stands in a band under the
+    // headline — the whole artwork sharp and whole over
+    // its own haze, at a natural size, not a backdrop
+    // stretched behind the whole scroll. The album
+    // sections follow the cover band. The inner scroller
+    // is the drag list's auto-scroll container, like the
+    // payoff's root is for its own list.
     return (
       <div
         className="relative flex min-h-0 flex-1 flex-col"

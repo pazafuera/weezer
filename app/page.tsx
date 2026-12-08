@@ -385,18 +385,39 @@ export default function WeezerRankerPage() {
       {step === 'owner_stats' && <SiteStats />}
 
       {/* The rank-depth question (owner, Nov 20, 2026): the
-          one up-front ask at the end of sorting, rendered
-          over the triage screen the fan just finished. */}
+          one up-front ask at the end of sorting. Since the
+          Dec 2026 reskin it stands as a full-screen takeover
+          on the dot-grid field, a decision moment like the
+          deck's milestones; the quiet ✕ leaves for the
+          dashboard WITHOUT answering — no flags or decisions
+          are written, and the finish gates simply ask again
+          next time sorting completes. */}
       {rankDepthPrompt && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#0C1220]/50 p-4 sm:items-center"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#E9F4FC] p-4"
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+            backgroundSize: '22px 22px',
+          }}
           role="dialog"
           aria-modal="true"
           aria-label="How far down do you want to rank?"
         >
-          <div className="w-full max-w-md space-y-4 rounded-[28px] bg-white p-5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+          <div className="refine-stage-in relative w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={() => {
+                setRankDepthPrompt(false);
+                navigateTo('dashboard');
+              }}
+              className="absolute right-3 top-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-base font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+            >
+              ✕
+            </button>
             <h3
-              className="text-[24px] font-black leading-tight text-[#0C1220]"
+              className="pr-10 text-[24px] font-black leading-tight text-[#0C1220]"
             >
               You&rsquo;ve ranked {countCategorizedSongs(triageMap)} songs
             </h3>
@@ -456,9 +477,6 @@ export default function WeezerRankerPage() {
             >
               Start ranking →
             </button>
-            <p className="text-center text-xs font-bold text-[#3D4A63]">
-              Then: review your list, and get your Sweater Thread.
-            </p>
           </div>
         </div>
       )}

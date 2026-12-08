@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Song, BucketType } from '../data/constants';
+import {
+  Song,
+  BucketType,
+  ALBUM_NAME_TO_ID,
+  ALBUMS_BY_ID,
+  BSIDE_ORIGIN_ALBUM
+} from '../data/constants';
 import { AudioPreviewButton, SortingIncompleteNotice } from './SharedUI';
 import type { TriageValue } from '../context/WeezerContext';
 
@@ -82,6 +88,91 @@ interface ActivePass {
 
 const BAND_NAMES = ['Best', 'Middle', 'Low'] as const;
 
+/** The song's album cover from the canonical registry —
+ *  a B-side wears its ORIGIN album's cover, exactly as
+ *  the deck resolves it (StepInstantSort's coverFor). */
+const coverFor = (song: Song): string | null => {
+  const id = ALBUM_NAME_TO_ID[BSIDE_ORIGIN_ALBUM[song.id] ?? song.album];
+  return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
+};
+
+/**
+ * STABLE VIEWPORT HEIGHT — the takeover pins itself to a
+ * measured pixel height (visualViewport), re-adopted only
+ * when the WIDTH changes with the resize (rotation, a real
+ * window resize). Height-only resizes are mobile chrome
+ * showing/hiding and are ignored, so a swipe can never
+ * resize the screen mid-gesture. Returns null until
+ * measured, so the caller can fall back to its `100dvh`
+ * class for the first paint. (The sweep's copy of this
+ * hook lives in Step1_5Matchups.tsx.)
+ */
+function useStableViewportHeight(): number | null {
+  const [height, setHeight] = useState<number | null>(null);
+  const widthRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const measure = () => {
+      const vv = window.visualViewport;
+      return {
+        w: vv ? vv.width : window.innerWidth,
+        h: vv ? vv.height : window.innerHeight,
+      };
+    };
+    const apply = () => {
+      const m = measure();
+      if (
+        widthRef.current === null ||
+        Math.abs(m.w - widthRef.current) > 1
+      ) {
+        widthRef.current = m.w;
+        setHeight(m.h);
+      }
+    };
+    apply();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', apply);
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    return () => {
+      vv?.removeEventListener('resize', apply);
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', apply);
+    };
+  }, []);
+
+  return height;
+}
+
+/**
+ * SCROLL LOCK — while the takeover stands, the page behind
+ * it must not scroll or rubber-band: html and body are held
+ * at overflow hidden with overscroll suppressed, and both
+ * are restored to whatever they were on unmount.
+ */
+function useScrollLock() {
+  useEffect(() => {
+    const body = document.body;
+    const root = document.documentElement;
+    const prev = {
+      bodyOverflow: body.style.overflow,
+      bodyOverscroll: body.style.overscrollBehavior,
+      rootOverflow: root.style.overflow,
+      rootOverscroll: root.style.overscrollBehavior,
+    };
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+    return () => {
+      body.style.overflow = prev.bodyOverflow;
+      body.style.overscrollBehavior = prev.bodyOverscroll;
+      root.style.overflow = prev.rootOverflow;
+      root.style.overscrollBehavior = prev.rootOverscroll;
+    };
+  }, []);
+}
+
 export default function Step1_5SplitPass({
   songs,
   bucket,
@@ -107,6 +198,31 @@ export default function Step1_5SplitPass({
 
   const [pass, setPass] = useState<ActivePass | null>(null);
   const [doneScope, setDoneScope] = useState<string | null>(null);
+
+  // The takeover stands at a measured, pinned height and
+  // the page behind it is scroll-locked for its whole life
+  // (see the two hooks above) — a swipe can never resize
+  // the screen or scroll what's under it.
+  const stableHeight = useStableViewportHeight();
+  useScrollLock();
+
+  // PLACEMENT FLIGHT (Dec 2026 reskin): a placed card first
+  // flies to its third (~210ms), then the placement commits
+  // through commitPlace — whose body is the original place()
+  // verbatim (band rebuild, scoped splice-back, persist,
+  // apply). The flight is presentation only; input is inert
+  // while it runs.
+  const [exitFlight, setExitFlight] = useState<{ dx: number; dy: number } | null>(null);
+  const flightTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (flightTimerRef.current !== null) {
+        window.clearTimeout(flightTimerRef.current);
+      }
+    },
+    []
+  );
 
   const startPass = (
     scopeKey: string,
@@ -163,6 +279,35 @@ export default function Step1_5SplitPass({
   };
 
   const place = (band: Band) => {
+    if (!pass || pass.queue.length === 0 || exitFlight) return;
+    // Flight geometry: from the card's REST center (its
+    // live rect includes any drag offset, so subtract the
+    // offset back out) to the target zone's center. If the
+    // refs aren't measurable, fall back to a short drop.
+    let dx = 0;
+    let dy = 160;
+    const cardEl = cardRef.current;
+    const zoneEl = zoneRefs.current[band];
+    if (cardEl && zoneEl) {
+      const cr = cardEl.getBoundingClientRect();
+      const zr = zoneEl.getBoundingClientRect();
+      const restCx = cr.left + cr.width / 2 - (drag?.dx ?? 0);
+      const restCy = cr.top + cr.height / 2 - (drag?.dy ?? 0);
+      dx = zr.left + zr.width / 2 - restCx;
+      dy = zr.top + zr.height / 2 - restCy;
+    }
+    dragStart.current = null;
+    setDrag(null);
+    setHoverZone(null);
+    setExitFlight({ dx, dy });
+    flightTimerRef.current = window.setTimeout(() => {
+      flightTimerRef.current = null;
+      setExitFlight(null);
+      commitPlace(band);
+    }, 210);
+  };
+
+  const commitPlace = (band: Band) => {
     if (!pass || pass.queue.length === 0) return;
     const song = pass.queue[0];
     const placed: PlacedPair[] = [...pass.placed, [song.id, band]];
@@ -200,7 +345,7 @@ export default function Step1_5SplitPass({
   };
 
   const undo = () => {
-    if (!pass || pass.placed.length === 0) return;
+    if (!pass || pass.placed.length === 0 || exitFlight) return;
     const placed = pass.placed.slice(0, -1);
     const [lastId] = pass.placed[pass.placed.length - 1];
     const song = pass.base.find((s) => s.id === lastId);
@@ -233,7 +378,7 @@ export default function Step1_5SplitPass({
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (!pass || pass.queue.length === 0) return;
+    if (!pass || pass.queue.length === 0 || exitFlight) return;
     dragStart.current = { x: e.clientX, y: e.clientY };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setDrag({ dx: 0, dy: 0 });
@@ -250,10 +395,15 @@ export default function Step1_5SplitPass({
   const handlePointerUp = (e: React.PointerEvent) => {
     if (!dragStart.current) return;
     const zone = zoneAt(e.clientX, e.clientY);
+    if (zone !== null) {
+      // place() clears the drag state itself — it still
+      // needs the drag offset for its flight geometry.
+      place(zone);
+      return;
+    }
     dragStart.current = null;
     setDrag(null);
     setHoverZone(null);
-    if (zone !== null) place(zone);
   };
 
   const zoneBounds = pass
@@ -266,6 +416,7 @@ export default function Step1_5SplitPass({
     : [0, 0, 0, 0];
 
   const current = pass && pass.queue.length > 0 ? pass.queue[0] : null;
+  const currentCover = current ? coverFor(current) : null;
   const placedCount = pass ? pass.placed.length : 0;
   const totalInPass = pass ? pass.end - pass.start : 0;
   const bandCounts: [number, number, number] = [0, 0, 0];
@@ -276,7 +427,16 @@ export default function Step1_5SplitPass({
   const third2 = Math.ceil((2 * n) / 3);
 
   return (
-    <div className="flex flex-col h-[80vh] py-6 px-4 max-w-lg mx-auto animate-in fade-in duration-500">
+    <div
+      className="fixed inset-x-0 top-0 z-40 flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[#E9F4FC]"
+      style={{
+        backgroundImage:
+          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+        backgroundSize: '22px 22px',
+        ...(stableHeight !== null ? { height: stableHeight } : {}),
+      }}
+    >
+    <div className="refine-stage-in mx-auto flex h-full w-full max-w-lg flex-col px-4 py-6">
       {triageMap && onKeepSorting && (
         <div className="shrink-0 mb-4">
           <SortingIncompleteNotice triageMap={triageMap} onKeepSorting={onKeepSorting} />
@@ -304,8 +464,10 @@ export default function Step1_5SplitPass({
 
           {/* THE SONG CARD — the drag handle. shrink-0 and the
               fixed column are the matchup discipline: this
-              screen never scrolls. */}
-          <div className="shrink-0 flex justify-center mb-4 px-1">
+              screen never scrolls. The wrapper is keyed by
+              song and carries the rise entrance, so each new
+              card slides in as the placed one flies off. */}
+          <div key={current.id} className="refine-stage-in shrink-0 flex justify-center mb-4 px-1">
             <div
               ref={cardRef}
               role="button"
@@ -314,16 +476,33 @@ export default function Step1_5SplitPass({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className="w-full max-w-sm bg-white rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-5 pt-4 pb-5 text-center cursor-grab active:cursor-grabbing touch-none select-none"
+              className="w-full max-w-sm bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-5 pt-4 pb-5 text-center cursor-grab active:cursor-grabbing touch-none select-none"
               style={{
-                transform: drag
+                transform: exitFlight
+                  ? `translate(${exitFlight.dx}px, ${exitFlight.dy}px) scale(0.94)`
+                  : drag
                   ? `translate(${drag.dx}px, ${drag.dy}px) rotate(${Math.max(-6, Math.min(6, drag.dx * 0.04))}deg) scale(1.03)`
                   : undefined,
-                transition: drag ? 'none' : 'transform 200ms ease',
-                zIndex: drag ? 30 : undefined,
+                opacity: exitFlight ? 0.85 : undefined,
+                transition: exitFlight
+                  ? 'transform 210ms ease-in, opacity 210ms ease-in'
+                  : drag
+                  ? 'none'
+                  : 'transform 200ms ease',
+                zIndex: drag || exitFlight ? 30 : undefined,
                 position: 'relative'
               }}
             >
+              {currentCover && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={currentCover}
+                    alt=""
+                    className="mx-auto mb-3 h-20 w-20 rounded-xl object-cover shadow-[0_8px_20px_rgba(12,18,32,0.18)]"
+                  />
+                </>
+              )}
               <h3 className={`font-black text-2xl sm:text-3xl leading-tight text-[#0C1220] line-clamp-3 mb-2`}>
                 {current.title}
               </h3>
@@ -331,7 +510,7 @@ export default function Step1_5SplitPass({
                 {current.album}
               </p>
               <div className="flex justify-center" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-                <AudioPreviewButton id={current.id} title={current.title} album={current.album} />
+                <AudioPreviewButton id={current.id} title={current.title} album={current.album} large />
               </div>
             </div>
           </div>
@@ -346,10 +525,10 @@ export default function Step1_5SplitPass({
                 ref={(el) => { zoneRefs.current[b] = el; }}
                 type="button"
                 onClick={() => place(b)}
-                className={`flex-1 rounded-[14px] border-[2.5px] border-slate-300 px-4 flex items-center justify-between transition-all cursor-pointer ${
+                className={`flex-1 rounded-2xl px-4 flex items-center justify-between transition-all cursor-pointer ${
                   hoverZone === b
-                    ? 'bg-amber-400 shadow-[0_6px_18px_rgba(12,18,32,0.10)] scale-[1.01]'
-                    : 'bg-white shadow-[0_2px_8px_rgba(12,18,32,0.06)]'
+                    ? 'bg-[#FFC72C] shadow-[0_14px_30px_rgba(12,18,32,0.08)] scale-[1.01]'
+                    : 'bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]'
                 }`}
               >
                 <span className={`font-black text-xl text-[#0C1220]`}>
@@ -369,8 +548,8 @@ export default function Step1_5SplitPass({
             <button
               type="button"
               onClick={undo}
-              className={`min-h-[44px] px-2 text-sm font-black underline underline-offset-4 cursor-pointer ${
-                placedCount > 0 ? 'text-[#3D4A63] hover:text-[#0C1220]' : 'invisible'
+              className={`min-h-[44px] rounded-full bg-white px-4 text-sm font-black text-[#3D4A63] shadow-[0_2px_8px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer ${
+                placedCount > 0 ? 'hover:text-[#0C1220]' : 'invisible'
               }`}
             >
               ↩ Undo
@@ -378,7 +557,7 @@ export default function Step1_5SplitPass({
             <button
               type="button"
               onClick={onExit}
-              className="min-h-[44px] px-2 text-sm font-black text-[#3D4A63] underline underline-offset-4 hover:text-[#0C1220] cursor-pointer"
+              className="min-h-[44px] rounded-full bg-white px-4 text-sm font-black text-[#3D4A63] shadow-[0_2px_8px_rgba(12,18,32,0.08)] transition hover:text-[#0C1220] active:scale-[0.98] cursor-pointer"
             >
               {placedCount === 0 ? 'Skip for now' : 'Finish later'}
             </button>
@@ -413,7 +592,7 @@ export default function Step1_5SplitPass({
                 onClick={() =>
                   startPass(t.key, `Split the ${t.label.toLowerCase()}`, [t.label], t.start, t.end, songsRef.current)
                 }
-                className="flex-1 rounded-[14px] border-[2.5px] border-slate-300 bg-white shadow-[0_2px_8px_rgba(12,18,32,0.06)] px-4 flex items-center justify-between cursor-pointer"
+                className="flex-1 rounded-2xl bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-4 flex items-center justify-between transition-all active:scale-[0.98] cursor-pointer"
               >
                 <span className={`font-black text-xl text-[#0C1220]`}>
                   {t.label}
@@ -429,13 +608,14 @@ export default function Step1_5SplitPass({
             <button
               type="button"
               onClick={onExit}
-              className="min-h-[44px] px-4 text-sm font-black text-[#0C1220] underline underline-offset-4 cursor-pointer"
+              className="min-h-[44px] rounded-full bg-white px-5 text-sm font-black text-[#0C1220] shadow-[0_2px_8px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer"
             >
               Done — back to the list
             </button>
           </div>
         </>
       )}
+    </div>
     </div>
   );
 }

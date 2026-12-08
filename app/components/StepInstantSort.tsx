@@ -88,6 +88,17 @@ import { exportNodeAsPng } from './shareables/exportImage';
  * landed in, so new tranches keep sharpening the order
  * the earlier ones built.
  *
+ * Setlist games share the milestones' pacing: when a
+ * bucket grows past its size threshold (Bangers 8,
+ * Slaps 12, Mids 16, then every that-many more), five of
+ * its highest seats are dealt as a concert problem —
+ * cut one to the bucket's bottom, or give one the encore
+ * and the bucket's top, the framings alternating down
+ * the sort. The picks are real refinement, committed
+ * through the same reorder path as the drag lists; the
+ * game is a break that leaves the ranking sharper than
+ * it found it.
+ *
  * Card changes are entrances, not cuts: a new song or
  * face-off slides forward into place, milestones rise
  * gently, and the payoff rises a touch slower — arriving
@@ -374,6 +385,7 @@ type Card =
   | { kind: 'song'; song: Song }
   | { kind: 'faceoff'; a: Song; b: Song; closing: boolean }
   | { kind: 'milestone'; milestone: MilestoneData }
+  | { kind: 'setlist'; game: SetlistGameData }
   | { kind: 'payoff' };
 
 /** A widened-phase milestone beat: an album completed or a
@@ -417,6 +429,45 @@ const CHECKPOINTS = [40, 60, 80, 100, 120, 140, 160, 180, 200];
  *  passed, or folded into the next checkpoint card.
  *  Checkpoints themselves are never held. */
 const MIN_MILESTONE_GAP = 10;
+
+/** The buckets a setlist game can deal from — the three a
+ *  fan actually argues about. Skip and Trash never deal. */
+type SetlistBucket = 'banger' | 'slaps' | 'mid';
+
+/** A setlist game, dealt and ready to serve: five songs
+ *  from one bucket, highest-seated first, and the framing
+ *  this serving carries — the framings strictly alternate
+ *  across the whole sort (odd games cut, even games give
+ *  the encore). */
+interface SetlistGameData {
+  id: string;
+  bucket: SetlistBucket;
+  framing: 'cut' | 'encore';
+  songs: Song[];
+}
+
+/** When a bucket earns a setlist game: the first game at
+ *  `first` songs in the bucket, then another every `step`
+ *  more. Counts are the live tallies over the whole
+ *  catalog — the opening 20's verdicts included — so a fan
+ *  who widens already past a threshold is owed the game
+ *  early in the widened phase. */
+const SETLIST_RULES: {
+  bucket: SetlistBucket;
+  first: number;
+  step: number;
+}[] = [
+  { bucket: 'banger', first: 8, step: 8 },
+  { bucket: 'slaps', first: 12, step: 12 },
+  { bucket: 'mid', first: 16, step: 16 },
+];
+
+/** The setlist card's eyebrow per bucket. */
+const SETLIST_EYEBROWS: Record<SetlistBucket, string> = {
+  banger: 'YOUR BANGERS',
+  slaps: 'YOUR SLAPS',
+  mid: 'YOUR MIDS',
+};
 
 /** An album completion, captured at the verdict that
  *  finished it: just the album's name. The card computes
@@ -722,6 +773,54 @@ export default function StepInstantSort({
    *  Null until the widened phase shows its first card. */
   const lastMilestoneDealtRef = useRef<number | null>(null);
 
+  // ── Setlist games ───────────────────────────────────────
+  // A second widened-phase interrupt, sharing the
+  // milestone pacing system: a bucket crossing its size
+  // threshold queues ONE game for that bucket; the game
+  // serves at a verdict boundary once the shared gap
+  // (10 verdicts since the last interrupt of any kind —
+  // milestone, setlist game, or the payoff) has passed,
+  // at most one per 20-verdict stint, and never ahead of
+  // a milestone due at the same boundary. Serving one
+  // resets the shared clock exactly like a milestone
+  // does (lastMilestoneDealtRef above is that clock).
+  /** Buckets with a game queued, in the order they
+   *  crossed. A queued game is never dropped — it waits
+   *  for the next eligible boundary. */
+  const setlistQueueRef = useRef<SetlistBucket[]>([]);
+  /** Each bucket's next uncrossed threshold. Null until
+   *  the first widened verdict initializes it to the
+   *  series' first value — so a threshold crossed before
+   *  the widen (during the opening 20, or in an earlier
+   *  session) still owes its game. */
+  const setlistNextThresholdRef = useRef<
+    Record<SetlistBucket, number | null>
+  >({ banger: null, slaps: null, mid: null });
+  /** Songs already dealt in a setlist game this sort,
+   *  per bucket — the deal prefers fresh songs and only
+   *  repeats once a bucket runs short of them. */
+  const setlistDealtRef = useRef<
+    Record<SetlistBucket, Set<string>>
+  >({ banger: new Set(), slaps: new Set(), mid: new Set() });
+  /** Games served this sort — its parity is the framing
+   *  alternation (odd games cut, even games encore), and
+   *  it names each game for keying. */
+  const setlistServedRef = useRef(0);
+  /** Total dealt when the last setlist game served —
+   *  the setlist side of the shared interrupt clock. */
+  const lastSetlistDealtRef = useRef<number | null>(null);
+  /** The stint the last setlist game served in — at most
+   *  one game per 20-verdict stint. */
+  const lastSetlistStintRef = useRef<number | null>(null);
+  /** Total dealt when the payoff interrupted — the
+   *  opening's interrupt counts on the shared clock, so
+   *  the widened phase's first games wait out the same
+   *  gap a milestone would. Set as the deck widens. */
+  const payoffInterruptDealtRef = useRef<number | null>(null);
+  /** The setlist game already acted on (picked or
+   *  skipped) — a double-tap can never commit twice. */
+  const setlistActedRef = useRef<string | null>(null);
+
   // ── Live insight ticker ─────────────────────────────────
   // The deck's only in-flight commentary (it replaced the
   // top-so-far card). It speaks sparingly, at playing rhythm:
@@ -838,7 +937,9 @@ export default function StepInstantSort({
         ? `faceoff:${pairKey(card.a.id, card.b.id)}`
         : card.kind === 'milestone'
           ? `milestone:${card.milestone.id}`
-          : 'payoff';
+          : card.kind === 'setlist'
+            ? `setlist:${card.game.id}`
+            : 'payoff';
   const lastCardKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (lastCardKeyRef.current !== currentCardKey) {
@@ -1293,6 +1394,111 @@ export default function StepInstantSort({
     };
   };
 
+  /** Setlist triggers, read off a widened verdict's
+   *  post-verdict map: a bucket whose live tally has
+   *  reached its next threshold queues ONE game (a bucket
+   *  already queued doesn't queue twice), and the
+   *  threshold advances past the current tally — so a
+   *  jump (a milestone card's re-bucketing can move
+   *  several songs at once) owes one game, not a backlog.
+   *  Tallies run over the whole catalog, the opening 20's
+   *  verdicts included. */
+  const noteSetlistTriggers = (
+    nextMap: Record<string, TriageValue>
+  ) => {
+    for (const rule of SETLIST_RULES) {
+      const count = FULL_ORDER.filter(
+        (s) => nextMap[s.id] === rule.bucket
+      ).length;
+      let next =
+        setlistNextThresholdRef.current[rule.bucket] ??
+        rule.first;
+      if (count >= next) {
+        if (!setlistQueueRef.current.includes(rule.bucket)) {
+          setlistQueueRef.current = [
+            ...setlistQueueRef.current,
+            rule.bucket,
+          ];
+        }
+        next =
+          rule.first +
+          rule.step *
+            (Math.floor((count - rule.first) / rule.step) + 1);
+      }
+      setlistNextThresholdRef.current[rule.bucket] = next;
+    }
+  };
+
+  /** Take the head of the setlist queue, if this boundary
+   *  may serve it. Pacing is the milestone system's: at
+   *  least MIN_MILESTONE_GAP verdicts since the last
+   *  interrupt of any kind (a milestone card, a setlist
+   *  game, or the payoff), and at most one game per
+   *  20-verdict stint. On the deck's final verdict both
+   *  limits lift — a queued game gets its serve rather
+   *  than being lost with the finish. Serving resets the
+   *  shared gap clock exactly like a milestone does.
+   *  Returns null (the game stays queued) when the
+   *  boundary may not serve, or when the bucket can't
+   *  field four songs. */
+  const takeSetlistGame = (
+    nextDealt: number,
+    nextMaster: Song[],
+    nextMap: Record<string, TriageValue>,
+    finalVerdict: boolean
+  ): SetlistGameData | null => {
+    const bucket = setlistQueueRef.current[0];
+    if (bucket === undefined) return null;
+    if (!finalVerdict) {
+      const lastInterrupt = Math.max(
+        lastMilestoneDealtRef.current ?? -Infinity,
+        lastSetlistDealtRef.current ?? -Infinity,
+        payoffInterruptDealtRef.current ?? -Infinity
+      );
+      if (nextDealt - lastInterrupt < MIN_MILESTONE_GAP) {
+        return null;
+      }
+      const stint = Math.floor(
+        (nextDealt - 1 - DUO_DECK.length) / 20
+      );
+      if (
+        lastSetlistStintRef.current !== null &&
+        stint <= lastSetlistStintRef.current
+      ) {
+        return null;
+      }
+    }
+    // Deal: the bucket's five highest seats, fresh songs
+    // (never dealt in a game this sort) first, already-
+    // dealt ones filling only what fresh can't.
+    const seated = nextMaster.filter(
+      (s) => nextMap[s.id] === bucket
+    );
+    if (seated.length < 4) return null;
+    const dealtIds = setlistDealtRef.current[bucket];
+    const fresh = seated.filter((s) => !dealtIds.has(s.id));
+    const repeats = seated.filter((s) => dealtIds.has(s.id));
+    const songs = [...fresh, ...repeats].slice(0, 5);
+    // Serve: consume the queue entry, mark the deal, set
+    // the framing by the alternation, and reset the
+    // shared clocks.
+    setlistQueueRef.current = setlistQueueRef.current.slice(1);
+    for (const s of songs) dealtIds.add(s.id);
+    setlistServedRef.current += 1;
+    const served = setlistServedRef.current;
+    lastSetlistDealtRef.current = nextDealt;
+    lastMilestoneDealtRef.current = nextDealt;
+    lastSetlistStintRef.current = Math.floor(
+      (nextDealt - 1 - DUO_DECK.length) / 20
+    );
+    return {
+      id: `${bucket}:${served}`,
+      bucket,
+      framing: served % 2 === 1 ? 'cut' : 'encore',
+      songs,
+    };
+  };
+
   const lock = (): boolean => {
     if (lockRef.current) return true;
     lockRef.current = true;
@@ -1372,6 +1578,14 @@ export default function StepInstantSort({
         ? planMilestone(song, triageMap, nextMap, nextMaster)
         : null;
 
+    // Setlist triggers read off the same post-verdict
+    // map: a bucket that crossed its threshold with this
+    // verdict queues its game. Serving is decided in the
+    // advance below, behind the face-off and milestone
+    // decisions — a game due at the same boundary as a
+    // milestone waits for the next eligible one.
+    if (scope === 'all') noteSetlistTriggers(nextMap);
+
     // The commit above lands exactly as it always has.
     // What follows — the advance to the next card — is
     // captured now, with the same decisions in the same
@@ -1384,8 +1598,16 @@ export default function StepInstantSort({
         return;
       }
       if (scope === 'all' && dealt >= FULL_ORDER.length) {
+        // The final verdict is a queued setlist game's
+        // last chance to serve: behind a milestone, ahead
+        // of the finish — its dismissal finishes instead.
+        const finalGame = milestone
+          ? null
+          : takeSetlistGame(dealt, nextMaster, nextMap, true);
         if (milestone) {
           setCard({ kind: 'milestone', milestone });
+        } else if (finalGame) {
+          setCard({ kind: 'setlist', game: finalGame });
         } else {
           // Deferred so the page's finish handler reads the
           // state this last verdict committed — a tick, or,
@@ -1433,6 +1655,18 @@ export default function StepInstantSort({
       }
       if (milestone) {
         setCard({ kind: 'milestone', milestone });
+        return;
+      }
+      // A queued setlist game whose pacing has come due
+      // takes this boundary; otherwise the deck deals on.
+      const game = takeSetlistGame(
+        dealt,
+        nextMaster,
+        nextMap,
+        false
+      );
+      if (game) {
+        setCard({ kind: 'setlist', game });
         return;
       }
       serveNextSong(nextMap, scopeSongs);
@@ -1573,6 +1807,13 @@ export default function StepInstantSort({
     // The funnel's widening beat: the payoff's "Sort more
     // songs" tap, once per session.
     trackAnalytics('deck_widened', { oncePerSession: true });
+    // The payoff was the opening's interrupt: the shared
+    // pacing clock starts from the count it interrupted
+    // at, so the widened phase's first setlist games wait
+    // out the same gap a milestone would.
+    payoffInterruptDealtRef.current = FULL_ORDER.filter(
+      (s) => triageMap[s.id] !== undefined
+    ).length;
     // The Thread's keep-sorting widening, verbatim: the path
     // opens to the full catalog and the deck deals what is
     // left, in the triage sections order.
@@ -1602,6 +1843,56 @@ export default function StepInstantSort({
     } else {
       window.setTimeout(() => finishAll(), 0);
     }
+  };
+
+  /** Leaving a setlist game — by a pick or by Skip —
+   *  deals whatever the widened deck has left, exactly
+   *  like a milestone card's "Keep going"; a game served
+   *  on the final verdict finishes instead. */
+  const leaveSetlistGame = () => {
+    const next = FULL_ORDER.find(
+      (s) => triageMap[s.id] === undefined
+    );
+    if (next) {
+      setCard({ kind: 'song', song: next });
+    } else {
+      window.setTimeout(() => finishAll(), 0);
+    }
+  };
+
+  /** A setlist pick: the tapped song takes its new seat —
+   *  the bottom of its bucket on a cut, the top on an
+   *  encore — and everyone else in the bucket keeps their
+   *  relative order. The move is a within-bucket splice
+   *  of the master list, committed through the payoff
+   *  reorder path (the same splice-back + sync the drag
+   *  lists use), so the bucket block stays intact and the
+   *  seat persists like any other order the fan set. */
+  const handleSetlistPick = (game: SetlistGameData, song: Song) => {
+    if (setlistActedRef.current === game.id) return;
+    setlistActedRef.current = game.id;
+    const seated = masterList.filter(
+      (s) => triageMap[s.id] === game.bucket
+    );
+    const picked = seated.find((s) => s.id === song.id);
+    if (picked) {
+      const rest = seated.filter((s) => s.id !== song.id);
+      handlePayoffReorder(
+        game.framing === 'cut'
+          ? [...rest, picked]
+          : [picked, ...rest]
+      );
+    }
+    leaveSetlistGame();
+  };
+
+  /** Skip on a setlist game: nothing moves, and the
+   *  trigger stays consumed — the threshold advanced and
+   *  the queue entry was spent when the game served. */
+  const handleSetlistSkip = (game: SetlistGameData) => {
+    if (setlistActedRef.current === game.id) return;
+    setlistActedRef.current = game.id;
+    leaveSetlistGame();
   };
 
   const total = scopeSongs.length;
@@ -2010,6 +2301,27 @@ export default function StepInstantSort({
               communityLists={communityMasterLists}
               communityMaps={communityTriageMaps}
               communityLoaded={communityLoaded}
+            />
+          </div>
+        )}
+
+        {card.kind === 'setlist' && (
+          <div
+            key={`setlist:${card.game.id}`}
+            className={`flex min-h-0 flex-1 flex-col${
+              reduceMotion
+                ? ''
+                : flipIn
+                  ? ' instant-flip-in'
+                  : entranceSuppressed
+                    ? ''
+                    : ' instant-rise-in'
+            }`}
+          >
+            <SetlistCard
+              game={card.game}
+              onPick={(song) => handleSetlistPick(card.game, song)}
+              onSkip={() => handleSetlistSkip(card.game)}
             />
           </div>
         )}
@@ -2908,6 +3220,99 @@ function MilestoneCard({
       </div>
       {dragSection}
       <div className="mt-auto shrink-0 pt-7">{footer}</div>
+    </div>
+  );
+}
+
+/**
+ * A setlist game — the widened deck's second interrupt,
+ * and the one that works while it entertains: five songs
+ * from a bucket that just got big enough to argue about,
+ * dealt as a concert problem. On a cut, one song loses
+ * its place on the setlist and drops to the bottom of
+ * its bucket; on an encore, one song closes the show and
+ * rises to the top. Either pick is real ordering work —
+ * the bucket's edges are where refinement would have
+ * agonized anyway — committed through the deck's reorder
+ * path the moment it's tapped. Skip spends the game
+ * without moving anything. The card stands on the deck's
+ * pale-blue home field, in the checkpoint milestone's
+ * layout voice: eyebrow, headline, one premise line, the
+ * five songs as rows on a white sheet.
+ */
+function SetlistCard({
+  game,
+  onPick,
+  onSkip,
+}: {
+  game: SetlistGameData;
+  onPick: (song: Song) => void;
+  onSkip: () => void;
+}) {
+  const cut = game.framing === 'cut';
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6"
+      style={{
+        backgroundColor: '#E9F4FC',
+        backgroundImage:
+          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+        backgroundSize: '22px 22px',
+        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
+      }}
+    >
+      <div className="shrink-0 pt-6 text-center">
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#0072CE]">
+          {SETLIST_EYEBROWS[game.bucket]}
+        </p>
+        <h2 className="mt-3 text-4xl font-black leading-[1.05] text-[#0C1220] sm:text-5xl">
+          {cut ? 'One has to go.' : 'One gets the encore.'}
+        </h2>
+        <p className="mt-3 text-base font-bold text-[#0C1220] opacity-80">
+          {cut
+            ? 'The setlist only has room for four.'
+            : 'One of these closes the show.'}
+        </p>
+      </div>
+      <div className="mt-7 shrink-0 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
+        {game.songs.map((song) => {
+          const cover = coverFor(song);
+          return (
+            <button
+              key={song.id}
+              type="button"
+              onClick={() => onPick(song)}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-1.5 py-2 text-left transition-all active:scale-[0.99]"
+            >
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={cover}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="h-11 w-11 shrink-0 rounded-lg object-cover shadow-[0_4px_10px_rgba(12,18,32,0.18)]"
+                />
+              ) : (
+                <span className="h-11 w-11 shrink-0 rounded-lg bg-[#E9F4FC]" />
+              )}
+              <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-[#0C1220]">
+                {song.title}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="shrink-0 pt-5 text-center">
+        <button
+          type="button"
+          onClick={onSkip}
+          className="cursor-pointer text-sm font-black text-[#0C1220] opacity-60 transition-all hover:opacity-90 active:scale-[0.98]"
+        >
+          Skip
+        </button>
+      </div>
     </div>
   );
 }

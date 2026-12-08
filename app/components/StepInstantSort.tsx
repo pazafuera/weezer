@@ -2201,15 +2201,16 @@ export default function StepInstantSort({
                         handleFaceoffWin(song, foe);
                       }
                     }}
-                    className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+                    className="relative flex min-h-0 cursor-pointer flex-col items-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
                     style={{
                       backgroundColor: CARD_GRAY,
                       // Winner takes the screen: at rest the
                       // halves split the area evenly; on a pick
                       // the loser's flex collapses to zero —
                       // fading as it shrinks — and the winner
-                      // grows into the whole area, its centered
-                      // content settling mid-screen.
+                      // grows into the whole area, its title
+                      // holding the top while the cover zone
+                      // below it grows into the freed height.
                       flexGrow: beaten ? 0 : 1,
                       flexShrink: 1,
                       flexBasis: '0%',
@@ -2223,16 +2224,27 @@ export default function StepInstantSort({
                         and the cover itself stands whole
                         and sharp under the title — the cover
                         names the album, so no text line has
-                        to. The title + cover + preview stack
-                        centers in the half. */}
+                        to. The stack is built to ALWAYS fit
+                        the half (Dec 8, 2026, the sweep's
+                        fix carried over): the title and the
+                        preview button are flex-none — the
+                        title's pt-6 and the preview's pb-6
+                        hold them clear of the seam and its
+                        VS badge — and the sharp cover stands
+                        in a flex-1 min-h-0 zone that absorbs
+                        whatever height is left, shrinking on
+                        short viewports instead of pushing
+                        the stack out of the half. */}
                     <GhostCover cover={coverFor(song)} />
-                    <span className="relative text-3xl font-black leading-tight text-white sm:text-5xl">
+                    <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
                       {song.title}
                     </span>
-                    <SharpCover
-                      cover={coverFor(song)}
-                      className="relative mt-4 h-[17dvh] max-h-[160px] w-auto max-w-full"
-                    />
+                    <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
+                      <SharpCover
+                        cover={coverFor(song)}
+                        className="h-full max-h-[160px] w-auto max-w-full"
+                      />
+                    </div>
                     {/* The preview rides inside the half —
                         one small button per song, so the fan
                         can listen before picking. It fades
@@ -2246,7 +2258,7 @@ export default function StepInstantSort({
                         <button> can't hold the preview
                         button inside it.) */}
                     <div
-                      className="relative mt-4 shrink-0"
+                      className="relative mt-3 shrink-0 pb-6"
                       style={{
                         opacity: faceoffPick !== null ? 0 : 1,
                         transition: 'opacity 480ms ease-out',
@@ -2403,23 +2415,25 @@ export default function StepInstantSort({
             {/* The replica's treatment fills the same zone
                 the expanded winner panel's fills — the
                 whole area under the header spacer — and
-                its stack matches the winner's (title, the
-                sharp cover whole under it), plus a spacer
-                where the panel's faded-out preview button
-                still stands, so nothing jumps when the
+                its stack is the winner's stack built the
+                same way (flex-none title, the sharp cover
+                whole in a flex-1 zone), plus a spacer the
+                exact measure of the panel's faded-out
+                preview block (its gap, the button, and its
+                bottom padding), so nothing jumps when the
                 curtain lifts. */}
-            <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
+            <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-6 text-center">
               <GhostCover cover={coverFor(curtain.song)} />
-              <div className="relative flex flex-col items-center">
-                <span className="text-3xl font-black leading-tight text-white sm:text-5xl">
-                  {curtain.song.title}
-                </span>
+              <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
+                {curtain.song.title}
+              </span>
+              <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
                 <SharpCover
                   cover={coverFor(curtain.song)}
-                  className="relative mt-4 h-[17dvh] max-h-[160px] w-auto max-w-full"
+                  className="h-full max-h-[160px] w-auto max-w-full"
                 />
-                <div aria-hidden="true" style={{ height: 56 }} />
               </div>
+              <div aria-hidden="true" className="shrink-0" style={{ height: 76 }} />
             </div>
           </div>
         )}

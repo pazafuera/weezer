@@ -510,11 +510,19 @@ export default function Step1_5Matchups({
       {/* THE TWO HALVES — each wears its song's cover
           treatment (the half IS the cover's zone: its
           artwork hazed edge-to-edge, the cover itself
-          whole and sharp in the middle); the title centers
-          in its half and can never be crushed by the
-          layout around it (the halves split whatever
-          height the header and exit leave, and nothing
-          else competes for it). */}
+          whole and sharp in the middle). The halves split
+          whatever height the header and exit leave, and
+          inside each half the stack is built to ALWAYS
+          fit that height (Dec 8, 2026): the title and the
+          preview button are flex-none, and the sharp
+          cover stands in a flex-1 min-h-0 zone that
+          absorbs whatever height is left — on a short
+          viewport the cover shrinks, never the title,
+          and nothing is left for the half's
+          overflow-hidden to clip. (The fixed-height
+          cover this replaced could push a two-line
+          title's stack past the half, slicing the title
+          at the seam and clipping both preview buttons.) */}
       <div
         key={pairKey}
         className={`relative flex min-h-0 flex-1 flex-col${
@@ -533,7 +541,7 @@ export default function Step1_5Matchups({
               role="button"
               tabIndex={0}
               aria-label={`${song.title} — ${song.album}`}
-              className="relative flex min-h-0 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+              className="relative flex min-h-0 cursor-pointer flex-col items-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
               style={{
                 backgroundColor: CARD_GRAY,
                 // Winner takes the screen: at rest the halves
@@ -554,15 +562,20 @@ export default function Step1_5Matchups({
                   the cover itself stands whole and sharp
                   under the title, above the preview button
                   — the cover names the album, so no text
-                  line has to. */}
+                  line has to. The title's pt-6 and the
+                  preview's pb-6 hold the stack clear of
+                  the seam, so the VS badge riding the seam
+                  never touches either. */}
               <GhostCover cover={coverFor(song)} />
-              <span className="relative text-3xl font-black leading-tight text-white sm:text-5xl">
+              <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
                 {song.title}
               </span>
-              <SharpCover
-                cover={coverFor(song)}
-                className="relative mt-4 h-[15dvh] max-h-[140px] w-auto max-w-full"
-              />
+              <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
+                <SharpCover
+                  cover={coverFor(song)}
+                  className="h-full max-h-[140px] w-auto max-w-full"
+                />
+              </div>
               {/* The preview rides inside the half — one per
                   song, so the fan can listen before picking.
                   It fades out the moment a pick starts so the
@@ -571,7 +584,7 @@ export default function Step1_5Matchups({
                   the tap's propagation, so pressing play can
                   never register as a pick. */}
               <div
-                className="relative mt-5 shrink-0"
+                className="relative mt-3 shrink-0 pb-6"
                 style={{
                   opacity: pick !== null ? 0 : 1,
                   transition: 'opacity 480ms ease-out',
@@ -667,24 +680,26 @@ export default function Step1_5Matchups({
           {/* The replica's treatment fills the same zone
               the expanded winner panel's fills — the whole
               area between the two spacers — and its stack
-              matches the winner's (title, the
-              sharp cover whole under it), plus a spacer
-              where the panel's faded-out preview button
-              still stands, so the title sits at the very
-              spot the winner's settled and nothing jumps
-              when the curtain lifts. */}
-          <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
+              is the winner's stack built the same way
+              (flex-none title, the sharp cover whole in a
+              flex-1 zone), plus a spacer the exact measure
+              of the panel's faded-out preview block (its
+              gap, the button, and its bottom padding), so
+              the title sits at the very spot the winner's
+              settled and nothing jumps when the curtain
+              lifts. */}
+          <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-6 text-center">
             <GhostCover cover={coverFor(curtain.song)} />
-            <div className="relative flex flex-col items-center">
-              <span className="text-3xl font-black leading-tight text-white sm:text-5xl">
-                {curtain.song.title}
-              </span>
+            <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
+              {curtain.song.title}
+            </span>
+            <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
               <SharpCover
                 cover={coverFor(curtain.song)}
-                className="relative mt-4 h-[15dvh] max-h-[140px] w-auto max-w-full"
+                className="h-full max-h-[140px] w-auto max-w-full"
               />
-              <div aria-hidden="true" style={{ height: 60 }} />
             </div>
+            <div aria-hidden="true" className="shrink-0" style={{ height: 76 }} />
           </div>
           <div className="relative" style={{ height: curtain.bottom }} />
         </div>

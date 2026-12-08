@@ -175,15 +175,19 @@ export default function Step3Master({
       dragGhost.style.width = `${target.offsetWidth}px`;
       dragGhost.style.height = `${target.offsetHeight}px`;
 
-      dragGhost.style.backgroundColor = '#0f172a';
-      dragGhost.style.borderColor = '#fbbf24';
-      dragGhost.style.borderWidth = '2px';
+      // The ghost is a white floating card now (Dec 2026
+      // reskin), matching the touch-drag row's lifted look —
+      // the selectors below are unchanged: h3, span.truncate
+      // (album line), span.w-10 (rank), .cursor-grab (handle).
+      dragGhost.style.backgroundColor = '#ffffff';
+      dragGhost.style.borderColor = 'transparent';
+      dragGhost.style.borderWidth = '0px';
       dragGhost.style.borderStyle = 'solid';
-      dragGhost.style.boxShadow = '0 25px 50px -12px rgba(0,0,0,0.5)';
+      dragGhost.style.boxShadow = '0 18px 36px rgba(12,18,32,0.28)';
       dragGhost.style.borderRadius = '1rem';
 
       const h3 = dragGhost.querySelector('h3');
-      if (h3) { h3.style.color = 'white'; h3.style.fontWeight = '800'; }
+      if (h3) { h3.style.color = '#0C1220'; h3.style.fontWeight = '800'; }
 
       // Refine's ghost recolors its album line via
       // 'span.text-[10px]'; here the bucket badge's emoji span
@@ -191,17 +195,17 @@ export default function Step3Master({
       // line by its truncate class instead (the row's only
       // span.truncate).
       const subtitle = dragGhost.querySelector('span.truncate');
-      if (subtitle) (subtitle as HTMLElement).style.color = '#cbd5e1';
+      if (subtitle) (subtitle as HTMLElement).style.color = '#3D4A63';
 
       const rankBadge = dragGhost.querySelector('span.w-10');
       if (rankBadge) {
-        (rankBadge as HTMLElement).style.backgroundColor = '#fbbf24';
-        (rankBadge as HTMLElement).style.color = '#020617';
+        (rankBadge as HTMLElement).style.backgroundColor = 'transparent';
+        (rankBadge as HTMLElement).style.color = '#0072CE';
       }
 
       const hamburger = dragGhost.querySelector('.cursor-grab');
       if (hamburger) {
-        (hamburger as HTMLElement).style.color = '#fbbf24';
+        (hamburger as HTMLElement).style.color = '#0C1220';
         (hamburger as HTMLElement).style.transform = 'scale(1.25)';
       }
 
@@ -296,7 +300,15 @@ export default function Step3Master({
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div
+      className="relative -mx-4 -my-4 px-4 pt-4 pb-24 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8 bg-[#E9F4FC]"
+      style={{
+        backgroundImage:
+          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+        backgroundSize: '22px 22px',
+      }}
+    >
+    <div className="refine-stage-in space-y-6">
 
       {/* SORTING-INCOMPLETE NOTICE — in-flow above the header when
           triage isn't finished (renders nothing at 206). In-flow
@@ -316,7 +328,7 @@ export default function Step3Master({
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-[28px] px-3 py-[14px] sm:px-5 sm:py-[22px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+      <div className="bg-white rounded-2xl px-3 py-[15px] sm:px-5 sm:py-[23px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
         {rankedSongs.length === 0 ? (
           /* Reachable in an edge state (a master list whose songs
              are all un-bucketed after a data heal): the list used
@@ -382,12 +394,12 @@ export default function Step3Master({
                 onDragEnd={() => setDragState(null)}
                 onDragOver={handleDragOver}
                 onDrop={(e) => { e.stopPropagation(); handleDrop(idx); }}
-                className={`rounded-2xl px-2.5 py-[5px] flex items-center gap-2.5 transition-all duration-150 ${
+                className={`rounded-2xl px-2.5 py-[6px] flex items-center gap-2.5 transition-all duration-150 ${
                   isMouseDrag
                     ? 'opacity-40 border-2 border-dashed border-slate-300 bg-slate-100 scale-[0.98]'
                     : isTouchDrag
-                    ? 'bg-slate-900 border-2 border-amber-400 scale-[1.02] shadow-2xl z-30 relative ring-4 ring-amber-400/20'
-                    : 'bg-white border border-slate-200 shadow-[0_2px_8px_rgba(12,18,32,0.08)]'
+                    ? 'bg-white scale-[1.02] shadow-[0_18px_36px_rgba(12,18,32,0.28)] ring-1 ring-black/5 z-30 relative'
+                    : 'bg-transparent'
                 }`}
               >
 
@@ -432,13 +444,11 @@ export default function Step3Master({
                     title→meta gap all stay compacted. */}
                 {/* RANK NUMBERS FOR RANKED BUCKETS (top two + opted-in lowers) */}
                 {isRankable ? (
-                  <span className={`w-10 h-6 font-black text-[11px] rounded-lg flex items-center justify-center shrink-0 shadow-2xs transition-colors ${
-                    isTouchDrag ? 'bg-amber-400 text-slate-950 ring-2 ring-amber-300' : 'bg-[#0072CE] text-white'
-                  }`}>
+                  <span className="w-10 h-6 font-black text-[13px] tabular-nums flex items-center justify-center shrink-0 text-[#0072CE]">
                     #{rankNumberById.get(song.id)}
                   </span>
                 ) : (
-                  <span className="w-10 h-6 bg-slate-200 text-[#3D4A63] font-black text-[11px] rounded-lg flex items-center justify-center shrink-0 shadow-2xs">
+                  <span className="w-10 h-6 text-slate-400 font-black text-[13px] flex items-center justify-center shrink-0">
                     -
                   </span>
                 )}
@@ -449,7 +459,7 @@ export default function Step3Master({
                         titles wrap to a second line instead of
                         ellipsizing. A wrapped title grows line 1
                         only; the meta line below stays one line. */}
-                    <h3 className={`text-sm font-bold leading-tight min-w-0 ${isTouchDrag ? 'text-white font-extrabold' : 'text-[#0C1220]'}`}>{song.title}</h3>
+                    <h3 className={`text-sm leading-tight min-w-0 text-[#0C1220] ${isTouchDrag ? 'font-extrabold' : 'font-bold'}`}>{song.title}</h3>
                     {/* DRAG HANDLE — rankable rows only, mirroring
                         the arrows' eligibility: the "-" chip rows
                         never had a reorder control and still don't. */}
@@ -458,8 +468,8 @@ export default function Step3Master({
                         onTouchStart={(e) => handleTouchStart(e, song)}
                         onTouchMove={handleTouchMove}
                         onTouchEnd={handleTouchEnd}
-                        className={`w-6 h-6 flex items-center justify-center text-lg cursor-grab active:cursor-grabbing select-none touch-none transition-transform shrink-0 ${
-                          isTouchDrag ? 'text-amber-400 scale-125' : 'text-[#0C1220]'
+                        className={`w-6 h-6 flex items-center justify-center text-lg cursor-grab active:cursor-grabbing select-none touch-none transition-transform shrink-0 text-[#0C1220] ${
+                          isTouchDrag ? 'scale-125' : ''
                         }`}
                       >
                         ☰
@@ -480,7 +490,7 @@ export default function Step3Master({
                     >
                       <AudioPreviewButton id={song.id} title={song.title} album={song.album} />
                     </div>
-                    <span className={`text-[10px] font-semibold truncate min-w-0 ${isTouchDrag ? 'text-slate-300' : 'text-[#3D4A63]'}`}>{song.album}</span>
+                    <span className="text-[10px] font-semibold truncate min-w-0 text-[#3D4A63]">{song.album}</span>
                   </div>
                 </div>
               </div>
@@ -490,6 +500,7 @@ export default function Step3Master({
         </div>
         )}
       </div>
+    </div>
 
       {/* FLOATING ACTION BAR — the Sweater Thread CTA plus Back
           (owner, Oct 18: the top-left back link moved down here).
@@ -505,7 +516,7 @@ export default function Step3Master({
         </button>
         <button
           onClick={() => { triggerHaptic(20); setStep('wrapped'); }}
-          className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm px-5 sm:px-8 py-[19px] rounded-full shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer flex items-center gap-2.5 whitespace-nowrap shrink-0"
+          className="bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm px-5 sm:px-8 py-[19px] rounded-full shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer flex items-center gap-2.5 whitespace-nowrap shrink-0"
         >
           <FlyingWIcon className="w-6 h-4 text-slate-950" />
           <span>Generate Sweater Thread →</span>

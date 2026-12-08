@@ -509,20 +509,18 @@ export default function Step1_5Matchups({
 
       {/* THE TWO HALVES — each wears its song's cover
           treatment (the half IS the cover's zone: its
-          artwork hazed edge-to-edge, the cover itself
-          whole and sharp in the middle). The halves split
-          whatever height the header and exit leave, and
-          inside each half the stack is built to ALWAYS
-          fit that height (Dec 8, 2026): the title and the
-          preview button are flex-none, and the sharp
-          cover stands in a flex-1 min-h-0 zone that
-          absorbs whatever height is left — on a short
-          viewport the cover shrinks, never the title,
-          and nothing is left for the half's
-          overflow-hidden to clip. (The fixed-height
-          cover this replaced could push a two-line
-          title's stack past the half, slicing the title
-          at the seam and clipping both preview buttons.) */}
+          artwork hazed edge-to-edge). Inside, the half is
+          a horizontal composition (Dec 8, 2026, owner's
+          redesign — the centered title / cover / button
+          stack this replaced first clipped, then only fit
+          by shrinking everything): the sharp cover stands
+          at the LEFT, square, sized by the half's height
+          and capped at 46vw, with the preview button
+          overlaid on its bottom-right corner; the title
+          takes the column to its right, vertically
+          centered, and may wrap there — it is never
+          truncated and nothing stacks, so there is no
+          vertical budget left to blow. */}
       <div
         key={pairKey}
         className={`relative flex min-h-0 flex-1 flex-col${
@@ -541,7 +539,7 @@ export default function Step1_5Matchups({
               role="button"
               tabIndex={0}
               aria-label={`${song.title} — ${song.album}`}
-              className="relative flex min-h-0 cursor-pointer flex-col items-center overflow-hidden px-6 text-center outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+              className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
               style={{
                 backgroundColor: CARD_GRAY,
                 // Winner takes the screen: at rest the halves
@@ -558,42 +556,53 @@ export default function Step1_5Matchups({
               }}
             >
               {/* The half IS the cover's zone: its own
-                  artwork hazes the half edge-to-edge, and
-                  the cover itself stands whole and sharp
-                  under the title, above the preview button
-                  — the cover names the album, so no text
-                  line has to. The title's pt-6 and the
-                  preview's pb-6 hold the stack clear of
-                  the seam, so the VS badge riding the seam
-                  never touches either. */}
+                  artwork hazes the half edge-to-edge. The
+                  composition is horizontal — the sharp
+                  cover at the left, the title in the column
+                  beside it — because the cover names the
+                  album, so no text line has to. The cover
+                  box is square, as tall as the half leaves
+                  it (its height is the half's content
+                  height, capped at 46vw so the title column
+                  always keeps its floor); the artwork
+                  inside is whole and unstretched. */}
               <GhostCover cover={coverFor(song)} />
-              <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
-                {song.title}
-              </span>
-              <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
+              <div
+                className="relative shrink-0"
+                style={{
+                  height: 'min(100%, 46vw)',
+                  aspectRatio: '1 / 1',
+                }}
+              >
                 <SharpCover
                   cover={coverFor(song)}
-                  className="h-full max-h-[140px] w-auto max-w-full"
+                  className="h-full w-full"
                 />
+                {/* The preview rides ON the cover — one per
+                    song, so the fan can listen before
+                    picking — overlaid at the cover's
+                    bottom-right corner instead of stacked
+                    under it. It fades out the moment a pick
+                    starts so the winner's beat is
+                    cover-and-title only, matching the
+                    curtain that follows it. Its wrapper
+                    stops the tap's propagation, so pressing
+                    play can never register as a pick. */}
+                <div
+                  className="absolute bottom-2 right-2"
+                  style={{
+                    opacity: pick !== null ? 0 : 1,
+                    transition: 'opacity 480ms ease-out',
+                    pointerEvents: pick !== null ? 'none' : 'auto',
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <SweepPreviewButton key={song.id} song={song} />
+                </div>
               </div>
-              {/* The preview rides inside the half — one per
-                  song, so the fan can listen before picking.
-                  It fades out the moment a pick starts so the
-                  winner's beat is title-only, matching the
-                  curtain that follows it. Its wrapper stops
-                  the tap's propagation, so pressing play can
-                  never register as a pick. */}
-              <div
-                className="relative mt-3 shrink-0 pb-6"
-                style={{
-                  opacity: pick !== null ? 0 : 1,
-                  transition: 'opacity 480ms ease-out',
-                  pointerEvents: pick !== null ? 'none' : 'auto',
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <SweepPreviewButton key={song.id} song={song} />
-              </div>
+              <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+                {song.title}
+              </span>
             </div>
           );
         })}
@@ -679,27 +688,35 @@ export default function Step1_5Matchups({
           <div className="relative" style={{ height: curtain.top }} />
           {/* The replica's treatment fills the same zone
               the expanded winner panel's fills — the whole
-              area between the two spacers — and its stack
-              is the winner's stack built the same way
-              (flex-none title, the sharp cover whole in a
-              flex-1 zone), plus a spacer the exact measure
-              of the panel's faded-out preview block (its
-              gap, the button, and its bottom padding), so
-              the title sits at the very spot the winner's
-              settled and nothing jumps when the curtain
-              lifts. */}
-          <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-6 text-center">
+              area between the two spacers — and its
+              composition is the winner's, built the same
+              way: the sharp cover at the left in the same
+              square box (same height rule, so it lands at
+              the same size), the title in the column beside
+              it. The preview button is not replicated — the
+              live winner's has faded out by the time the
+              curtain stands, and being overlaid on the
+              cover it leaves no geometry behind. So the
+              cover and title sit at the very spots the
+              winner's settled, and nothing jumps when the
+              curtain lifts. */}
+          <div className="relative flex min-h-0 flex-1 flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left">
             <GhostCover cover={coverFor(curtain.song)} />
-            <span className="relative shrink-0 pt-6 text-3xl font-black leading-tight text-white sm:text-5xl">
-              {curtain.song.title}
-            </span>
-            <div className="relative mt-3 flex min-h-0 w-full flex-1 items-center justify-center">
+            <div
+              className="relative shrink-0"
+              style={{
+                height: 'min(100%, 46vw)',
+                aspectRatio: '1 / 1',
+              }}
+            >
               <SharpCover
                 cover={coverFor(curtain.song)}
-                className="h-full max-h-[140px] w-auto max-w-full"
+                className="h-full w-full"
               />
             </div>
-            <div aria-hidden="true" className="shrink-0" style={{ height: 76 }} />
+            <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+              {curtain.song.title}
+            </span>
           </div>
           <div className="relative" style={{ height: curtain.bottom }} />
         </div>
@@ -788,7 +805,7 @@ function SweepPreviewButton({ song }: { song: Song }) {
           ? `Pause preview of ${song.title}`
           : `Play preview of ${song.title}`
       }
-      className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
+      className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
         isPlaying
           ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
           : 'shadow-[0_6px_16px_rgba(12,18,32,0.30)]'

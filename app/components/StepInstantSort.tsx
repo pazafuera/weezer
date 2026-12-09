@@ -3294,12 +3294,17 @@ function MilestoneCard({
  * the bucket's edges are where refinement would have
  * agonized anyway — committed through the deck's reorder
  * path the moment it's tapped. Skip spends the game
- * without moving anything. The card stands on the deck's
- * pale-blue home field, in the checkpoint milestone's
- * layout voice: headline, one premise line, the five
- * songs as rows on a white sheet. The card never names
- * the bucket the songs came from — as far as the player
- * is concerned, it's just a concert that can't fit
+ * without moving anything. The card stands on the same
+ * motif as the verdict and face-off cards (Mark, Dec 8,
+ * 2026): the dealt group's top song supplies the hazy
+ * cover fill over the card gray, the headline and the
+ * premise line stand in white over it, and the premise
+ * ends with the actual question the player is answering.
+ * The five songs are their own translucent row cards on
+ * the haze — cover at the left, title beside it, echoing
+ * the face-off halves. The card never names the bucket
+ * the songs came from — as far as the player is
+ * concerned, it's just a concert that can't fit
  * them all.
  */
 function SetlistCard({
@@ -3312,65 +3317,72 @@ function SetlistCard({
   onSkip: () => void;
 }) {
   const cut = game.framing === 'cut';
+  // The fill's cover comes from the dealt group's top
+  // song — highest-seated first is the deal's order.
+  const topCover =
+    game.songs.length > 0 ? coverFor(game.songs[0]) : null;
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6"
-      style={{
-        backgroundColor: '#E9F4FC',
-        backgroundImage:
-          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
-        backgroundSize: '22px 22px',
-        paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
-        paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))',
-      }}
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+      style={{ backgroundColor: CARD_GRAY }}
     >
-      <div className="shrink-0 pt-6 text-center">
-        <h2 className="text-4xl font-black leading-[1.05] text-[#0C1220] sm:text-5xl">
-          {cut ? 'Which one goes?' : 'One gets the encore.'}
-        </h2>
-        <p className="mt-3 text-base font-bold text-[#0C1220] opacity-80">
-          {cut
-            ? "You're at a Weezer concert. They've only got time for four of these."
-            : "You're at a Weezer concert. The crowd wants one more."}
-        </p>
-      </div>
-      <div className="mt-7 shrink-0 rounded-2xl bg-white px-3 py-2 shadow-[0_14px_30px_rgba(12,18,32,0.10)]">
-        {game.songs.map((song) => {
-          const cover = coverFor(song);
-          return (
-            <button
-              key={song.id}
-              type="button"
-              onClick={() => onPick(song)}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-1.5 py-2 text-left transition-all active:scale-[0.99]"
-            >
-              {cover ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={cover}
-                  alt=""
-                  aria-hidden="true"
-                  draggable={false}
-                  className="h-11 w-11 shrink-0 rounded-lg object-cover shadow-[0_4px_10px_rgba(12,18,32,0.18)]"
-                />
-              ) : (
-                <span className="h-11 w-11 shrink-0 rounded-lg bg-[#E9F4FC]" />
-              )}
-              <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-[#0C1220]">
-                {song.title}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="shrink-0 pt-5 text-center">
-        <button
-          type="button"
-          onClick={onSkip}
-          className="cursor-pointer text-sm font-black text-[#0C1220] opacity-60 transition-all hover:opacity-90 active:scale-[0.98]"
-        >
-          Skip
-        </button>
+      <GhostCover cover={topCover} />
+      <div
+        className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-6"
+        style={{
+          paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+          paddingBottom:
+            'max(1.25rem, env(safe-area-inset-bottom))',
+        }}
+      >
+        <div className="shrink-0 pt-6 text-center">
+          <h2 className="text-4xl font-black leading-[1.05] text-white sm:text-5xl">
+            You&rsquo;re at a Weezer concert.
+          </h2>
+          <p className="mt-3 text-base font-bold text-white/80">
+            {cut
+              ? 'The setlist only has room for four of these five. Which one goes?'
+              : "The show's over and the crowd wants one more. Which song closes it?"}
+          </p>
+        </div>
+        <div className="mt-7 flex shrink-0 flex-col gap-2.5">
+          {game.songs.map((song) => {
+            const cover = coverFor(song);
+            return (
+              <button
+                key={song.id}
+                type="button"
+                onClick={() => onPick(song)}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-white/10 px-3 py-2.5 text-left transition-all active:scale-[0.98]"
+              >
+                {cover ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={cover}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="h-14 w-14 shrink-0 rounded-lg bg-white/10" />
+                )}
+                <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-white">
+                  {song.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="shrink-0 pt-5 text-center">
+          <button
+            type="button"
+            onClick={onSkip}
+            className="cursor-pointer text-sm font-black text-white/70 transition-all hover:text-white active:scale-[0.98]"
+          >
+            Skip
+          </button>
+        </div>
       </div>
     </div>
   );

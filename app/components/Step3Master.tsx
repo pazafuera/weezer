@@ -5,6 +5,20 @@ import { AudioPreviewButton, FlyingWIcon, SortingIncompleteNotice, CARD_GRAY, Co
 import { getRankedSongs } from '@/utils/rankingUtils';
 import type { TriageValue } from '../context/WeezerContext';
 
+// The bucket chip's dot colors (Dec 8, 2026 restyle): the
+// pastel badge fills retired with the cover-motif pass —
+// the chip itself is neutral now and the bucket reads from
+// this 8px dot, in the same hues BUCKET_CONFIG's border
+// colors use (emerald / blue / amber / orange / rose 600,
+// amber and orange at 500 per the config).
+const BUCKET_DOT: Record<BucketType, string> = {
+  banger: 'bg-emerald-600',
+  slaps: 'bg-blue-600',
+  mid: 'bg-amber-500',
+  skip: 'bg-orange-500',
+  trash: 'bg-rose-600',
+};
+
 export default function Step3Master({
   masterList,
   triageMap,
@@ -190,8 +204,7 @@ export default function Step3Master({
       if (h3) { h3.style.color = '#0C1220'; h3.style.fontWeight = '800'; }
 
       // Refine's ghost recolors its album line via
-      // 'span.text-[10px]'; here the bucket badge's emoji span
-      // carries that class first, so the port targets the album
+      // 'span.text-[10px]'; this port targets the album
       // line by its truncate class instead (the row's only
       // span.truncate).
       const subtitle = dragGhost.querySelector('span.truncate');
@@ -366,6 +379,7 @@ export default function Step3Master({
 
             const isMouseDrag = dragState?.type === 'mouse' && dragState.songId === song.id;
             const isTouchDrag = dragState?.type === 'touch' && dragState.songId === song.id;
+            const isLastRow = idx === rankedSongs.length - 1;
 
             return (
               <React.Fragment key={song.id}>
@@ -405,7 +419,9 @@ export default function Step3Master({
                     ? 'opacity-40 border-2 border-dashed border-slate-300 bg-slate-100 scale-[0.98]'
                     : isTouchDrag
                     ? 'bg-white scale-[1.02] shadow-[0_18px_36px_rgba(12,18,32,0.28)] ring-1 ring-black/5 z-30 relative'
-                    : 'bg-transparent'
+                    : isLastRow
+                    ? 'bg-transparent'
+                    : 'bg-transparent border-b border-black/5 pb-[5px]'
                 }`}
               >
 
@@ -447,7 +463,22 @@ export default function Step3Master({
                     row 53px → 55px, "-" row 47px → 49px — still
                     far under the old 77px / 63px. The row's
                     padding, the chip, the handle, and the
-                    title→meta gap all stay compacted. */}
+                    title→meta gap all stay compacted.
+                    HAIRLINE + NEUTRAL CHIP (Dec 8, 2026): rows
+                    now carry a black/5 bottom border between
+                    songs — the borderless tiles read as odd and
+                    imbalanced on the cover motif, and the line
+                    gives the drag structure. The border's 1px
+                    comes out of the bottom padding (pb-[5px]
+                    against the base py-[6px]) on every row but
+                    the last, so the 55px / 49px heights above
+                    hold exactly. The pastel bucket pill became
+                    a neutral chip (black/5 fill, ink/70 label)
+                    with an 8px dot in the bucket's color; its
+                    height is unchanged — py-1 (8px) + the 9px
+                    label line = the old pill's 17px (borders 3
+                    + py 4 + the 10px emoji line) — so the meta
+                    line and the row math don't move. */}
                 {/* RANK NUMBERS FOR RANKED BUCKETS (top two + opted-in lowers) */}
                 {isRankable ? (
                   <span className="w-10 h-6 font-black text-[13px] tabular-nums flex items-center justify-center shrink-0 text-[#0072CE]">
@@ -483,8 +514,9 @@ export default function Step3Master({
                     )}
                   </div>
                   <div className="flex items-center gap-1.5 min-w-0 mt-0.5 flex-nowrap">
-                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md border ${cfg.badgeBg} !border-[1.5px] w-fit leading-none flex items-center gap-1 shrink-0`}>
-                      <span className="text-[10px]">{cfg.emoji}</span> <span>{cfg.label}</span>
+                    <span className="text-[9px] font-black px-1.5 py-1 rounded-md bg-black/5 text-[#0C1220]/70 w-fit leading-none flex items-center gap-1 shrink-0">
+                      <span className={`h-2 w-2 rounded-full shrink-0 ${BUCKET_DOT[bucket]}`} />
+                      <span>{cfg.label}</span>
                     </span>
                     {/* The small play control, exactly as Refine's
                         rows render it (owner, Nov 5) — it replaces

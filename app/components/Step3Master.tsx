@@ -1,22 +1,29 @@
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
-import { BucketType, Song, BUCKET_CONFIG } from '../data/constants';
+import { BucketType, Song } from '../data/constants';
 import { AudioPreviewButton, FlyingWIcon, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './SharedUI';
 import { getRankedSongs } from '@/utils/rankingUtils';
 import type { TriageValue } from '../context/WeezerContext';
 
-// The bucket chip's dot colors (Dec 8, 2026 restyle): the
-// pastel badge fills retired with the cover-motif pass —
-// the chip itself is neutral now and the bucket reads from
-// this 8px dot, in the same hues BUCKET_CONFIG's border
-// colors use (emerald / blue / amber / orange / rose 600,
-// amber and orange at 500 per the config).
-const BUCKET_DOT: Record<BucketType, string> = {
-  banger: 'bg-emerald-600',
-  slaps: 'bg-blue-600',
-  mid: 'bg-amber-500',
-  skip: 'bg-orange-500',
-  trash: 'bg-rose-600',
+// The bucket name under the rank number (Dec 8, 2026):
+// the meta line's neutral chip (dot + label) is gone —
+// the bucket is named once, in small type beneath the
+// numeral in the rank cell. These are the SHORT names
+// from Mark's spec for this spot (Banger / Slaps / Mid /
+// Skip / Trash). Note BUCKET_CONFIG's slaps label is
+// 'Lowkey Slaps': at the label's 11px that measures
+// ~76px, which cannot fit the w-16 (64px) cell on one
+// line — and a second line would grow the row (see the
+// stack math at the rank cell). 'Don't Know It' has no
+// entry and needs none: unbucketed songs never reach
+// this list (getRankedSongs excludes them, and the row
+// bails on 'unknown' before rendering).
+const BUCKET_NAME_UNDER_RANK: Record<BucketType, string> = {
+  banger: 'Banger',
+  slaps: 'Slaps',
+  mid: 'Mid',
+  skip: 'Skip',
+  trash: 'Trash',
 };
 
 export default function Step3Master({
@@ -374,10 +381,9 @@ export default function Step3Master({
           {rankedSongs.map((song, idx) => {
             const bucket = triageMap[song.id];
             // rankedSongs only holds real buckets (getRankedSongs), so
-            // 'unknown'/missing can't occur — narrow for the config lookup.
+            // 'unknown'/missing can't occur — narrow for the label lookup.
             if (bucket === undefined || bucket === 'unknown') return null;
             const isRankable = isRankedFinal(bucket);
-            const cfg = BUCKET_CONFIG[bucket];
 
             const isMouseDrag = dragState?.type === 'mouse' && dragState.songId === song.id;
             const isTouchDrag = dragState?.type === 'touch' && dragState.songId === song.id;
@@ -429,18 +435,20 @@ export default function Step3Master({
 
                 {/* TWO-LINE ROW (owner, Nov 7): line 1 is the rank
                     chip + title, with the drag handle at its right;
-                    line 2 is a single flex row — bucket pill, the
-                    small play control, and the album name — that
-                    never wraps. (The row stacked three lines before:
-                    title / pill / album.) The meta line fits at
-                    360px by width math: the widest case, a Lowkey
-                    Slaps pill (~91px) + play button (14px) +
-                    "B-Sides & Rarities" (~88px since the year was
-                    dropped from this line, Nov 7) + gaps (12px)
-                    ≈ 205px against ~236px of text-column width;
-                    the album span's truncate stays as the safety
-                    net, and it remains the row's only span.truncate
-                    — the drag ghost recolors it by that selector.
+                    line 2 is a single flex row — the small play
+                    control and the album name — that never wraps.
+                    (The row stacked three lines before: title /
+                    pill / album; the bucket pill later rode this
+                    line until Dec 8, 2026, when the bucket name
+                    moved under the rank number.) The meta line
+                    fits at 360px with room to spare now: play
+                    button (14px) + "B-Sides & Rarities" (~88px
+                    since the year was dropped from this line,
+                    Nov 7) + gap (6px) ≈ 108px against ~236px of
+                    text-column width; the album span's truncate
+                    stays as the safety net, and it remains the
+                    row's only span.truncate — the drag ghost
+                    recolors it by that selector.
                     COMPACTED (owner, Nov 7, later): the two-line
                     restructure kept the old three-line breathing
                     room, so the row box itself shrank — vertical
@@ -466,21 +474,22 @@ export default function Step3Master({
                     far under the old 77px / 63px. The row's
                     padding, the chip, the handle, and the
                     title→meta gap all stay compacted.
-                    HAIRLINE + NEUTRAL CHIP (Dec 8, 2026): rows
-                    now carry a black/5 bottom border between
-                    songs — the borderless tiles read as odd and
-                    imbalanced on the cover motif, and the line
-                    gives the drag structure. The border's 1px
-                    comes out of the bottom padding (pb-[5px]
-                    against the base py-[6px]) on every row but
-                    the last, so the 55px / 49px heights above
-                    hold exactly. The pastel bucket pill became
-                    a neutral chip (black/5 fill, ink/70 label)
-                    with an 8px dot in the bucket's color; its
-                    height is unchanged — py-1 (8px) + the 9px
-                    label line = the old pill's 17px (borders 3
-                    + py 4 + the 10px emoji line) — so the meta
-                    line and the row math don't move. */}
+                    HAIRLINE (Dec 8, 2026): rows now carry a
+                    black/5 bottom border between songs — the
+                    borderless tiles read as odd and imbalanced
+                    on the cover motif, and the line gives the
+                    drag structure. The border's 1px comes out
+                    of the bottom padding (pb-[5px] against the
+                    base py-[6px]) on every row but the last, so
+                    the 55px / 49px heights above hold exactly.
+                    BUCKET NAME UNDER THE NUMBER (Dec 8, 2026,
+                    later): the neutral chip that rode the meta
+                    line (black/5 fill, bucket-color dot, label)
+                    is gone — the bucket is named once, under
+                    the rank number (see the rank cell). The
+                    chip used to set the meta line's 17px; the
+                    line now holds that height explicitly
+                    (h-[17px]) so the row math doesn't move. */}
                 {/* RANK NUMBERS FOR RANKED BUCKETS (top two + opted-in lowers).
                     NUMBER TREATMENT (Dec 8, 2026): the small
                     13px chip read as detached from its song —
@@ -488,21 +497,36 @@ export default function Step3Master({
                     The rank is now a large font-black text-2xl
                     numeral in a w-16 cell (fits "#218"), and
                     the row's items-center centers it against
-                    the full two-line row. Its 32px line box
-                    stays under the text column's height, so
-                    the 55px / 49px row math above holds. The
-                    "-" placeholder takes the same cell so the
-                    title column never shifts between row
-                    kinds. */}
-                {isRankable ? (
-                  <span className="w-16 font-black text-2xl tabular-nums text-center shrink-0 text-[#0072CE]">
-                    #{rankNumberById.get(song.id)}
+                    the full two-line row. The "-" placeholder
+                    takes the same cell so the title column
+                    never shifts between row kinds.
+                    BUCKET NAME UNDER THE NUMBER (Dec 8, 2026,
+                    later): the cell is now a centered stack —
+                    the numeral (leading-none, a 24px line box)
+                    over the bucket name (text-[11px]
+                    font-semibold slate-500, leading-none,
+                    1px gap) from BUCKET_NAME_UNDER_RANK. The
+                    stack totals 36px, under the text column's
+                    43px on ranked rows and ~36.5px on "-"
+                    rows, so the 55px / 49px row math above
+                    holds and the stack never drives a row's
+                    height. The outer span keeps w-16, so the
+                    drag ghost's span.w-16 selector still
+                    resolves to the cell. */}
+                <span className="w-16 shrink-0 flex flex-col items-center justify-center">
+                  {isRankable ? (
+                    <span className="font-black text-2xl leading-none tabular-nums text-[#0072CE]">
+                      #{rankNumberById.get(song.id)}
+                    </span>
+                  ) : (
+                    <span className="font-black text-2xl leading-none text-slate-400">
+                      -
+                    </span>
+                  )}
+                  <span className="mt-[1px] text-[11px] font-semibold leading-none text-slate-500">
+                    {BUCKET_NAME_UNDER_RANK[bucket]}
                   </span>
-                ) : (
-                  <span className="w-16 text-slate-400 font-black text-2xl text-center shrink-0">
-                    -
-                  </span>
-                )}
+                </span>
 
                 <div className="min-w-0 text-left flex-1">
                   <div className="flex items-center justify-between gap-2">
@@ -527,11 +551,7 @@ export default function Step3Master({
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 min-w-0 mt-0.5 flex-nowrap">
-                    <span className="text-[9px] font-black px-1.5 py-1 rounded-md bg-black/5 text-[#0C1220]/70 w-fit leading-none flex items-center gap-1 shrink-0">
-                      <span className={`h-2 w-2 rounded-full shrink-0 ${BUCKET_DOT[bucket]}`} />
-                      <span>{cfg.label}</span>
-                    </span>
+                  <div className="flex items-center gap-1.5 min-w-0 mt-0.5 flex-nowrap h-[17px]">
                     {/* The small play control, exactly as Refine's
                         rows render it (owner, Nov 5) — it replaces
                         the large standalone button that used to sit

@@ -904,11 +904,20 @@ export default function Step2Refine({
                       </h3>
 
                       <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
+                        {/* CIRCLED PREVIEW (Dec 8, 2026): the
+                            small variant's 20px ringed circle
+                            replaces the bare ▶ glyph this wrapper
+                            used to crush the shared button into.
+                            The slot stays w-5 h-5, so the 20px
+                            meta line and the ~72px row box (and
+                            the ghost's measurements) don't move;
+                            the title-click proxy still finds the
+                            button via [data-preview-btn] button. */}
                         <div
                           data-preview-btn="true"
-                          className="shrink-0 flex items-center justify-center w-5 h-5 [&_button]:!w-5 [&_button]:!h-5 [&_button]:!p-0 [&_button]:!min-w-0 [&_button]:!min-h-0 [&_button]:!bg-transparent [&_button]:!border-none [&_svg]:!w-3.5 [&_svg]:!h-3.5"
+                          className="shrink-0 flex items-center justify-center w-5 h-5"
                         >
-                          <AudioPreviewButton id={song.id} title={song.title} album={song.album} />
+                          <AudioPreviewButton id={song.id} title={song.title} album={song.album} small />
                         </div>
                         <span className="text-xs font-semibold text-slate-500">
                           {song.album}

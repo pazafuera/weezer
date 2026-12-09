@@ -535,12 +535,22 @@ export default function Step3Master({
                     {/* The small play control, exactly as Refine's
                         rows render it (owner, Nov 5) — it replaces
                         the large standalone button that used to sit
-                        on the row's right side. */}
+                        on the row's right side. CIRCLED PREVIEW
+                        (Dec 8, 2026): the shared button's small
+                        variant — a 20px ringed circle — replaces
+                        the bare ▶ glyph the overrides used to
+                        crush it into. The layout slot stays
+                        w-3.5 h-3.5, so the meta line's width math
+                        above and its 17px height (and the row's
+                        55px / 49px box) don't move; the circle
+                        centers on the slot and paints ~3px into
+                        each 6px gap and ~1.5px into the padding
+                        above/below, overlapping nothing. */}
                     <div
                       data-preview-btn="true"
-                      className="shrink-0 flex items-center justify-center w-3.5 h-3.5 [&_button]:!w-3.5 [&_button]:!h-3.5 [&_button]:!p-0 [&_button]:!min-w-0 [&_button]:!min-h-0 [&_button]:!bg-transparent [&_button]:!border-none [&_svg]:!w-2.5 [&_svg]:!h-2.5"
+                      className="shrink-0 flex items-center justify-center w-3.5 h-3.5"
                     >
-                      <AudioPreviewButton id={song.id} title={song.title} album={song.album} />
+                      <AudioPreviewButton id={song.id} title={song.title} album={song.album} small />
                     </div>
                     <span className="text-[10px] font-semibold truncate min-w-0 text-[#3D4A63]">{song.album}</span>
                   </div>

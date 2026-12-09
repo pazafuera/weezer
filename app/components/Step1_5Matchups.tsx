@@ -539,7 +539,7 @@ export default function Step1_5Matchups({
               role="button"
               tabIndex={0}
               aria-label={`${song.title} — ${song.album}`}
-              className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+              className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
               style={{
                 backgroundColor: CARD_GRAY,
                 // Winner takes the screen: at rest the halves
@@ -562,15 +562,24 @@ export default function Step1_5Matchups({
                   beside it — because the cover names the
                   album, so no text line has to. The cover
                   box is square, as tall as the half leaves
-                  it (its height is the half's content
-                  height, capped at 46vw so the title column
+                  it (its height is the half's height less
+                  2rem, capped at 46vw so the title column
                   always keeps its floor); the artwork
-                  inside is whole and unstretched. */}
+                  inside is whole and unstretched. The half
+                  carries NO vertical padding — the 2rem
+                  lives in the cover's height calc — because
+                  the pick collapse (flex-grow to 0) floors
+                  at the half's own vertical padding: with
+                  py-4 the deck's loser stalled at exactly
+                  32pt and faded out over the white deck
+                  root as a white band (Dec 8, 2026); here
+                  the sweep's gray root only hid the same
+                  stall as a flat strip. */}
               <GhostCover cover={coverFor(song)} />
               <div
                 className="relative shrink-0"
                 style={{
-                  height: 'min(100%, 46vw)',
+                  height: 'min(calc(100% - 2rem), 46vw)',
                   aspectRatio: '1 / 1',
                 }}
               >

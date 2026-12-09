@@ -932,8 +932,14 @@ export default function Step1Triage({
  * Three scopes: the casual set, chosen albums, or all 206.
  * Picking a path only scopes the deck; it writes nothing to
  * the ranking itself, and re-picking never loses a sort.
+ *
+ * Exported (Dec 9, 2026): since the unification the sorting
+ * deck (StepInstantSort) renders this same picker at its
+ * 'triage'-step gate, so the scope choice is one component
+ * standing in one place. This file's own flow is unrouted
+ * now; the picker lives on through the deck.
  */
-function SortPathPicker({
+export function SortPathPicker({
   albumsGrouped,
   initial,
   onChoose,

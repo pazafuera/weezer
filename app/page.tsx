@@ -21,7 +21,6 @@ import Step0Splash from './components/Step0Splash';
 import Step05Orientation from './components/Step05Orientation';
 import StepInstantSort from './components/StepInstantSort';
 import StepGarage2 from './components/StepGarage2';
-import Step1Triage from './components/Step1Triage';
 import Step2Refine from './components/Step2Refine';
 import Step3Master from './components/Step3Master';
 import StepFinalRankings from './components/StepFinalRankings';
@@ -126,12 +125,6 @@ export default function WeezerRankerPage() {
     setAutoStartMatchups(true);
     navigateTo('rank_buckets');
   };
-
-  // Guest = no signed-in session (the one auth signal every component
-  // branches on). Computed here and drilled into the deck so its
-  // milestone / end / completion cards can offer account creation and
-  // the Garage off-ramp (milestone-flows design memo, §1.3).
-  const isGuest = userId === null;
 
   return (
     <>
@@ -240,15 +233,22 @@ export default function WeezerRankerPage() {
 
       {step === 'garage2' && <StepGarage2 />}
 
+      {/* Sorting, unified (Dec 9, 2026): the 'triage' step
+          renders the same deck as 'instant' — one sorting
+          experience for every fan, new or returning, its
+          queue and rhythm derived from whatever sorting
+          already exists. Every route that used to land on
+          legacy triage (orientation's Start Sorting, the
+          dashboard's sort doors, Refine's and Final
+          Review's keep-sorting, the ?step=triage deep link)
+          lands here unchanged, because the step name is
+          the route. The pickerGate flag is the one
+          divergence: a fresh sorter arriving at THIS step
+          chooses a scope first, where the legacy picker's
+          gate stood. Step1Triage / Step1Deck stay in the
+          tree, unrouted, for rollback. */}
       {step === 'triage' && (
-        <Step1Triage
-          triageMap={triageMap}
-          handleSetBucket={(id, b) => setSongBucket(id, b)}
-          handleFinishTriage={handleFinishTriage}
-          isGuest={isGuest}
-          onCreateAccount={() => navigateTo('login', 'signup')}
-          onOpenGarage={() => navigateTo('dashboard')}
-        />
+        <StepInstantSort onFinishAll={handleFinishTriage} pickerGate />
       )}
 
       {step === 'rank_buckets' && (
@@ -326,8 +326,10 @@ export default function WeezerRankerPage() {
               // catalog isn't is answering the Thread's
               // "sort more" invite — widen their path to the
               // full catalog and land them on the songs they
-              // haven't sorted (triage reads the intent and
-              // turns Hide Sorted on), not on the completed
+              // haven't sorted (the deck deals only what
+              // remains, so the widening alone lands them
+              // right; the stash below is still written and
+              // the deck consumes it), not on the completed
               // list they just left. Any other trip to triage
               // leaves the path alone.
               const path = loadSortPath();

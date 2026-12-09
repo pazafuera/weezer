@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   useWeezer,
   isRealBucket,
+  countCategorizedSongs,
 } from '../context/WeezerContext';
 import type { TriageValue } from '../context/WeezerContext';
 import {
@@ -14,7 +15,13 @@ import { CARD_GRAY, GhostCover, coverFor, coverForAlbum } from './SharedUI';
 import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
 import { PREVIEW_MAP } from '../data/previewMap';
-import { loadSortPath, saveSortPath } from '../lib/sortPath';
+import {
+  loadSortPath,
+  saveSortPath,
+  CASUAL_SONG_IDS,
+} from '../lib/sortPath';
+import type { SortPath } from '../lib/sortPath';
+import { SortPathPicker } from './Step1Triage';
 import { trackAnalytics } from '../lib/analytics';
 import {
   deriveInsightFacts,
@@ -29,9 +36,20 @@ import {
 import { exportNodeAsPng } from './shareables/exportImage';
 
 /**
- * Instant Sort — the full-screen front door for fresh sorters.
- * The visitor lands directly in the deck: no splash pitch, no
- * orientation, no path picker. The deck IS the sort — verdicts
+ * Instant Sort — the full-screen sorting deck. Since the
+ * Dec 9, 2026 unification it is the ONE sorting experience
+ * for every fan: fresh sorters land in it from the homepage
+ * CTA (the 'instant' step), and every route that used to
+ * send a fan to the legacy triage — orientation's Start
+ * Sorting, the dashboard, the ?step=triage deep link —
+ * lands here too (the 'triage' step renders this same deck,
+ * with the path-picker gate riding along for fresh
+ * arrivals). The deck derives its queue and its rhythm
+ * from whatever sorting state already exists (see
+ * deriveDeckPlan): a fresh fan gets the Blue + Pinkerton
+ * opening exactly as before; a returning fan resumes
+ * mid-sort, in the phase and stint their absolute dealt
+ * count has earned. The deck IS the sort — verdicts
  * write through setSongBucket exactly as a triage answer does,
  * and face-off wins reorder the master list through the same
  * commitEdit funnel (syncRankingsToDatabase).
@@ -641,12 +659,243 @@ function useScrollLock() {
   }, []);
 }
 
+/** Every album in the catalog, in catalog order — the
+ *  order Step1Triage groups its sections in, reused for
+ *  the albums-path deal order and the path picker. */
+const ALBUM_GROUPS: string[] = Array.from(
+  new Set(FULL_SONG_POOL.map((s) => s.album))
+);
+
+/** The deck's plan: what it deals, in what order, and
+ *  which rhythm it keeps. Derived fresh from the fan's
+ *  existing state (triage map + stored sort path) at
+ *  mount — this derivation IS the unification (Dec 9,
+ *  2026): one deck, and whatever sorting already exists
+ *  simply becomes the deck's starting position.
+ *
+ *  - `phase` — 'opening' is the first-20 experience (the
+ *    duo tranche, closing face-offs, the payoff); 'wide'
+ *    is the widened rhythm (milestones, checkpoints,
+ *    setlist games, calibration face-offs). The boundary
+ *    is the ABSOLUTE categorized count: under 20 opens,
+ *    20 and over resumes wide — so a fan at 47 lands in
+ *    the 41–60 stint with the next checkpoint at 60,
+ *    exactly as if they had dealt those songs here.
+ *  - `dealList` — the ordered queue: the duo interleave
+ *    for the default opening, FULL_ORDER once widened,
+ *    or the stored path's scope in the legacy sections
+ *    order (the same order Step1Triage's sections walk).
+ *  - `scopeIds` — the set rankedInScope filters by; null
+ *    is the whole catalog.
+ *  - `scopedPath` — the deal list is a stored path's
+ *    scope (albums / casual). Its completion finishes
+ *    through the seam instead of widening, and its
+ *    payoff's "Sort more songs" keeps dealing the scope.
+ *  - `isDuoScope` — the deal list is the Blue + Pinkerton
+ *    tranche itself, the payoff's home scope. */
+interface DeckPlan {
+  phase: 'opening' | 'wide';
+  dealList: Song[];
+  scopeIds: Set<string> | null;
+  scopedPath: boolean;
+  isDuoScope: boolean;
+}
+
+const idsOf = (songs: Song[]): Set<string> =>
+  new Set(songs.map((s) => s.id));
+
+const sameIdSet = (a: Set<string>, b: Set<string>): boolean =>
+  a.size === b.size && Array.from(a).every((id) => b.has(id));
+
+/** A stored path's deal order, in the legacy sections
+ *  order — Step1Triage's own construction, not a parallel
+ *  one: casual is the recognition-first front of the
+ *  catalog (Blue → Pinkerton → the Singles, which is
+ *  FULL_ORDER filtered to the casual set, since FULL_ORDER
+ *  already fronts exactly those blocks); an albums path
+ *  is one block per chosen album in catalog order, every
+ *  song of the album in pool order, singles included. */
+function scopedDealList(path: SortPath): Song[] {
+  if (path.kind === 'casual') {
+    return FULL_ORDER.filter((s) => CASUAL_SONG_IDS.has(s.id));
+  }
+  if (path.kind !== 'albums') return [];
+  const chosen = path.albums;
+  return ALBUM_GROUPS.filter((a) => chosen.includes(a)).flatMap(
+    (album) => FULL_SONG_POOL.filter((s) => s.album === album)
+  );
+}
+
+/** Derive the deck's plan from the fan's state as the
+ *  legacy flow would see it. A fan with nothing
+ *  categorized and no stored path gets today's fresh
+ *  behavior untouched: the duo opening, the payoff at
+ *  the duo's completion, then the widen. */
+function deriveDeckPlan(
+  map: Record<string, TriageValue>,
+  path: SortPath | null,
+  jumpAlbum: string | null
+): DeckPlan {
+  const absDealt = countCategorizedSongs(map);
+  let plan: DeckPlan;
+  if (path && (path.kind === 'albums' || path.kind === 'casual')) {
+    const dealList = scopedDealList(path);
+    const scopeIds = idsOf(dealList);
+    plan = {
+      phase: absDealt >= DUO_DECK.length ? 'wide' : 'opening',
+      dealList,
+      scopeIds,
+      scopedPath: true,
+      isDuoScope: sameIdSet(scopeIds, DUO_IDS),
+    };
+  } else if (
+    path?.kind === 'all' &&
+    DUO_DECK.every((s) => map[s.id] !== undefined)
+  ) {
+    plan = {
+      phase: 'wide',
+      dealList: FULL_ORDER,
+      scopeIds: null,
+      scopedPath: false,
+      isDuoScope: false,
+    };
+  } else if (
+    DUO_DECK.every((s) => map[s.id] !== undefined) &&
+    absDealt > DUO_DECK.length
+  ) {
+    // Sorted past the tranche with no stored path — a
+    // legacy sort from before paths existed, resumed:
+    // the payoff's moment has passed, so the deck resumes
+    // directly in the widened mode over the whole
+    // catalog, keyed off the absolute count like every
+    // other resumption.
+    plan = {
+      phase: 'wide',
+      dealList: FULL_ORDER,
+      scopeIds: null,
+      scopedPath: false,
+      isDuoScope: false,
+    };
+  } else {
+    // The default flow: the duo opening — also its rest
+    // state when the duo stands complete with no 'all'
+    // path stored (the deal list is exhausted and the
+    // payoff is the card, exactly as the deck has always
+    // opened for that fan).
+    plan = {
+      phase: 'opening',
+      dealList: DUO_DECK,
+      scopeIds: DUO_IDS,
+      scopedPath: false,
+      isDuoScope: true,
+    };
+  }
+  // The dashboard's album jump (the 'weezer-triage-jump-
+  // album' stash StepGarage2 sets before navigating
+  // here): start the queue at the jumped album's first
+  // undealt song, the rest of the order wrapping behind
+  // it. The duo interleave is exempt — its albums are
+  // woven together by design, and the jump's album is
+  // dealt inside it in turn.
+  if (jumpAlbum && plan.dealList !== DUO_DECK) {
+    const at = plan.dealList.findIndex(
+      (s) => s.album === jumpAlbum && map[s.id] === undefined
+    );
+    if (at > 0) {
+      plan = {
+        ...plan,
+        dealList: [
+          ...plan.dealList.slice(at),
+          ...plan.dealList.slice(0, at),
+        ],
+      };
+    }
+  }
+  return plan;
+}
+
+/** The card a plan opens on: the first undealt song in
+ *  the deal list. An exhausted list opens on the payoff
+ *  card as a standing placeholder — for the duo scope
+ *  that IS the rest state; for any other scope the mount
+ *  effect finishes through the seam immediately, so the
+ *  placeholder never becomes a dead end. */
+function deriveInitialCard(
+  plan: DeckPlan,
+  map: Record<string, TriageValue>
+): Card {
+  const next = plan.dealList.find((s) => map[s.id] === undefined);
+  if (next) return { kind: 'song', song: next };
+  return { kind: 'payoff' };
+}
+
+/** A plan's identity for change detection — the database
+ *  path adoption compares derivations, not objects. */
+const planSignature = (plan: DeckPlan): string =>
+  `${plan.phase}|${plan.scopedPath ? 'scoped' : 'default'}|${plan.dealList
+    .map((s) => s.id)
+    .join(',')}`;
+
+/** The ?path= landing intents, mapped to the paths they
+ *  name — the same map Step1Triage applied, so the
+ *  campaign URL (?path=bluepinkerton&step=triage) keeps
+ *  its meaning now that the deck stands where triage
+ *  stood. An intent applies only to a fresh sorter (no
+ *  stored path, nothing categorized) arriving through
+ *  the picker gate; anything else leaves it unread here
+ *  (the mount effect still consumes the stash). */
+const PATH_BY_INTENT: Record<string, SortPath> = {
+  bluepinkerton: { kind: 'albums', albums: [BLUE_ALBUM, PINKERTON] },
+  all: { kind: 'all' },
+  casual: { kind: 'casual' },
+};
+
+function readIntentPath(
+  gate: boolean,
+  map: Record<string, TriageValue>
+): SortPath | null {
+  if (!gate) return null;
+  let raw: string | null = null;
+  try {
+    raw = window.sessionStorage.getItem('weezer-path-intent');
+  } catch {
+    raw = null;
+  }
+  if (!raw) return null;
+  const mapped = PATH_BY_INTENT[raw];
+  if (!mapped) return null;
+  if (loadSortPath() !== null) return null;
+  if (countCategorizedSongs(map) !== 0) return null;
+  return mapped;
+}
+
+/** The dashboard's album-jump stash, read (not consumed —
+ *  the mount effect consumes every stash) for the plan
+ *  derivation. */
+function readJumpAlbum(): string | null {
+  try {
+    return window.sessionStorage.getItem('weezer-triage-jump-album');
+  } catch {
+    return null;
+  }
+}
+
 export default function StepInstantSort({
   onFinishAll,
+  pickerGate = false,
 }: {
   /** The page's existing triage-finish path (the rank-depth
    *  question, then Refine) — reused untouched at 218. */
   onFinishAll: () => void;
+  /** True when the deck stands at the 'triage' step —
+   *  the routes that used to reach legacy triage. The
+   *  gate is the only divergence the unification allows
+   *  the two steps: a fresh sorter arriving here chooses
+   *  a scope first (the SortPathPicker, where the legacy
+   *  flow kept it), and a ?path= intent applies here.
+   *  The 'instant' front door keeps its no-picker entry,
+   *  byte for byte. */
+  pickerGate?: boolean;
 }) {
   const {
     triageMap,
@@ -667,24 +916,66 @@ export default function StepInstantSort({
   const stableHeight = useStableViewportHeight();
   useScrollLock();
 
-  const [scope, setScope] = useState<'duo' | 'all'>(() =>
-    DUO_DECK.every((s) => triageMap[s.id] !== undefined) &&
-    loadSortPath()?.kind === 'all'
-      ? 'all'
-      : 'duo'
+  // ── The deck plan (see deriveDeckPlan) ─────────────────
+  // Read once, lazily, on the first render: the arrival
+  // intent the deep link stashed (picker-gate arrivals
+  // only) and the dashboard's album jump. Both are
+  // consumed by the mount effect; the reads here only
+  // steer the derivation, exactly as the old initializers
+  // read the stored path.
+  const intentPathRef = useRef<SortPath | null | undefined>(undefined);
+  if (intentPathRef.current === undefined) {
+    intentPathRef.current = readIntentPath(pickerGate, triageMap);
+  }
+  const jumpAlbumRef = useRef<string | null | undefined>(undefined);
+  if (jumpAlbumRef.current === undefined) {
+    jumpAlbumRef.current = pickerGate ? readJumpAlbum() : null;
+  }
+  const [plan, setPlan] = useState<DeckPlan>(() =>
+    deriveDeckPlan(
+      triageMap,
+      intentPathRef.current ?? loadSortPath(),
+      jumpAlbumRef.current ?? null
+    )
   );
+  // The picker gate: a fresh sorter at the 'triage' step
+  // (no stored path, nothing categorized, no intent
+  // making the call) chooses a scope before the deck
+  // deals — the legacy picker's gate, standing where it
+  // always stood. The front door never shows it.
+  const [pickerOpen, setPickerOpen] = useState<boolean>(
+    () =>
+      pickerGate &&
+      intentPathRef.current === null &&
+      loadSortPath() === null &&
+      countCategorizedSongs(triageMap) === 0
+  );
+  /** The gate's state at mount — the mount effect must
+   *  not write the deck's default path over a choice the
+   *  fan is about to make. */
+  const pickerPendingRef = useRef(pickerOpen);
+  /** True when the mount found a non-duo deal list fully
+   *  categorized: the deck finishes through the seam on
+   *  mount instead of standing on an empty queue. */
+  const mountFinishRef = useRef(false);
   const [card, setCard] = useState<Card>(() => {
-    const duoDone = DUO_DECK.every((s) => triageMap[s.id] !== undefined);
-    if (!duoDone) {
-      const next = DUO_DECK.find((s) => triageMap[s.id] === undefined);
-      return { kind: 'song', song: next ?? DUO_DECK[0] };
-    }
-    if (loadSortPath()?.kind === 'all') {
-      const next = FULL_ORDER.find((s) => triageMap[s.id] === undefined);
-      if (next) return { kind: 'song', song: next };
-    }
-    return { kind: 'payoff' };
+    mountFinishRef.current =
+      plan.dealList.every((s) => triageMap[s.id] !== undefined) &&
+      !plan.isDuoScope;
+    return deriveInitialCard(plan, triageMap);
   });
+  /** A verdict has been dealt this mount — past this
+   *  point the deck's queue is the fan's live work, and
+   *  a late-landing account path no longer re-derives
+   *  it (see the adoption effect below). */
+  const verdictDealtRef = useRef(false);
+  // Live mirrors for the adoption effect, which runs on
+  // an event and must read the current values, not the
+  // mount's.
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const triageMapRef = useRef(triageMap);
+  triageMapRef.current = triageMap;
 
   const settledPairsRef = useRef<Set<string>>(new Set());
   const verdictsSinceFaceoffRef = useRef(0);
@@ -912,19 +1203,43 @@ export default function StepInstantSort({
    *  the baseline for the every-fifth-verdict rhythm beat. */
   const prevDealtRef = useRef<number | null>(null);
 
-  // The opening scope is the Blue + Pinkerton path — the same
-  // stored choice the campaign landing produces in triage, so
-  // the path mirrors, scoped-completion analytics, and any
-  // later triage visit all see the state they already know.
-  // An arrival intent stash is consumed here so it can never
-  // ambush a later visit.
+  // The default scope is the Blue + Pinkerton path — the
+  // same stored choice the campaign landing produces, so
+  // the path mirrors and scoped-completion analytics all
+  // see the state they already know. The arrival stashes
+  // are consumed here so none can ambush a later visit:
+  // the path intent (applied by the derivation on gate
+  // arrivals — persisted here, since a derivation writes
+  // nothing), the keep-sorting widening (the deck deals
+  // what remains by construction, so the stash's whole
+  // content is already true), and the album jump (applied
+  // by the derivation's rotation).
   useEffect(() => {
     try {
       window.sessionStorage.removeItem('weezer-path-intent');
     } catch {
       /* storage unavailable — nothing to consume */
     }
-    if (loadSortPath() === null) {
+    try {
+      window.sessionStorage.removeItem('weezer-keep-sorting');
+    } catch {
+      /* storage unavailable — nothing to consume */
+    }
+    try {
+      window.sessionStorage.removeItem('weezer-triage-jump-album');
+    } catch {
+      /* storage unavailable — nothing to consume */
+    }
+    const intentPath = intentPathRef.current;
+    if (intentPath) {
+      saveSortPath(intentPath);
+    } else if (loadSortPath() === null && !pickerPendingRef.current) {
+      // No stored path and no picker pending: the deck's
+      // default opening writes its path, as it always has.
+      // With the picker pending the choice is the fan's to
+      // make first (choosePath writes it) — and a fan who
+      // leaves the picker unchosen has stored nothing,
+      // exactly as leaving the legacy picker did.
       saveSortPath({
         kind: 'albums',
         albums: [BLUE_ALBUM, PINKERTON],
@@ -932,12 +1247,71 @@ export default function StepInstantSort({
     }
     // Seed the face-off cadence from the songs already dealt,
     // so leaving and returning resumes the rhythm.
-    const deck = scope === 'all' ? FULL_ORDER : DUO_DECK;
-    const dealt = deck.filter(
+    const dealt = plan.dealList.filter(
       (s) => triageMap[s.id] !== undefined
     ).length;
     verdictsSinceFaceoffRef.current = dealt % 5;
+    // A wide resumption's pacing seeds from the absolute
+    // counts: the payoff counts as an interrupt on the
+    // shared clock, and a returning fan crossed theirs in
+    // an earlier session — the resume point stands in for
+    // it, so the widened phase's first games and cards
+    // wait out the same gap a fresh widen would. (The
+    // milestone and setlist threshold books need no seed:
+    // both are transition-based — an album or checkpoint
+    // completed before this mount never transitions
+    // again, and the thresholds initialize off the live
+    // tallies on the first widened verdict, advancing
+    // past ground already covered.)
+    if (plan.phase === 'wide') {
+      payoffInterruptDealtRef.current = countCategorizedSongs(triageMap);
+    }
+    // A non-duo scope found fully categorized finishes
+    // through the seam on mount — no empty deck, no dead
+    // end. Deferred a tick so the finish handler reads
+    // settled state, as every other deck finish defers.
+    if (mountFinishRef.current) {
+      const t = window.setTimeout(() => finishAll(), 0);
+      return () => window.clearTimeout(t);
+    }
     // Mount-only: the boot has settled before this step renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The account's sort path can land after this step
+  // mounts (the context's database probe resolves async):
+  // adopt it the way the legacy flow did — re-derive the
+  // plan from the stored path — but only while no verdict
+  // has been dealt this mount. Past the first verdict the
+  // queue on screen is the fan's live work; a path that
+  // lands late waits for the next visit instead of
+  // re-dealing a sort in progress.
+  useEffect(() => {
+    const onDbPath = () => {
+      if (verdictDealtRef.current) return;
+      const map = triageMapRef.current;
+      const nextPlan = deriveDeckPlan(map, loadSortPath(), null);
+      if (planSignature(nextPlan) === planSignature(planRef.current)) {
+        return;
+      }
+      setPlan(nextPlan);
+      setPickerOpen(false);
+      setCard(deriveInitialCard(nextPlan, map));
+      verdictsSinceFaceoffRef.current =
+        nextPlan.dealList.filter(
+          (s) => map[s.id] !== undefined
+        ).length % 5;
+      if (
+        nextPlan.dealList.every((s) => map[s.id] !== undefined) &&
+        !nextPlan.isDuoScope
+      ) {
+        window.setTimeout(() => finishAll(), 0);
+      }
+    };
+    window.addEventListener('weezer:sort-path-db', onDbPath);
+    return () =>
+      window.removeEventListener('weezer:sort-path-db', onDbPath);
+    // Mount-only: the refs carry the live values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -993,8 +1367,8 @@ export default function StepInstantSort({
     }
   }, [card]);
 
-  const scopeSongs = scope === 'duo' ? DUO_DECK : FULL_ORDER;
-  const scopeIds = scope === 'duo' ? DUO_IDS : null;
+  const scopeSongs = plan.dealList;
+  const scopeIds = plan.scopeIds;
   const inScope = (song: Song): boolean =>
     scopeIds === null || scopeIds.has(song.id);
   const dealtCount = scopeSongs.filter(
@@ -1035,7 +1409,7 @@ export default function StepInstantSort({
       facts,
       prevFacts: prevFactsRef.current,
       shownIds: shownInsightIdsRef.current,
-      phase: scope,
+      phase: plan.phase === 'wide' ? 'all' : 'duo',
     });
     prevTopRef.current = ordered;
     prevFactsRef.current = facts;
@@ -1058,7 +1432,7 @@ export default function StepInstantSort({
     // rankedInScope reads scope state captured at render; the
     // check is keyed on the sorting state itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [triageMap, masterList, scope]);
+  }, [triageMap, masterList, plan]);
 
   // One card, one commentary: when a song card is served, the
   // staged insight (if any) takes the ticker slot and is
@@ -1201,7 +1575,7 @@ export default function StepInstantSort({
       facts,
       prevFacts: prevFactsRef.current,
       shownIds: shownInsightIdsRef.current,
-      phase: scope,
+      phase: plan.phase === 'wide' ? 'all' : 'duo',
     });
     // An album card carries no drag list, so every
     // eligible insight is adoptable here.
@@ -1246,7 +1620,12 @@ export default function StepInstantSort({
     song: Song,
     prevMap: Record<string, TriageValue>,
     nextMap: Record<string, TriageValue>,
-    nextMaster: Song[]
+    nextMaster: Song[],
+    /** This verdict exhausted the deck's deal list — a
+     *  scoped sort's finish, which lifts the anti-clump
+     *  gap exactly as the catalog's final verdict does:
+     *  there is no later verdict to serve a held album. */
+    scopeFinal: boolean
   ): MilestoneData | null => {
     // ── Detection: what did this verdict finish? ─────────
     const albumSongs = FULL_SONG_POOL.filter(
@@ -1286,8 +1665,9 @@ export default function StepInstantSort({
     // serving: the first queued album takes a card now,
     // gap or no gap, and the rest chain off that card's
     // "Keep going" (handleMilestoneContinue) rather than
-    // being lost.
-    const finalVerdict = nextDealt >= FULL_ORDER.length;
+    // being lost. A scoped sort's last verdict is final
+    // the same way (scopeFinal).
+    const finalVerdict = nextDealt >= FULL_ORDER.length || scopeFinal;
 
     let albums: AlbumFinish[] = [];
     let serveCheckpoint: number | null = null;
@@ -1373,7 +1753,7 @@ export default function StepInstantSort({
       facts,
       prevFacts: prevFactsRef.current,
       shownIds: shownInsightIdsRef.current,
-      phase: scope,
+      phase: plan.phase === 'wide' ? 'all' : 'duo',
     });
     // A checkpoint card carries the top-10 drag list,
     // which already SHOWS the fan's top songs — so the
@@ -1533,8 +1913,11 @@ export default function StepInstantSort({
       setCard({ kind: 'song', song: next });
       return;
     }
-    // Nothing left undealt in scope.
-    if (scope === 'duo') {
+    // Nothing left undealt in the deal list. The duo
+    // scope's exhaustion is the payoff; any other list's
+    // exhaustion is the finish (the widened catalog, or a
+    // scoped path whose songs are all dealt).
+    if (plan.phase === 'opening' && plan.isDuoScope) {
       setCard({ kind: 'payoff' });
     } else {
       // Deferred a tick so the page's finish handler reads
@@ -1577,14 +1960,31 @@ export default function StepInstantSort({
     const dealt = scopeSongs.filter(
       (s) => nextMap[s.id] !== undefined
     ).length;
+    // The absolute counts, for the pacing systems that
+    // run on them (milestones, checkpoints, setlist
+    // thresholds and stints): every song the fan has ever
+    // categorized counts as dealt, however it got there.
+    const nextAbs = FULL_ORDER.filter(
+      (s) => nextMap[s.id] !== undefined
+    ).length;
+    const prevAbs = nextAbs - 1;
+    // The queue is live work from the first verdict on —
+    // a late-landing account path no longer re-derives it.
+    verdictDealtRef.current = true;
 
     // Widened-phase milestones are read off this verdict
     // before the next card is chosen: the card pre-empts
     // the next song, but never a face-off — when a pair is
     // due it queues behind it instead.
     const milestone =
-      scope === 'all'
-        ? planMilestone(song, triageMap, nextMap, nextMaster)
+      plan.phase === 'wide'
+        ? planMilestone(
+            song,
+            triageMap,
+            nextMap,
+            nextMaster,
+            dealt >= scopeSongs.length
+          )
         : null;
 
     // Setlist triggers read off the same post-verdict
@@ -1593,7 +1993,7 @@ export default function StepInstantSort({
     // advance below, behind the face-off and milestone
     // decisions — a game due at the same boundary as a
     // milestone waits for the next eligible one.
-    if (scope === 'all') noteSetlistTriggers(nextMap);
+    if (plan.phase === 'wide') noteSetlistTriggers(nextMap);
 
     // The commit above lands exactly as it always has.
     // What follows — the advance to the next card — is
@@ -1601,18 +2001,46 @@ export default function StepInstantSort({
     // order. Its timing no longer waits on anything: it
     // fires in this same tick, under the fly-off overlay.
     const advance = () => {
-      if (scope === 'duo' && dealt >= DUO_DECK.length) {
+      if (plan.phase === 'opening' && dealt >= scopeSongs.length) {
+        if (plan.isDuoScope) {
+          // The tranche is dealt: closing face-offs settle
+          // its top, then the payoff — the opening's end,
+          // exactly as it has always been.
+          closingServedRef.current = 0;
+          serveClosingOrPayoff(nextMaster, nextMap);
+        } else {
+          // A scoped path completed inside the opening
+          // phase (its songs ran out before 20 total): the
+          // scope's finish is the finish seam, the same
+          // deferred hand-off the widened finish takes.
+          window.setTimeout(() => finishAll(), 0);
+        }
+        return;
+      }
+      if (
+        plan.phase === 'opening' &&
+        plan.scopedPath &&
+        prevAbs < DUO_DECK.length &&
+        nextAbs >= DUO_DECK.length
+      ) {
+        // A scoped sorter crossing 20 total with songs
+        // still in scope: the payoff interrupts the scope
+        // the way it interrupts the opening — closing
+        // face-offs, then the payoff — and the deck
+        // continues in the widened rhythm inside the
+        // same scope (the plan flips; the queue doesn't).
+        setPlan({ ...plan, phase: 'wide' });
         closingServedRef.current = 0;
         serveClosingOrPayoff(nextMaster, nextMap);
         return;
       }
-      if (scope === 'all' && dealt >= FULL_ORDER.length) {
+      if (plan.phase === 'wide' && dealt >= scopeSongs.length) {
         // The final verdict is a queued setlist game's
         // last chance to serve: behind a milestone, ahead
         // of the finish — its dismissal finishes instead.
         const finalGame = milestone
           ? null
-          : takeSetlistGame(dealt, nextMaster, nextMap, true);
+          : takeSetlistGame(nextAbs, nextMaster, nextMap, true);
         if (milestone) {
           setCard({ kind: 'milestone', milestone });
         } else if (finalGame) {
@@ -1636,7 +2064,7 @@ export default function StepInstantSort({
       verdictsSinceFaceoffRef.current += 1;
       if (verdictsSinceFaceoffRef.current >= 5) {
         let pair: { a: Song; b: Song } | null = null;
-        if (scope === 'all') {
+        if (plan.phase === 'wide') {
           // Alternate the widened face-offs: odd ones settle
           // neighbors as always; even ones calibrate the song
           // just verdicted against an established song near
@@ -1671,7 +2099,7 @@ export default function StepInstantSort({
       // A queued setlist game whose pacing has come due
       // takes this boundary; otherwise the deck deals on.
       const game = takeSetlistGame(
-        dealt,
+        nextAbs,
         nextMaster,
         nextMap,
         false
@@ -1723,7 +2151,7 @@ export default function StepInstantSort({
       position: Math.min(dealtCount + 1, scopeSongs.length),
       total: scopeSongs.length,
       dealtCount,
-      widened: scope === 'all',
+      widened: plan.phase === 'wide',
       ticker,
     });
     advance();
@@ -1826,9 +2254,6 @@ export default function StepInstantSort({
   };
 
   const handleKeepGoing = () => {
-    // The funnel's widening beat: the payoff's "Sort more
-    // songs" tap, once per session.
-    trackAnalytics('deck_widened', { oncePerSession: true });
     // The payoff was the opening's interrupt: the shared
     // pacing clock starts from the count it interrupted
     // at, so the widened phase's first setlist games wait
@@ -1836,18 +2261,61 @@ export default function StepInstantSort({
     payoffInterruptDealtRef.current = FULL_ORDER.filter(
       (s) => triageMap[s.id] !== undefined
     ).length;
+    verdictsSinceFaceoffRef.current = 0;
+    if (plan.scopedPath) {
+      // A scoped sorter's "Sort more songs" keeps the
+      // promise the picker made: the same scope, dealt on
+      // in the widened rhythm — the path does not widen.
+      // (No deck_widened event: that beat names the
+      // duo-to-catalog widening, and this isn't it.)
+      setPlan({ ...plan, phase: 'wide' });
+      const next = plan.dealList.find(
+        (s) => triageMap[s.id] === undefined
+      );
+      if (next) {
+        setCard({ kind: 'song', song: next });
+      } else {
+        window.setTimeout(() => finishAll(), 0);
+      }
+      return;
+    }
+    // The funnel's widening beat: the payoff's "Sort more
+    // songs" tap, once per session.
+    trackAnalytics('deck_widened', { oncePerSession: true });
     // The Thread's keep-sorting widening, verbatim: the path
     // opens to the full catalog and the deck deals what is
     // left, in the triage sections order.
     saveSortPath({ kind: 'all' });
-    setScope('all');
-    verdictsSinceFaceoffRef.current = 0;
+    setPlan({
+      phase: 'wide',
+      dealList: FULL_ORDER,
+      scopeIds: null,
+      scopedPath: false,
+      isDuoScope: false,
+    });
     const next = FULL_ORDER.find((s) => triageMap[s.id] === undefined);
     if (next) {
       setCard({ kind: 'song', song: next });
     } else {
       window.setTimeout(() => finishAll(), 0);
     }
+  };
+
+  /** The picker gate's choice: the path is stored (and
+   *  mirrored, like any path choice), the plan re-derives
+   *  in that scope, and the deck deals. The legacy flow's
+   *  choosePath, with the deck standing where the legacy
+   *  sections stood. */
+  const choosePath = (next: SortPath) => {
+    saveSortPath(next);
+    const nextPlan = deriveDeckPlan(triageMap, next, null);
+    setPlan(nextPlan);
+    setPickerOpen(false);
+    setCard(deriveInitialCard(nextPlan, triageMap));
+    verdictsSinceFaceoffRef.current =
+      nextPlan.dealList.filter(
+        (s) => triageMap[s.id] !== undefined
+      ).length % 5;
   };
 
   /** "Keep going" on a milestone card: deal whatever the
@@ -1863,7 +2331,7 @@ export default function StepInstantSort({
    *  already persisted by its own write, so there is
    *  nothing extra to save.) */
   const handleMilestoneContinue = () => {
-    const next = FULL_ORDER.find(
+    const next = plan.dealList.find(
       (s) => triageMap[s.id] === undefined
     );
     if (next) {
@@ -1879,7 +2347,8 @@ export default function StepInstantSort({
           queued.album,
           triageMap,
           masterList,
-          FULL_ORDER.length
+          FULL_ORDER.filter((s) => triageMap[s.id] !== undefined)
+            .length
         ),
       });
       return;
@@ -1892,7 +2361,7 @@ export default function StepInstantSort({
    *  like a milestone card's "Keep going"; a game served
    *  on the final verdict finishes instead. */
   const leaveSetlistGame = () => {
-    const next = FULL_ORDER.find(
+    const next = plan.dealList.find(
       (s) => triageMap[s.id] === undefined
     );
     if (next) {
@@ -1970,7 +2439,7 @@ export default function StepInstantSort({
       position,
       dealtCount,
       total,
-      scope === 'all'
+      plan.phase === 'wide'
     );
     const headerClose = handleExit;
     return (
@@ -2088,7 +2557,45 @@ export default function StepInstantSort({
           .instant-curtain { transition: none !important; }
         }
       `}</style>
-        {card.kind === 'song' && (
+        {pickerOpen && (
+          // The picker gate ('triage' step arrivals only):
+          // the scope choice stands where the legacy flow
+          // kept it — before the deck deals. The overlay
+          // covers the shell's chrome, so the screen
+          // carries its own exit; the field is the app's
+          // pale-blue home field the picker has always
+          // stood on. Choosing deals the deck in that
+          // scope (choosePath); nothing else about the
+          // deck changes.
+          <div
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+            style={{ backgroundColor: '#E9F4FC' }}
+          >
+            <div
+              className="mx-auto w-full max-w-2xl px-4 pb-10"
+              style={{
+                paddingTop: 'max(1rem, env(safe-area-inset-top))',
+              }}
+            >
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleExit}
+                  aria-label="Close"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/70 text-sm font-black text-slate-500 transition-all hover:text-[#0C1220] active:scale-[0.95]"
+                >
+                  ✕
+                </button>
+              </div>
+              <SortPathPicker
+                albumsGrouped={ALBUM_GROUPS}
+                initial={null}
+                onChoose={choosePath}
+              />
+            </div>
+          </div>
+        )}
+        {!pickerOpen && card.kind === 'song' && (
           <div
             className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
             style={{ backgroundColor: CARD_GRAY }}
@@ -2211,7 +2718,7 @@ export default function StepInstantSort({
           </div>
         )}
 
-        {card.kind === 'faceoff' && (
+        {!pickerOpen && card.kind === 'faceoff' && (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className="relative shrink-0"
@@ -2385,7 +2892,7 @@ export default function StepInstantSort({
           </div>
         )}
 
-        {card.kind === 'milestone' && (
+        {!pickerOpen && card.kind === 'milestone' && (
           <div
             key={`milestone:${card.milestone.id}`}
             className={`flex min-h-0 flex-1 flex-col${
@@ -2415,7 +2922,7 @@ export default function StepInstantSort({
           </div>
         )}
 
-        {card.kind === 'setlist' && (
+        {!pickerOpen && card.kind === 'setlist' && (
           <div
             key={`setlist:${card.game.id}`}
             className={`flex min-h-0 flex-1 flex-col${
@@ -2436,7 +2943,7 @@ export default function StepInstantSort({
           </div>
         )}
 
-        {card.kind === 'payoff' && (
+        {!pickerOpen && card.kind === 'payoff' && (
           <div
             key="payoff"
             className={`flex min-h-0 flex-1 flex-col${
@@ -3899,6 +4406,20 @@ function Payoff({
           : bluePct > 50
             ? 'Your top 10 leans Blue.'
             : 'Your top 10 leans Pinkerton.';
+  // The balance bar describes the Blue vs Pinkerton
+  // tranche — it renders only when the top 10 is actually
+  // made of those two albums. Since the unification a
+  // scoped sorter can reach this payoff with a top 10 from
+  // other albums entirely; the bar's math would call
+  // everything that isn't Blue "Pinkerton", so it stands
+  // down instead. (In the deck's original flows the top
+  // 10 is always the tranche, and the bar renders exactly
+  // as before.)
+  const showBalance =
+    topTen.length > 0 &&
+    topTen.every(
+      (s) => s.album === BLUE_ALBUM || s.album === PINKERTON
+    );
 
   return (
     <div
@@ -3940,7 +4461,7 @@ function Payoff({
         </div>
       )}
 
-      {topTen.length > 0 && (
+      {showBalance && (
         <div className="mt-5 shrink-0">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-black text-[#0081C8]">

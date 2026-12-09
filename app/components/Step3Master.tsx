@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
 import { BucketType, Song, BUCKET_CONFIG } from '../data/constants';
-import { AudioPreviewButton, FlyingWIcon, SortingIncompleteNotice } from './SharedUI';
+import { AudioPreviewButton, FlyingWIcon, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './SharedUI';
 import { getRankedSongs } from '@/utils/rankingUtils';
 import type { TriageValue } from '../context/WeezerContext';
 
@@ -299,16 +299,22 @@ export default function Step3Master({
     }
   };
 
+  // COVER HAZE (Dec 8, 2026): the page stands on the
+  // deck's album-cover motif — the fan's overall #1 song
+  // supplies the cover, hazed over the CARD_GRAY base
+  // (SharedUI's CoverHazeBackdrop). The white list card,
+  // the rows inside it and the floating action bar are
+  // unchanged; only the field and the header text sitting
+  // on it changed. (Was the pale dot-grid field.)
+  const topSong = rankedSongs[0] ?? masterList[0] ?? null;
+
   return (
     <div
-      className="relative -mx-4 -my-4 px-4 pt-4 pb-24 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8 bg-[#E9F4FC]"
-      style={{
-        backgroundImage:
-          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
-        backgroundSize: '22px 22px',
-      }}
+      className="relative -mx-4 -my-4 px-4 pt-4 pb-24 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8"
+      style={{ backgroundColor: CARD_GRAY }}
     >
-    <div className="refine-stage-in space-y-6">
+    <CoverHazeBackdrop cover={topSong ? coverFor(topSong) : null} />
+    <div className="refine-stage-in relative space-y-6">
 
       {/* SORTING-INCOMPLETE NOTICE — in-flow above the header when
           triage isn't finished (renders nothing at 206). In-flow
@@ -320,10 +326,10 @@ export default function Step3Master({
           link (owner, Oct 18): Back now lives in the floating bar
           at the bottom, next to the Wrapped button. */}
       <div className="text-center space-y-2 px-4 mb-8 pt-2">
-        <h1 className={`font-black text-[32px] text-[#0C1220]`}>
+        <h1 className={`font-black text-[32px] text-white`}>
           Final Review
         </h1>
-        <p className="text-sm font-bold text-[#3D4A63] max-w-sm mx-auto leading-tight">
+        <p className="text-sm font-bold text-white/80 max-w-sm mx-auto leading-tight">
           Make any final tweaks to your top rankings. If a song is in the wrong bucket, go back to fix it!
         </p>
       </div>

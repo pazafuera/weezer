@@ -8,7 +8,7 @@ import {
   ALBUMS_BY_ID,
   BSIDE_ORIGIN_ALBUM
 } from '../data/constants';
-import { AudioPreviewButton, SortingIncompleteNotice } from './SharedUI';
+import { AudioPreviewButton, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop } from './SharedUI';
 import type { TriageValue } from '../context/WeezerContext';
 
 // THE SPLIT PASS (owner, Nov 13, 2026) — a coarse-sort game for
@@ -426,17 +426,26 @@ export default function Step1_5SplitPass({
   const third = Math.ceil(n / 3);
   const third2 = Math.ceil((2 * n) / 3);
 
+  // COVER HAZE (Dec 8, 2026): the takeover stands on the
+  // deck's album-cover motif — the song currently being
+  // placed supplies the cover, so the backdrop follows the
+  // pass as it advances (the done panel falls back to the
+  // bucket's top song). The white song card, zone lanes and
+  // pills are unchanged; only the field and the header text
+  // sitting on it changed. (Was the pale dot-grid field,
+  // Dec 2026 reskin.)
+  const backdropSong = current ?? songs[0] ?? null;
+
   return (
     <div
-      className="fixed inset-x-0 top-0 z-40 flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[#E9F4FC]"
+      className="fixed inset-x-0 top-0 z-40 flex h-[100dvh] flex-col overflow-hidden overscroll-none"
       style={{
-        backgroundImage:
-          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
-        backgroundSize: '22px 22px',
+        backgroundColor: CARD_GRAY,
         ...(stableHeight !== null ? { height: stableHeight } : {}),
       }}
     >
-    <div className="refine-stage-in mx-auto flex h-full w-full max-w-lg flex-col px-4 py-6">
+    <CoverHazeBackdrop cover={backdropSong ? coverFor(backdropSong) : null} />
+    <div className="refine-stage-in relative mx-auto flex h-full w-full max-w-lg flex-col px-4 py-6">
       {triageMap && onKeepSorting && (
         <div className="shrink-0 mb-4">
           <SortingIncompleteNotice triageMap={triageMap} onKeepSorting={onKeepSorting} />
@@ -446,18 +455,18 @@ export default function Step1_5SplitPass({
       {pass && current ? (
         <>
           <div className="text-center mb-4 mt-2 shrink-0">
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#3D4A63]">
+            <span className="text-[10px] font-black uppercase tracking-widest text-white/60">
               {placedCount} of {totalInPass} placed
             </span>
             {pass.path.length > 0 && (
-              <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 mt-1">
+              <div className="text-[11px] font-black uppercase tracking-wider text-white/50 mt-1">
                 {plural} › {pass.path.join(' › ')} · spots {pass.start + 1}–{pass.end}
               </div>
             )}
-            <h2 className={`font-black text-[27px] text-[#0C1220] mt-1`}>
+            <h2 className={`font-black text-[27px] text-white mt-1`}>
               {pass.title}
             </h2>
-            <p className="text-sm font-bold text-[#3D4A63]">
+            <p className="text-sm font-bold text-white/80">
               Drag the song to its third — or just tap one.
             </p>
           </div>
@@ -569,13 +578,13 @@ export default function Step1_5SplitPass({
               can be split again (the radix second pass), or
               the fan goes back to short drags. */}
           <div className="text-center mb-4 mt-2 shrink-0">
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#3D4A63]">
+            <span className="text-[10px] font-black uppercase tracking-widest text-white/60">
               Split complete
             </span>
-            <h2 className={`font-black text-[27px] text-[#0C1220] mt-1`}>
+            <h2 className={`font-black text-[27px] text-white mt-1`}>
               The {plural} are in rough order
             </h2>
-            <p className="text-sm font-bold text-[#3D4A63]">
+            <p className="text-sm font-bold text-white/80">
               Drags are short now. Split a third to get even closer.
             </p>
           </div>

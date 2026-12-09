@@ -15,7 +15,7 @@ import {
 } from './lib/lowerRank';
 import AppShell from './components/AppShell';
 import WelcomeInterstitial from './components/WelcomeInterstitial';
-import { GuardNotice, SyncNotice } from './components/SharedUI';
+import { GuardNotice, SyncNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './components/SharedUI';
 
 import Step0Splash from './components/Step0Splash';
 import Step05Orientation from './components/Step05Orientation';
@@ -386,24 +386,25 @@ export default function WeezerRankerPage() {
 
       {/* The rank-depth question (owner, Nov 20, 2026): the
           one up-front ask at the end of sorting. Since the
-          Dec 2026 reskin it stands as a full-screen takeover
-          on the dot-grid field, a decision moment like the
-          deck's milestones; the quiet ✕ leaves for the
+          Dec 2026 reskin it stands as a full-screen takeover,
+          a decision moment like the deck's milestones; since
+          Dec 8, 2026 the takeover stands on the deck's cover
+          haze — the fan's overall #1 song supplies the cover
+          over the CARD_GRAY base (SharedUI's
+          CoverHazeBackdrop) — with the white card and its
+          interior unchanged. The quiet ✕ leaves for the
           dashboard WITHOUT answering — no flags or decisions
           are written, and the finish gates simply ask again
           next time sorting completes. */}
       {rankDepthPrompt && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#E9F4FC] p-4"
-          style={{
-            backgroundImage:
-              'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
-            backgroundSize: '22px 22px',
-          }}
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4"
+          style={{ backgroundColor: CARD_GRAY }}
           role="dialog"
           aria-modal="true"
           aria-label="How far down do you want to rank?"
         >
+          <CoverHazeBackdrop cover={masterList[0] ? coverFor(masterList[0]) : null} />
           <div className="refine-stage-in relative w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
             <button
               type="button"

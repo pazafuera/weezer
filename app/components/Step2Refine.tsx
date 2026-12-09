@@ -4,7 +4,7 @@ import { BucketType, Song, BUCKET_CONFIG, BUCKET_TRANSITIONS } from '../data/con
 import { getProgressState, type TriageValue } from '../context/WeezerContext';
 import { loadSortPath, sortPathSongIds } from '../lib/sortPath';
 import { loadRefineDecisions, recordRefineDecision } from '../lib/lowerRank';
-import { FlyingWIcon, AudioPreviewButton, SortingIncompleteNotice } from './SharedUI';
+import { FlyingWIcon, AudioPreviewButton, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './SharedUI';
 import { getRankedSongs, seatMovedSongInBucket } from '@/utils/rankingUtils';
 import Step1_5Matchups from './Step1_5Matchups';
 import Step1_5SplitPass from './Step1_5SplitPass';
@@ -639,14 +639,20 @@ export default function Step2Refine({
 
   return (
     <div
-      className="space-y-6 pb-40 relative -mx-4 -my-4 px-4 pt-4 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 sm:pb-44 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8 lg:pb-48 bg-[#E9F4FC]"
-      style={{
-        backgroundImage:
-          'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
-        backgroundSize: '22px 22px',
-      }}
+      className="pb-40 relative -mx-4 -my-4 px-4 pt-4 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 sm:pb-44 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8 lg:pb-48"
+      style={{ backgroundColor: CARD_GRAY }}
     >
+      {/* COVER HAZE (Dec 8, 2026): the stage stands on the
+          deck's album-cover motif — the stage bucket's
+          highest-seated song supplies the cover, hazed over
+          the CARD_GRAY base (SharedUI's CoverHazeBackdrop);
+          the white list sheet and the sticky nav below are
+          unchanged, and the header/module chrome that sits
+          directly on the haze went white with it. (Was the
+          pale dot-grid field, Dec 6 reskin.) */}
+      <CoverHazeBackdrop cover={songs[0] ? coverFor(songs[0]) : null} />
 
+      <div className="relative space-y-6">
       {/* SORTING-INCOMPLETE NOTICE — tops every refine stage when
           triage isn't finished (renders nothing at 206). The
           matchups interstitial above replaces this whole view
@@ -746,7 +752,7 @@ export default function Step2Refine({
           in both states.) */}
       <div>
       <div className="text-center -mb-2">
-        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+        <span className="text-[11px] font-black uppercase tracking-wider text-white/60">
           It's Time to Refine
         </span>
       </div>
@@ -762,8 +768,8 @@ export default function Step2Refine({
           this project is on Tailwind 3.3, which has no
           text-balance utility.) */}
       <div className="text-center space-y-2 px-4 mb-8">
-        <h1 className="font-black text-[32px] text-[#0C1220] [text-wrap:balance]">{stageTitle}</h1>
-        <p className="text-sm font-bold text-[#3D4A63] max-w-sm mx-auto leading-tight">{stageDesc}</p>
+        <h1 className="font-black text-[32px] text-white [text-wrap:balance]">{stageTitle}</h1>
+        <p className="text-sm font-bold text-white/80 max-w-sm mx-auto leading-tight">{stageDesc}</p>
         {/* STAGE PROGRESS (Dec 6, 2026 reskin) — the deck's
             header treatment: a plain position label over a
             slim gold bar, here tracking the five stages. The
@@ -771,10 +777,10 @@ export default function Step2Refine({
             count text rides with it (flagged in the reskin
             report against its Nov 7 removal). */}
         <div className="max-w-md mx-auto pt-3 text-left">
-          <span className="text-[13px] font-black text-[#0C1220]">
+          <span className="text-[13px] font-black text-white">
             Stage {stageIdx + 1} of {REFINEMENT_STAGES.length}
           </span>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#0C1220]/10">
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/20">
             <div
               className="h-full rounded-full bg-[#FFC72C] transition-all duration-300"
               style={{ width: `${((stageIdx + 1) / REFINEMENT_STAGES.length) * 100}%` }}
@@ -940,6 +946,8 @@ export default function Step2Refine({
         )}
         </div>
       </div>
+      </div>
+
       </div>
 
       {/* STICKY BOTTOM NAVIGATION CONTROLS */}

@@ -19,6 +19,13 @@ import React from 'react';
 // The point is sequence over pile-up: the header's three
 // jobs (explain, choose a mode, choose a tool) happen one
 // at a time, then get out of the list's way.
+//
+// Dec 8, 2026: the module sits directly on the Refine
+// stage's cover haze now, so its own surfaces wear the
+// micro-game row treatment — bg-white/10 containers and
+// tool tiles, white labels, white/60 descriptors. The
+// gold/white prompt buttons (Rank them / Just review /
+// Rank them instead / Go to your …) keep their fills.
 
 export type RefineMode = 'rank' | 'review';
 
@@ -73,9 +80,9 @@ export default function RefineToolsModule({
         type="button"
         onClick={onOpen}
         aria-label="Open the ranking tools"
-        className="refine-step-in w-full rounded-2xl bg-white hover:bg-slate-50 px-4 py-3 flex items-center justify-between shadow-[0_4px_14px_rgba(12,18,32,0.06)] transition cursor-pointer"
+        className="refine-step-in w-full rounded-2xl bg-white/10 hover:bg-white/15 px-4 py-3 flex items-center justify-between shadow-[0_4px_14px_rgba(12,18,32,0.06)] transition cursor-pointer"
       >
-        <span className="text-[12px] font-black text-[#0C1220]">
+        <span className="text-[12px] font-black text-white">
           {locked
             ? `Rank your ${lockedPrevPlural} first to unlock ranking`
             : mode === 'rank'
@@ -86,31 +93,31 @@ export default function RefineToolsModule({
               ? 'Just reviewing'
               : `Rank your ${plural}, or just review?`}
         </span>
-        <span className="text-[12px] font-black text-[#3D4A63]">▾</span>
+        <span className="text-[12px] font-black text-white/60">▾</span>
       </button>
     );
   }
 
   if (locked) {
     return (
-      <div className="rounded-2xl bg-white p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
+      <div className="rounded-2xl bg-white/10 p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
         <div className="flex items-start justify-between mb-3">
-          <span className="text-[10px] font-black uppercase tracking-widest text-[#3D4A63] pt-1">
+          <span className="text-[10px] font-black uppercase tracking-widest text-white/60 pt-1">
             Optional deep dive
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="text-[12px] font-black text-[#3D4A63] underline underline-offset-4 hover:text-[#0C1220] cursor-pointer min-h-[32px] px-1"
+            className="text-[12px] font-black text-white/60 underline underline-offset-4 hover:text-white cursor-pointer min-h-[32px] px-1"
           >
             Close ▾
           </button>
         </div>
         <div key="locked" className="refine-step-in">
-          <p className="text-[15px] font-black text-[#0C1220] leading-snug mb-1">
+          <p className="text-[15px] font-black text-white leading-snug mb-1">
             Ranking unlocks in order.
           </p>
-          <p className="text-[12px] font-bold text-[#3D4A63] leading-snug mb-3">
+          <p className="text-[12px] font-bold text-white/60 leading-snug mb-3">
             Rank your {lockedPrevPlural} first — then these unlock. Until then, these are just sorted.
           </p>
           <button
@@ -126,15 +133,15 @@ export default function RefineToolsModule({
   }
 
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
+    <div className="rounded-2xl bg-white/10 p-4 shadow-[0_14px_30px_rgba(12,18,32,0.08)] refine-step-in">
       <div className="flex items-start justify-between mb-3">
-        <span className="text-[10px] font-black uppercase tracking-widest text-[#3D4A63] pt-1">
+        <span className="text-[10px] font-black uppercase tracking-widest text-white/60 pt-1">
           {mode === 'rank' ? 'Ranking tools' : 'Optional deep dive'}
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="text-[12px] font-black text-[#3D4A63] underline underline-offset-4 hover:text-[#0C1220] cursor-pointer min-h-[32px] px-1"
+          className="text-[12px] font-black text-white/60 underline underline-offset-4 hover:text-white cursor-pointer min-h-[32px] px-1"
         >
           Close ▾
         </button>
@@ -142,7 +149,7 @@ export default function RefineToolsModule({
 
       {mode === null && (
         <div key="ask" className="refine-step-in">
-          <p className="text-[15px] font-black text-[#0C1220] leading-snug mb-3">
+          <p className="text-[15px] font-black text-white leading-snug mb-3">
             Do you want to Rank your {plural} or Just Review?
           </p>
           <div className="flex gap-2.5">
@@ -166,7 +173,7 @@ export default function RefineToolsModule({
 
       {mode === 'review' && (
         <div key="review" className="refine-step-in">
-          <p className="text-[15px] font-black text-[#0C1220] leading-snug mb-3">
+          <p className="text-[15px] font-black text-white leading-snug mb-3">
             You're just reviewing these.
           </p>
           <button
@@ -181,7 +188,7 @@ export default function RefineToolsModule({
 
       {mode === 'rank' && (
         <div key="tools" className="refine-step-in">
-          <p className="text-[15px] font-black text-[#0C1220] leading-snug mb-3">
+          <p className="text-[15px] font-black text-white leading-snug mb-3">
             {toolsTouched
               ? 'Drag to refine further, or use the tools again:'
               : 'How do you want to rank?'}
@@ -191,10 +198,10 @@ export default function RefineToolsModule({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
+                className="w-full text-left rounded-2xl bg-white/10 hover:bg-white/15 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
               >
-                <span className="block text-[15px] font-black text-[#0C1220]">↕️ Just drag</span>
-                <span className="block text-xs font-bold text-[#3D4A63]">
+                <span className="block text-[15px] font-black text-white">↕️ Just drag</span>
+                <span className="block text-xs font-bold text-white/60">
                   Order them yourself in the list.
                 </span>
               </button>
@@ -202,10 +209,10 @@ export default function RefineToolsModule({
             <button
               type="button"
               onClick={onLaunchMatchups}
-              className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
+              className="w-full text-left rounded-2xl bg-white/10 hover:bg-white/15 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
             >
-              <span className="block text-[15px] font-black text-[#0C1220]">⚡️ Head to Head</span>
-              <span className="block text-xs font-bold text-[#3D4A63]">
+              <span className="block text-[15px] font-black text-white">⚡️ Head to Head</span>
+              <span className="block text-xs font-bold text-white/60">
                 {toolsTouched ? 'Another round, two at a time.' : 'Two at a time. Most precise.'}
               </span>
             </button>
@@ -213,10 +220,10 @@ export default function RefineToolsModule({
               <button
                 type="button"
                 onClick={onLaunchSplit}
-                className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
+                className="w-full text-left rounded-2xl bg-white/10 hover:bg-white/15 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
               >
-                <span className="block text-[15px] font-black text-[#0C1220]">✂️ Split in Chunks</span>
-                <span className="block text-xs font-bold text-[#3D4A63]">
+                <span className="block text-[15px] font-black text-white">✂️ Split in Chunks</span>
+                <span className="block text-xs font-bold text-white/60">
                   {toolsTouched ? 'Split another chunk.' : 'Thirds at a time. Fastest on big buckets.'}
                 </span>
               </button>
@@ -225,10 +232,10 @@ export default function RefineToolsModule({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full text-left rounded-2xl bg-slate-50 hover:bg-slate-100 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
+                className="w-full text-left rounded-2xl bg-white/10 hover:bg-white/15 px-4 py-3.5 transition active:scale-[0.98] cursor-pointer"
               >
-                <span className="block text-[15px] font-black text-[#0C1220]">↕️ Just drag</span>
-                <span className="block text-xs font-bold text-[#3D4A63]">
+                <span className="block text-[15px] font-black text-white">↕️ Just drag</span>
+                <span className="block text-xs font-bold text-white/60">
                   Order them yourself in the list.
                 </span>
               </button>
@@ -238,7 +245,7 @@ export default function RefineToolsModule({
             <button
               type="button"
               onClick={() => onChooseMode('review')}
-              className="mt-3 text-[12px] font-black text-[#3D4A63] underline underline-offset-4 hover:text-[#0C1220] cursor-pointer"
+              className="mt-3 text-[12px] font-black text-white/60 underline underline-offset-4 hover:text-white cursor-pointer"
             >
               Switch to just reviewing
             </button>

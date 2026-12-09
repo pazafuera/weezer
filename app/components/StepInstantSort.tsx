@@ -7,12 +7,10 @@ import {
 } from '../context/WeezerContext';
 import type { TriageValue } from '../context/WeezerContext';
 import {
-  ALBUMS_BY_ID,
-  ALBUM_NAME_TO_ID,
-  BSIDE_ORIGIN_ALBUM,
   FULL_SONG_POOL,
   SINGLE_SONG_IDS,
 } from '../data/constants';
+import { CARD_GRAY, GhostCover, coverFor, coverForAlbum } from './SharedUI';
 import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
 import { PREVIEW_MAP } from '../data/previewMap';
@@ -144,77 +142,10 @@ const PINKERTON = 'Pinkerton';
  *  its artwork, not through a color.
  *  ALBUM_COLORS still drives other surfaces of the app
  *  (and the payoff's balance bar, which is labeled data)
- *  — just not card fields here. */
-const CARD_GRAY = '#33373E';
-
-/** How present the blurred fill is inside its zone: the
- *  artwork's coloring washes the whole surface without
- *  ever competing with the sharp cover or the text —
- *  the value Mark's ghost-tuning playtests settled on
- *  (0.62 → 0.50 → 0.44), carried over to the haze. */
-const GHOST_OPACITY = 0.44;
-
-/** The haze itself: a strong blur, scaled up a quarter
- *  so the blur's soft falloff at the frame's edges never
- *  thins out to the gray base — the fill reads as
- *  artwork all the way to every edge. */
-const GHOST_BLUR = 'blur(28px)';
-const GHOST_SCALE = 'scale(1.25)';
-
-/** The neutral scrim over the cover: gray-black, lightest
- *  toward the zone's upper middle, deepening at the edges
- *  (where the zone meets the gray around it) and across
- *  the center band where the title sits — so the artwork
- *  shows through everywhere and the text never fights it. */
-const GHOST_SCRIM =
-  'linear-gradient(to bottom, rgba(22,24,29,0.52), rgba(22,24,29,0.30) 32%, rgba(22,24,29,0.38) 55%, rgba(22,24,29,0.52))';
-
-/** An album's cover from the canonical registry, by the
- *  album's name. */
-const coverForAlbum = (album: string): string | null => {
-  const id = ALBUM_NAME_TO_ID[album];
-  return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
-};
-
-/** The song's album cover — a B-side wears its ORIGIN
- *  album's cover, exactly as it did its colors before. */
-const coverFor = (song: Song): string | null =>
-  coverForAlbum(BSIDE_ORIGIN_ALBUM[song.id] ?? song.album);
-
-/** The hazy fill: the cover blurred out to fill whatever
- *  zone its host gives it (absolute inset-0 of that
- *  zone), with the neutral scrim laid over it — the
- *  "extended artwork" around the sharp cover, so no
- *  surface is ever bare gray where a song stands. The
- *  host is responsible for being positioned (relative),
- *  clipping (overflow-hidden), and for standing its
- *  content above the fill. */
-function GhostCover({ cover }: { cover: string | null }) {
-  if (!cover) return null;
-  return (
-    <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={cover}
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        style={{
-          opacity: GHOST_OPACITY,
-          filter: GHOST_BLUR,
-          transform: GHOST_SCALE,
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: GHOST_SCRIM }}
-      />
-    </>
-  );
-}
-
+ *  — just not card fields here. The treatment itself
+ *  (CARD_GRAY, GhostCover, coverFor) lives in SharedUI
+ *  since Dec 8, 2026, shared with the ranking pages;
+ *  the deck imports it from there. */
 /** The cover itself, whole and sharp: the full artwork,
  *  never cropped, never stretched (object-contain inside
  *  its box), fully opaque, wearing the deck's rounded

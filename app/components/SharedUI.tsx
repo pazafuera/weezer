@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
-import { ALBUMS_BY_ID, FULL_SONG_POOL } from '../data/constants';
+import { ALBUMS_BY_ID, ALBUM_NAME_TO_ID, BSIDE_ORIGIN_ALBUM, FULL_SONG_POOL } from '../data/constants';
+import type { Song } from '../data/constants';
 import { PREVIEW_MAP } from '../data/previewMap';
 import { countCategorizedSongs } from '../context/WeezerContext';
 import type { AppStep, TriageValue } from '../context/WeezerContext';
@@ -236,6 +237,114 @@ export function SyncNotice({
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
+    </div>
+  );
+}
+
+// THE COVER HAZE — the album-cover motif the deck's verdict
+// cards, face-offs and micro-game stand on (built in
+// StepInstantSort, Dec 2026), shared since Dec 8, 2026 with
+// the ranking pages (Refine stages, Split in Chunks, the
+// rank-depth ladder, Final Review) so every surface in the
+// flow wears the same backdrop: a neutral dark gray base,
+// the song's own cover blurred out edge-to-edge under a
+// neutral scrim — the artwork "extended" to fill the frame,
+// the way a video fills the gaps beside a too-narrow frame —
+// with the page's content standing on top of it. The host is
+// responsible for being positioned (relative), clipping
+// (overflow-hidden), and for standing its content above the
+// fill. ALBUM_COLORS still drives other surfaces of the app
+// — just not card fields here.
+export const CARD_GRAY = '#33373E';
+
+/** How present the blurred fill is inside its zone: the
+ *  artwork's coloring washes the whole surface without
+ *  ever competing with the sharp cover or the text —
+ *  the value Mark's ghost-tuning playtests settled on
+ *  (0.62 → 0.50 → 0.44), carried over to the haze. */
+const GHOST_OPACITY = 0.44;
+
+/** The haze itself: a strong blur, scaled up a quarter
+ *  so the blur's soft falloff at the frame's edges never
+ *  thins out to the gray base — the fill reads as
+ *  artwork all the way to every edge. */
+const GHOST_BLUR = 'blur(28px)';
+const GHOST_SCALE = 'scale(1.25)';
+
+/** The neutral scrim over the cover: gray-black, lightest
+ *  toward the zone's upper middle, deepening at the edges
+ *  (where the zone meets the gray around it) and across
+ *  the center band where the title sits — so the artwork
+ *  shows through everywhere and the text never fights it. */
+const GHOST_SCRIM =
+  'linear-gradient(to bottom, rgba(22,24,29,0.52), rgba(22,24,29,0.30) 32%, rgba(22,24,29,0.38) 55%, rgba(22,24,29,0.52))';
+
+/** An album's cover from the canonical registry, by the
+ *  album's name. */
+export const coverForAlbum = (album: string): string | null => {
+  const id = ALBUM_NAME_TO_ID[album];
+  return id ? (ALBUMS_BY_ID[id]?.cover ?? null) : null;
+};
+
+/** The song's album cover — a B-side wears its ORIGIN
+ *  album's cover, exactly as it did its colors before. */
+export const coverFor = (song: Song): string | null =>
+  coverForAlbum(BSIDE_ORIGIN_ALBUM[song.id] ?? song.album);
+
+/** The hazy fill: the cover blurred out to fill whatever
+ *  zone its host gives it (absolute inset-0 of that
+ *  zone), with the neutral scrim laid over it — the
+ *  "extended artwork" around the sharp cover, so no
+ *  surface is ever bare gray where a song stands. */
+export function GhostCover({ cover }: { cover: string | null }) {
+  if (!cover) return null;
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={cover}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        style={{
+          opacity: GHOST_OPACITY,
+          filter: GHOST_BLUR,
+          transform: GHOST_SCALE,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: GHOST_SCRIM }}
+      />
+    </>
+  );
+}
+
+/** The haze as a page backdrop layer (Dec 8, 2026): a
+ *  self-clipping absolute layer a page drops in as its
+ *  first child — the host root carries the CARD_GRAY base
+ *  and position, this layer clips the blurred fill to the
+ *  page's box, and the page's content stands above it in a
+ *  positioned (relative) wrapper. With no cover to source
+ *  from, the layer is the scrim alone over the gray base.
+ *  (The deck doesn't use this wrapper — its hosts give
+ *  GhostCover their own positioned, clipped zones.) */
+export function CoverHazeBackdrop({ cover }: { cover: string | null }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      {cover ? (
+        <GhostCover cover={cover} />
+      ) : (
+        <div
+          className="absolute inset-0"
+          style={{ backgroundImage: GHOST_SCRIM }}
+        />
+      )}
     </div>
   );
 }

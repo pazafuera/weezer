@@ -874,7 +874,17 @@ export default function Step2Refine({
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     {isRankableBucket && (
-                      <span data-rank-num="true" className="w-8 shrink-0 text-sm font-black tabular-nums text-[#0072CE]">
+                      // NUMBER TREATMENT (Dec 8, 2026): same
+                      // fix as Final Review — the small text-sm
+                      // rank read as detached from its song.
+                      // Now a font-black text-2xl numeral in a
+                      // w-14 cell (fits 3 digits), centered
+                      // against the two-line block by the
+                      // parent's items-center. Its 32px line
+                      // box stays under the text column's
+                      // height, so the ~72px row box and the
+                      // ghost's measurements don't move.
+                      <span data-rank-num="true" className="w-14 shrink-0 text-center text-2xl font-black tabular-nums text-[#0072CE]">
                         {rankNumberById.get(song.id) ?? idx + 1}
                       </span>
                     )}

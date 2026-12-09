@@ -3701,7 +3701,19 @@ function RankedDragList({
                   : undefined,
               }}
             >
-              <span className="w-6 shrink-0 text-xs font-black leading-5 text-slate-400">
+              {/* NUMBER TREATMENT (Dec 8, 2026): same fix
+                  as Final Review / Refine — the small text-xs
+                  rank floated at the title's height. Now a
+                  font-black text-2xl numeral in a w-14 cell
+                  (fits 3 digits), self-center'd against the
+                  full two-line row (the li stays items-start
+                  for the handle). Its 32px line box stays
+                  under the text column's height, so the
+                  measured row tops/heights the drag session
+                  runs on don't move. Resting color stays
+                  slate-400 — blue is the live drag rank
+                  below. */}
+              <span className="w-14 shrink-0 self-center text-center text-2xl font-black tabular-nums text-slate-400">
                 {i + 1 + rankOffset}
               </span>
               <span className="min-w-0 flex-1">
@@ -3736,7 +3748,7 @@ function RankedDragList({
               : undefined,
           }}
         >
-          <span className="w-6 shrink-0 text-xs font-black leading-5 text-[#0072CE]">
+          <span className="w-14 shrink-0 self-center text-center text-2xl font-black tabular-nums text-[#0072CE]">
             {dragView.to + 1 + rankOffset}
           </span>
           <span className="min-w-0 flex-1">

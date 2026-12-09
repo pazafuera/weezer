@@ -557,15 +557,14 @@ export default function Step3Master({
                         the large standalone button that used to sit
                         on the row's right side. CIRCLED PREVIEW
                         (Dec 8, 2026): the shared button's small
-                        variant — a 20px ringed circle — replaces
+                        variant — a 17px ringed circle — replaces
                         the bare ▶ glyph the overrides used to
                         crush it into. The layout slot stays
                         w-3.5 h-3.5, so the meta line's width math
                         above and its 17px height (and the row's
                         55px / 49px box) don't move; the circle
-                        centers on the slot and paints ~3px into
-                        each 6px gap and ~1.5px into the padding
-                        above/below, overlapping nothing. */}
+                        centers on the slot and paints ~1.5px into
+                        each 6px gap, overlapping nothing. */}
                     <div
                       data-preview-btn="true"
                       className="shrink-0 flex items-center justify-center w-3.5 h-3.5"

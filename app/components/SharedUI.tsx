@@ -547,20 +547,21 @@ export function AudioPreviewButton({ id, title, album, compact = false, large = 
         // the Refine / Final Review lists. The rows used to
         // crush the default button down to a bare ▶ glyph with
         // wrapper overrides — it read as a stray character, not
-        // a button. Now the triangle sits in a 20px circle with
-        // a slate-300 ring, matching the deck's circular
-        // preview vocabulary; while playing it takes the deck's
-        // gold fill with an ink glyph. 20px is the largest size
-        // that keeps every row box unchanged: it exactly fills
-        // Refine's 20px meta line, and Final Review keeps its
-        // 14px layout slot / 17px meta line with the circle
-        // centered on the slot (it paints ~1.5px into the
-        // surrounding gap/padding, never moving the row's
-        // 55px / 49px box). All of the small variant's colors
-        // live in this one conditional so the playing state
-        // never fights the resting ring in the cascade.
+        // a button. Now the triangle sits in a ringed circle,
+        // matching the deck's circular preview vocabulary;
+        // while playing it takes the deck's gold fill with an
+        // ink glyph. The circle is 17px (shrunk from 20px at
+        // Mark's word later that day) and lives entirely in
+        // this component: both callers keep their layout slots
+        // (Refine's w-5 h-5, Final Review's w-3.5 h-3.5) and
+        // center the circle in them, so no meta line, row box
+        // (Refine ~72px, Final Review 55px / 49px), padding,
+        // or drag/ghost measurement moves. All of the small
+        // variant's colors live in this one conditional so the
+        // playing state never fights the resting ring in the
+        // cascade.
         small
-          ? `w-5 h-5 border-[1.5px] ${isPlaying ? 'bg-[#FFC72C] border-[#FFC72C] text-[#0C1220] hover:bg-[#FFD257]' : 'bg-transparent border-slate-300 text-slate-600 hover:bg-slate-100'}`
+          ? `w-[17px] h-[17px] border-[1.5px] ${isPlaying ? 'bg-[#FFC72C] border-[#FFC72C] text-[#0C1220] hover:bg-[#FFD257]' : 'bg-transparent border-slate-300 text-slate-600 hover:bg-slate-100'}`
           : compact
           ? 'w-7 h-7 bg-white hover:bg-slate-100 border border-slate-300 shadow-2xs' 
           : large
@@ -576,11 +577,11 @@ export function AudioPreviewButton({ id, title, album, compact = false, large = 
       title="Play 30s Preview"
     >
       {isLoading ? (
-        <span className={`block ${small ? 'w-2.5 h-2.5' : large ? 'w-5 h-5' : 'w-3 h-3'} border-2 border-current border-t-transparent rounded-full animate-spin`} />
+        <span className={`block ${small ? 'w-2 h-2' : large ? 'w-5 h-5' : 'w-3 h-3'} border-2 border-current border-t-transparent rounded-full animate-spin`} />
       ) : isPlaying ? (
-        <span className={`font-black leading-none tracking-tighter ${small ? 'text-[8px]' : compact ? 'text-[9px]' : large ? 'text-lg' : 'text-xs'}`}>||</span>
+        <span className={`font-black leading-none tracking-tighter ${small ? 'text-[7px]' : compact ? 'text-[9px]' : large ? 'text-lg' : 'text-xs'}`}>||</span>
       ) : (
-        <span className={`font-black leading-none ${small ? 'text-[9px] ml-px' : compact ? 'text-[10px] ml-0.5' : large ? 'text-xl ml-0.5' : 'text-sm ml-0.5'}`}>▶</span>
+        <span className={`font-black leading-none ${small ? 'text-[8px] ml-px' : compact ? 'text-[10px] ml-0.5' : large ? 'text-xl ml-0.5' : 'text-sm ml-0.5'}`}>▶</span>
       )}
     </button>
   );

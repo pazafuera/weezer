@@ -905,7 +905,7 @@ export default function Step2Refine({
 
                       <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
                         {/* CIRCLED PREVIEW (Dec 8, 2026): the
-                            small variant's 20px ringed circle
+                            small variant's 17px ringed circle
                             replaces the bare ▶ glyph this wrapper
                             used to crush the shared button into.
                             The slot stays w-5 h-5, so the 20px

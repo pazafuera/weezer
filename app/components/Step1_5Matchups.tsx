@@ -461,6 +461,25 @@ export default function Step1_5Matchups({
           to { transform: translateX(0); opacity: 1; }
         }
         .sweep-card-in { animation: sweep-card-in 220ms ease-out both; }
+        /* Face-off cover sizing — the deck's rule, mirrored:
+           a half's square box is as tall as the half leaves
+           it (half height less the 2rem in the calc), capped
+           at 46vw; the curtain replica's box runs the same
+           rule against its own container, whose py-4 already
+           holds the 2rem, so the two land at the same size.
+           On wide screens (sm up) both caps become a flat
+           240px and each half centers its cover+title group
+           (see the halves below) — at desktop widths the
+           phone composition left the group hugging the left
+           edge (Mark's Mac playtest, Dec 8, 2026). Below sm
+           the rules are exactly the values the halves
+           carried inline. */
+        .sweep-faceoff-cover { height: min(calc(100% - 2rem), 46vw); }
+        .sweep-curtain-cover { height: min(100%, 46vw); }
+        @media (min-width: 640px) {
+          .sweep-faceoff-cover { height: min(calc(100% - 2rem), 240px); }
+          .sweep-curtain-cover { height: min(100%, 240px); }
+        }
         @media (prefers-reduced-motion: reduce) {
           .sweep-card-in { animation: none !important; }
           .sweep-curtain { transition: none !important; }
@@ -520,7 +539,12 @@ export default function Step1_5Matchups({
           takes the column to its right, vertically
           centered, and may wrap there — it is never
           truncated and nothing stacks, so there is no
-          vertical budget left to blow. */}
+          vertical budget left to blow. On wide screens
+          (sm up) the cover is capped at 240px and the
+          cover+title group centers in the half instead —
+          at desktop widths the phone composition left the
+          group hugging the left edge (Mark's Mac playtest,
+          Dec 8, 2026). */}
       <div
         key={pairKey}
         className={`relative flex min-h-0 flex-1 flex-col${
@@ -539,7 +563,7 @@ export default function Step1_5Matchups({
               role="button"
               tabIndex={0}
               aria-label={`${song.title} — ${song.album}`}
-              className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+              className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)] sm:justify-center"
               style={{
                 backgroundColor: CARD_GRAY,
                 // Winner takes the screen: at rest the halves
@@ -577,11 +601,8 @@ export default function Step1_5Matchups({
                   stall as a flat strip. */}
               <GhostCover cover={coverFor(song)} />
               <div
-                className="relative shrink-0"
-                style={{
-                  height: 'min(calc(100% - 2rem), 46vw)',
-                  aspectRatio: '1 / 1',
-                }}
+                className="sweep-faceoff-cover relative shrink-0"
+                style={{ aspectRatio: '1 / 1' }}
               >
                 <SharpCover
                   cover={coverFor(song)}
@@ -609,7 +630,7 @@ export default function Step1_5Matchups({
                   <SweepPreviewButton key={song.id} song={song} />
                 </div>
               </div>
-              <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+              <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:flex-none sm:max-w-md sm:text-4xl">
                 {song.title}
               </span>
             </div>
@@ -709,21 +730,18 @@ export default function Step1_5Matchups({
               cover and title sit at the very spots the
               winner's settled, and nothing jumps when the
               curtain lifts. */}
-          <div className="relative flex min-h-0 flex-1 flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left">
+          <div className="relative flex min-h-0 flex-1 flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left sm:justify-center">
             <GhostCover cover={coverFor(curtain.song)} />
             <div
-              className="relative shrink-0"
-              style={{
-                height: 'min(100%, 46vw)',
-                aspectRatio: '1 / 1',
-              }}
+              className="sweep-curtain-cover relative shrink-0"
+              style={{ aspectRatio: '1 / 1' }}
             >
               <SharpCover
                 cover={coverFor(curtain.song)}
                 className="h-full w-full"
               />
             </div>
-            <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+            <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:flex-none sm:max-w-md sm:text-4xl">
               {curtain.song.title}
             </span>
           </div>

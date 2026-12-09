@@ -577,11 +577,15 @@ export default function Step1Triage({
             </div>
           </div>
 
-          {/* PROGRESS BAR */}
-          <div className="relative w-full h-3.5 my-2 z-0">
-            <div className="absolute inset-0 bg-[#E0F2FE] rounded-full border border-blue-200 z-10" />
+          {/* PROGRESS BAR — the current idiom (Dec 9, 2026
+              refresh): slim h-2.5, flat black/10 track, gold
+              #FFC72C fill (the refine-stage bar's treatment).
+              The Flying W disc riding the fill's edge is
+              unchanged. */}
+          <div className="relative w-full h-2.5 my-2 z-0">
+            <div className="absolute inset-0 bg-black/10 rounded-full z-10" />
             <div
-              className="absolute top-0 left-0 h-full bg-[#7DD3FC] rounded-full transition-all duration-300 z-20"
+              className="absolute top-0 left-0 h-full bg-[#FFC72C] rounded-full transition-all duration-300 z-20"
               style={{ width: `${progressPercentScoped}%` }}
             />
             <div
@@ -611,15 +615,15 @@ export default function Step1Triage({
                   onClick={() => scrollToSection(section.key)}
                   disabled={isSectionHidden}
                   title={isSectionHidden ? 'Hidden by Hide Sorted' : undefined}
-                  className={`px-2.5 py-1 rounded-lg border shrink-0 transition-all ${
+                  className={`px-2.5 py-[5px] rounded-lg shrink-0 transition-all ${
                     isSectionHidden
-                      ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
-                      : `cursor-pointer ${
+                      ? 'bg-slate-50 text-slate-400 cursor-not-allowed opacity-60'
+                      : `cursor-pointer active:scale-[0.98] ${
                           isSectionDone
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            ? 'bg-emerald-50 text-emerald-800'
                             : sortedInSection > 0
-                            ? 'bg-blue-50 border-blue-200 text-[#0072CE]'
-                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                            ? 'bg-blue-50 text-[#0072CE]'
+                            : 'bg-black/5 text-slate-600 hover:bg-black/10'
                         }`
                   }`}
                 >
@@ -713,7 +717,7 @@ export default function Step1Triage({
           sections.every((sec) =>
             sec.songs.every((s) => triageMap[s.id])
           ) && (
-            <div className="bg-white border border-slate-200 border-dashed rounded-3xl p-10 text-center">
+            <div className="bg-white border border-dashed border-black/10 rounded-2xl p-10 text-center">
               <p className="text-sm font-bold text-slate-500 leading-snug">
                 Every song is sorted, and Hide Sorted is on — so
                 there&apos;s nothing left to show here. Turn off Hide
@@ -741,11 +745,11 @@ export default function Step1Triage({
             <div
               key={section.key}
               id={section.key}
-              className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs scroll-mt-36"
+              className="bg-white rounded-2xl overflow-hidden shadow-[0_14px_30px_rgba(12,18,32,0.08)] scroll-mt-36"
             >
               {/* SECTION BANNER */}
               <div
-                className={`${section.bannerClass ?? ''} p-4 text-center border-b border-slate-200 ${section.bannerClass ? 'text-white' : ''}`}
+                className={`${section.bannerClass ?? ''} p-4 text-center border-b border-black/5 ${section.bannerClass ? 'text-white' : ''}`}
                 style={
                   bannerTheme
                     ? { backgroundColor: bannerTheme.bg, color: bannerTheme.text }
@@ -760,23 +764,27 @@ export default function Step1Triage({
               </div>
 
               {/* SONG ROWS WITH HORIZONTAL BUCKET ROW ON DESKTOP */}
-              <div className="divide-y divide-slate-200">
-                {visibleSongs.map((song, index) => {
+              <div className="divide-y divide-black/5">
+                {visibleSongs.map((song) => {
                   const activeBucket = triageMap[song.id];
                   const isUnknown = activeBucket === 'unknown';
-                  const isEven = index % 2 === 0;
 
                   return (
                     <div
                       key={song.id}
                       data-triage-row={song.id}
-                      className={`p-3 sm:p-4 lg:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-6 transition-colors ${
-                        isEven ? 'bg-slate-50/70' : 'bg-white'
-                      } hover:bg-blue-50/50`}
+                      className="p-3 sm:p-4 lg:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-6 transition-colors bg-white hover:bg-slate-50"
                     >
-                      {/* LEFT SIDE: PREVIEW BUTTON & TITLE */}
+                      {/* LEFT SIDE: PREVIEW BUTTON & TITLE — the
+                          preview is the shared button's SMALL
+                          variant (Dec 9, 2026): the 17px ringed
+                          circle the Refine / Final Review rows
+                          wear, centered in the same w-5 h-5 slot
+                          those rows use. */}
                       <div className="flex items-center gap-3 flex-1 min-w-0 py-0.5">
-                        <AudioPreviewButton id={song.id} title={song.title} album={song.album} />
+                        <div className="shrink-0 flex items-center justify-center w-5 h-5">
+                          <AudioPreviewButton id={song.id} title={song.title} album={song.album} small />
+                        </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <h3 className={`text-lg sm:text-xl lg:text-2xl font-black tracking-tight leading-tight break-words ${
@@ -785,7 +793,7 @@ export default function Step1Triage({
                               {song.title}
                             </h3>
                             {isUnknown && (
-                              <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-400 bg-slate-100 border border-slate-200 rounded-md px-1.5 py-0.5">
+                              <span className="shrink-0 text-[9px] font-black uppercase tracking-widest text-slate-400 bg-black/5 rounded-md px-1.5 py-[3px]">
                                 Don&apos;t know it
                               </span>
                             )}
@@ -810,10 +818,10 @@ export default function Step1Triage({
                             <button
                               key={bucket}
                               onClick={(e) => handleRowTap(e, song.id, bucket)}
-                              className={`py-2 px-1.5 sm:py-2.5 sm:px-3 lg:px-4 rounded-xl text-xs sm:text-sm font-black border transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer ${
+                              className={`py-[9px] px-1.5 sm:py-[11px] sm:px-3 lg:px-4 rounded-xl text-xs sm:text-sm font-black transition-all flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer active:scale-[0.98] ${
                                 isSelected
-                                  ? 'bg-sky-400 text-slate-950 font-black border-sky-500 shadow-md scale-[1.02] z-10'
-                                  : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
+                                  ? 'bg-[#0072CE] text-white shadow-[0_8px_20px_rgba(12,18,32,0.12)]'
+                                  : 'bg-[#F1F5F9] text-slate-500 hover:bg-[#E2E8F0] hover:text-slate-800'
                               }`}
                               title={displayLabel}
                             >
@@ -828,10 +836,10 @@ export default function Step1Triage({
                       {/* DON'T KNOW IT — compact, muted; not a rating */}
                       <button
                         onClick={(e) => handleRowTap(e, song.id, 'unknown')}
-                        className={`self-end sm:self-auto text-[10px] font-bold px-2 py-1 rounded-lg border transition-all cursor-pointer ${
+                        className={`self-end sm:self-auto text-[10px] font-bold px-2 py-[5px] rounded-lg transition-all cursor-pointer active:scale-[0.98] ${
                           isUnknown
-                            ? 'bg-slate-200 text-slate-600 border-slate-300'
-                            : 'bg-transparent text-slate-400 border-transparent hover:text-slate-600 hover:bg-slate-100'
+                            ? 'bg-black/10 text-slate-600'
+                            : 'bg-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-100'
                         }`}
                         title="I haven't heard this song — don't rate it"
                       >
@@ -862,7 +870,7 @@ export default function Step1Triage({
         ) : isCompleteScoped ? (
           <button
             onClick={handleFinishTriage}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm sm:text-base px-8 py-4 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition transform hover:scale-105 cursor-pointer border-2 border-amber-200 flex items-center gap-2.5 whitespace-nowrap"
+            className="bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm sm:text-base px-8 py-[18px] rounded-full shadow-[0_10px_30px_rgba(12,18,32,0.25)] transition active:scale-[0.98] cursor-pointer flex items-center gap-2.5 whitespace-nowrap"
           >
             <FlyingWIcon className="w-6 h-4 text-slate-950" />
             <span>Next Step: Refine Buckets</span>

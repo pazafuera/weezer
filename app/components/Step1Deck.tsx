@@ -9,8 +9,9 @@ import {
   TriageValue,
 } from '../context/WeezerContext';
 import { trackAnalytics } from '../lib/analytics';
+import { PREVIEW_MAP } from '../data/previewMap';
 import { albumCoverSrc, resolveAlbumId } from './shareables/ShareCardShell';
-import { FlyingWIcon, AudioPreviewButton, HelpButton } from './SharedUI';
+import { FlyingWIcon, HelpButton, CARD_GRAY, GhostCover } from './SharedUI';
 import type { CommunityScopeStats, TriageSection } from './Step1Triage';
 
 /**
@@ -172,8 +173,10 @@ type SectionMilestoneKind = 'blue' | 'pinkerton' | 'singles' | 'album';
 
 interface SectionMilestone {
   sectionKey: string;
-  /** The section's display title (TriageSection.title) — the
-   *  milestone card's tape strip wears it (Round 2). */
+  /** The section's display title (TriageSection.title) —
+   *  carried in the payload; the card used to wear it on a
+   *  tape strip (Round 2), removed in the Dec 9, 2026 motif
+   *  refresh — the headline names the section now. */
   sectionTitle: string;
   kind: SectionMilestoneKind;
   headline: string;
@@ -658,7 +661,14 @@ type CardAnimPhase =
  * nearly matched the page's #DCEEF8 backdrop, so the card read
  * as a hole in the page instead of an object on it; white
  * delineates it). The two backing layers are white too — their
- * ink outlines carry the stacked read. The SONG shell is a FIXED
+ * hairlines carry the stacked read. (Dec 9, 2026 motif refresh:
+ * the SONG card's face now stands on the cover motif — the
+ * song's own artwork hazed edge-to-edge over the shared
+ * CARD_GRAY base (GhostCover, SharedUI) with the sharp cover
+ * and the white title standing on it, the new deck's exact
+ * treatment; the milestone / completion / end-of-deck faces
+ * stay white. Every shell and backing layer wears the lane's
+ * rounded-2xl corners now, not the old 28px.) The SONG shell is a FIXED
  * height — it never grows or shrinks with content — so a song title
  * can never push the preview button off the card. The milestone,
  * completion and end-of-deck states render in the same shell with
@@ -674,18 +684,23 @@ type CardAnimPhase =
  * was 392 originally, then 362 after the owner's first trim, and
  * 332 now (Nov 21, 2026), each time for the same reason: pulling
  * the bucket tray up so it clears the fold on typical iOS
- * screens): card vertical padding py-3 (24) + art slot h-24
- * (96) + gap-2 (8) + two-line title slot h-[104px] (104 — two
+ * screens): card vertical padding py-3 (24) + art slot h-[124px]
+ * (124) + gap-2 (8) + two-line title slot h-[104px] (104 — two
  * lines at the ladder's largest size, text-5xl × leading-[1.05],
  * is 100.8; the title slot is never trimmed — a title must
- * never be squeezed) + gap-2 (8) + meta line text-sm (20) +
- * gap-2 (8) + preview-button slot h-16 (64) = 332.
+ * never be squeezed) + gap-2 (8) + preview-button slot h-16
+ * (64) = 332. (Dec 9, 2026: the old meta line — "Album (Year)",
+ * 20px plus its 8px gap — is GONE: the sharp cover names the
+ * album, per the Dec 6 ruling the new deck follows. Its 28px
+ * went to the art slot, 96 → 124, so the cover stands bigger
+ * on the motif and the 332 total never moved.)
  */
 function DeckCardShell({
   children,
   swipe,
   adaptive,
   swaying,
+  motifSong,
 }: {
   children: React.ReactNode;
   /**
@@ -740,6 +755,18 @@ function DeckCardShell({
    * state-toggled and can never leak into normal deck use.
    */
   swaying?: boolean;
+  /**
+   * The song state only (Dec 9, 2026 motif refresh): the
+   * front card's face becomes the cover motif — CARD_GRAY
+   * base, the song's own cover hazed edge-to-edge behind
+   * everything (GhostCover fed the very src the card's sharp
+   * cover renders, so the haze is that artwork extended, the
+   * new deck's treatment), the card clipping the fill
+   * (overflow-hidden) — and the children (restyled white)
+   * stand on it. The milestone / completion / end-of-deck
+   * shells never pass it: their faces stay white.
+   */
+  motifSong?: Song | null;
 }) {
   // The front card's transform/transition are phase-driven: it
   // follows the pointer while dragging, springs back over 200ms on
@@ -780,11 +807,11 @@ function DeckCardShell({
     >
       <div
         aria-hidden="true"
-        className="absolute inset-0 rounded-[28px] bg-white border border-slate-200 -rotate-2 translate-y-1"
+        className="absolute inset-0 rounded-2xl bg-white border border-black/5 -rotate-2 translate-y-1"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 rounded-[28px] bg-white border border-slate-200 rotate-[1.5deg] translate-y-0.5"
+        className="absolute inset-0 rounded-2xl bg-white border border-black/5 rotate-[1.5deg] translate-y-0.5"
       />
       {swipe ? (
         <div
@@ -798,16 +825,24 @@ function DeckCardShell({
             transition: cardTransition,
             touchAction: 'pan-y',
             cursor: swipe.isDragging ? 'grabbing' : 'grab',
+            ...(motifSong ? { backgroundColor: CARD_GRAY } : {}),
           }}
           className={`relative ${
             adaptive ? 'min-h-[332px]' : 'h-full'
-          } rounded-[28px] bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] select-none`}
+          } rounded-2xl ${
+            motifSong ? 'overflow-hidden' : 'bg-white'
+          } shadow-[0_14px_30px_rgba(12,18,32,0.08)] select-none`}
         >
+          {motifSong && (
+            <GhostCover
+              cover={albumCoverSrc(resolveAlbumId(motifSong))}
+            />
+          )}
           {/* Directional stamps: all three are CENTERED OVER THE
               ALBUM ART (owner: the old corner stamps rotated
-              off-screen first and were hard to see). top-[60px] is
+              off-screen first and were hard to see). top-[74px] is
               the art slot's vertical center — the content's py-3
-              (12px) plus half the h-24 art slot (48px). Opacity is
+              (12px) plus half the h-[124px] art slot (62px). Opacity is
               proportional to drag distance (computed by the
               parent), and only the stamp for the current drag
               direction renders. NOT SORTED is the stamp motif in
@@ -817,7 +852,7 @@ function DeckCardShell({
             <span
               aria-hidden="true"
               style={{ opacity: swipe.stampOpacity }}
-              className="pointer-events-none absolute left-1/2 top-[60px] z-20 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-lg border-[3px] border-slate-500 px-2.5 py-1 text-base font-black uppercase tracking-widest text-slate-600 bg-white/70"
+              className="pointer-events-none absolute left-1/2 top-[74px] z-20 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-lg border-[3px] border-slate-500 px-2.5 py-1 text-base font-black uppercase tracking-widest text-slate-600 bg-white/70"
             >
               Not Sorted
             </span>
@@ -826,7 +861,7 @@ function DeckCardShell({
             <span
               aria-hidden="true"
               style={{ opacity: swipe.stampOpacity }}
-              className="pointer-events-none absolute left-1/2 top-[60px] z-20 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-lg border-[3px] border-slate-500 px-2.5 py-1 text-lg font-black uppercase tracking-widest text-slate-600 bg-white/70"
+              className="pointer-events-none absolute left-1/2 top-[74px] z-20 -translate-x-1/2 -translate-y-1/2 -rotate-12 rounded-lg border-[3px] border-slate-500 px-2.5 py-1 text-lg font-black uppercase tracking-widest text-slate-600 bg-white/70"
             >
               Next
             </span>
@@ -835,7 +870,7 @@ function DeckCardShell({
             <span
               aria-hidden="true"
               style={{ opacity: swipe.stampOpacity }}
-              className="pointer-events-none absolute left-1/2 top-[60px] z-20 -translate-x-1/2 -translate-y-1/2 rotate-12 rounded-lg border-[3px] border-[#0072CE] px-2.5 py-1 text-lg font-black uppercase tracking-widest text-[#0072CE] bg-white/70"
+              className="pointer-events-none absolute left-1/2 top-[74px] z-20 -translate-x-1/2 -translate-y-1/2 rotate-12 rounded-lg border-[3px] border-[#0072CE] px-2.5 py-1 text-lg font-black uppercase tracking-widest text-[#0072CE] bg-white/70"
             >
               Back
             </span>
@@ -846,7 +881,7 @@ function DeckCardShell({
         <div
           className={`relative ${
             adaptive ? 'min-h-[332px]' : 'h-full'
-          } rounded-[28px] bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]`}
+          } rounded-2xl bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]`}
         >
           {children}
         </div>
@@ -889,8 +924,10 @@ function MilestoneRibbon() {
       {scallops.map((s, i) => (
         <circle key={i} cx={s.cx} cy={s.cy} r="8.5" fill="#f59e0b" />
       ))}
-      {/* Medallion face with the brand-blue ring. */}
-      <circle cx="60" cy="46" r="32" fill="#fbbf24" />
+      {/* Medallion face with the brand-blue ring. (Face fill
+          is the lane gold #FFC72C since the Dec 9, 2026
+          refresh; the amber-500 scallops stay.) */}
+      <circle cx="60" cy="46" r="32" fill="#FFC72C" />
       <circle
         cx="60"
         cy="46"
@@ -919,6 +956,115 @@ function MilestoneRibbon() {
 }
 
 /**
+ * The song card's preview button (Dec 9, 2026 motif refresh):
+ * the new deck's circular preview idiom — StepInstantSort's
+ * DeckPreviewButton recipe at its 56px song-card size,
+ * replicated here because that component is local to its
+ * file: translucent white at rest on the cover haze, gold
+ * #FFC72C with an ink glyph while playing. Playback is the
+ * triage deck's own approach, unchanged: the verified
+ * PREVIEW_MAP URL, the app-wide kill-all-audio convention so
+ * only one preview ever plays at a time, and playback that
+ * ends with the card — the button is keyed by song id at the
+ * call site and unmounts on any card change, its cleanup
+ * pausing whatever is playing. A song with no mapped preview
+ * renders nothing (the map covers the full catalog).
+ */
+function DeckSongPreviewButton({ song }: { song: Song }) {
+  const url = PREVIEW_MAP[song.id]?.previewUrl ?? null;
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // The global kill switch: another preview starting
+  // anywhere in the app stops this one.
+  useEffect(() => {
+    const handleKillAudio = () => {
+      if (audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+    };
+    window.addEventListener('kill-all-audio', handleKillAudio);
+    return () =>
+      window.removeEventListener('kill-all-audio', handleKillAudio);
+  }, []);
+
+  // Unmount cleanup — the card-change stop.
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  if (!url) return null;
+
+  const togglePlay = async () => {
+    if (isPlaying && audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+      return;
+    }
+    window.dispatchEvent(new Event('kill-all-audio'));
+    try {
+      setIsLoading(true);
+      if (!audioRef.current) {
+        audioRef.current = new Audio(url);
+        audioRef.current.onended = () => setIsPlaying(false);
+      }
+      await audioRef.current.play();
+      setIsPlaying(true);
+    } catch {
+      /* preview failed to load — stay silent */
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={togglePlay}
+      title="Play 30s Preview"
+      aria-label={
+        isPlaying
+          ? `Pause preview of ${song.title}`
+          : `Play preview of ${song.title}`
+      }
+      className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-all duration-200 active:scale-[0.95] ${
+        isPlaying
+          ? 'border-transparent bg-[#FFC72C] text-[#0C1220] shadow-[0_8px_20px_rgba(12,18,32,0.25)]'
+          : ''
+      }`}
+      style={
+        isPlaying
+          ? undefined
+          : {
+              color: '#FFFFFF',
+              borderColor: 'rgba(255,255,255,0.4)',
+              backgroundColor: 'rgba(255,255,255,0.2)',
+            }
+      }
+    >
+      {isLoading ? (
+        <span className="block h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : isPlaying ? (
+        <span className="text-sm font-black leading-none tracking-tighter">
+          ||
+        </span>
+      ) : (
+        <span className="ml-0.5 text-lg font-black leading-none">
+          ▶
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
  * The milestone action stack's Save button — the guest
  * conversion action (milestone-flows memo, §2 scenarios 1–2):
  * create a free account to SAVE the progress made so far. The
@@ -926,7 +1072,7 @@ function MilestoneRibbon() {
  * account already has rankings, the migration guard lets the
  * account's win and these picks are not added (memo §1.6).
  * Deliberately the strongest button on the milestone card —
- * same amber treatment as "Keep sorting" in its primary form.
+ * same gold treatment as "Keep sorting" in its primary form.
  * A standalone component, reused verbatim by the completion
  * card (Overnight 4) so the guest primary never drifts. The
  * label is the tightened "Create free account, save progress"
@@ -941,7 +1087,7 @@ function SaveProgressButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm px-4 py-[17px] rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer"
+      className="w-full bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm px-4 py-[17px] rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer"
     >
       Create free account, save progress
     </button>
@@ -1796,7 +1942,7 @@ export default function Step1Deck({
         className={
           showSave && isGuest
             ? 'w-full text-sm font-extrabold text-[#0C1220] bg-white border border-slate-200 rounded-full px-6 py-[15.5px] shadow-[0_8px_20px_rgba(12,18,32,0.10)] hover:bg-slate-50 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap'
-            : 'w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm px-6 py-[17px] rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer whitespace-nowrap'
+            : 'w-full bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm px-6 py-[17px] rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer whitespace-nowrap'
         }
       >
         {keepLabel ?? (isGuest ? 'Keep sorting as a guest' : 'Keep sorting')}
@@ -1861,28 +2007,32 @@ export default function Step1Deck({
     const cfg = BUCKET_CONFIG[bucket];
     const displayLabel = bucket === 'slaps' ? 'Slaps' : cfg.label;
 
-    // The bucket tiles: white, with the bucket's glyph large on
-    // top and its label underneath — Round 2 gives the resting
-    // tile the poster ink frame and hard shadow. The selected
-    // tile keeps the deck's sky-400 family as a border/ring
-    // treatment — and because the deck is browsable, it always
-    // reflects the CURRENT card's verdict. While THIS tile's
-    // sort is mid-flip it wears a committed fill instead
-    // (slate-900 + white text — the bucket config's own fills
-    // are light tints only, so the dark committed state is
-    // uniform across buckets), resetting the moment the flip
-    // completes.
+    // The bucket tiles (Dec 9, 2026 motif refresh): FLAT, in
+    // the new deck's verdict-tile idiom — slate #F1F5F9 tiles
+    // on the tray's white sheet, ink labels, no borders at
+    // all (the Round 2 poster's 2.5px ink frame is gone; the
+    // removed 2.5px per side is compensated in the tiles'
+    // vertical padding, py-3 → py-[14.5px], so the tray's
+    // height never moved). The selected tile — the deck is
+    // browsable, so it always reflects the CURRENT card's
+    // verdict — takes the lane's selection fill, brand blue
+    // with a white label (the rank-depth ladder's idiom).
+    // While THIS tile's sort is mid-flip it wears the
+    // committed fill instead (slate-900 + white text — the
+    // bucket config's own fills are light tints only, so the
+    // dark committed state is uniform across buckets),
+    // resetting the moment the flip completes.
     return (
       <button
         key={bucket}
         data-tutorial={`bucket-${bucket}`}
         onClick={() => flipAct(bucket)}
-        className={`flex-1 flex flex-col items-center justify-center gap-0.5 rounded-2xl border-[2.5px] py-3 [@media(max-height:740px)]:py-2 transition-all cursor-pointer active:scale-[0.97] ${
+        className={`flex-1 flex flex-col items-center justify-center gap-0.5 rounded-2xl py-[14.5px] [@media(max-height:740px)]:py-[10.5px] transition-all cursor-pointer active:scale-[0.98] ${
           isCommitted
-            ? 'bg-slate-900 border-slate-900 shadow-md'
+            ? 'bg-slate-900 shadow-md'
             : isSelected
-            ? 'bg-sky-50 border-sky-400 ring-1 ring-sky-400 shadow-sm'
-            : 'bg-white border-slate-300 shadow-[0_2px_8px_rgba(12,18,32,0.06)] hover:bg-slate-50'
+            ? 'bg-[#0072CE] shadow-[0_8px_20px_rgba(12,18,32,0.12)]'
+            : 'bg-[#F1F5F9] hover:bg-[#E2E8F0]'
         }`}
         title={displayLabel}
       >
@@ -1891,7 +2041,7 @@ export default function Step1Deck({
         </span>
         <span
           className={`text-[13px] font-bold leading-tight ${
-            isCommitted ? 'text-white' : 'text-[#0C1220]'
+            isCommitted || isSelected ? 'text-white' : 'text-[#0C1220]'
           }`}
         >
           {displayLabel}
@@ -2476,19 +2626,22 @@ export default function Step1Deck({
           </div>
         </div>
         {/* The Flying W rides the fill's edge — the same treatment
-            as the list view's bar (Step1Triage): a sky fill
-            (bg-[#7DD3FC]) under it, on a paper-white track with an
-            ink frame (Round 2, approved mock). The marker itself
-            is the dashboard journey bar's badge (owner, Nov 6): a
-            34px gold disc with an ink ring and the real Flying W
-            in brand blue — the bare blue W read faint against the
-            fill and the track. Centered on the fill edge (the
-            −17px margin is half the disc), its left % clamped to
-            2–98 so it never hangs off either end. */}
-        <div className="relative w-full h-3.5 my-2 z-0">
-          <div className="absolute inset-0 bg-white rounded-full border border-slate-200 z-10" />
+            as the list view's bar (Step1Triage). The bar itself
+            took the current idiom in the Dec 9, 2026 refresh:
+            slim (h-2.5, the refine-stage bar's height), a flat
+            black/10 track and a gold #FFC72C fill. The marker is
+            UNCHANGED (owner ruling, Nov 21, 2026): the dashboard
+            journey bar's badge — a 34px gold disc with the real
+            Flying W in brand blue — centered on the fill edge
+            (the −17px margin is half the disc), its left %
+            clamped to 2–98 so it never hangs off either end, and
+            the header's own stacking layer (relative z-20 above)
+            keeps it painting OVER the card's top edge, exactly
+            where it sat over the old card. */}
+        <div className="relative w-full h-2.5 my-2 z-0">
+          <div className="absolute inset-0 bg-black/10 rounded-full z-10" />
           <div
-            className="absolute top-0 left-0 h-full bg-[#7DD3FC] rounded-full transition-all duration-300 z-20"
+            className="absolute top-0 left-0 h-full bg-[#FFC72C] rounded-full transition-all duration-300 z-20"
             style={{ width: `${progressPercent}%` }}
           />
           <div
@@ -2536,12 +2689,12 @@ export default function Step1Deck({
              stacks that fit render in exactly 332px, as before. */
           <DeckCardShell adaptive>
             <div className="min-h-[332px] flex flex-col items-center justify-center text-center px-6 py-3 sm:px-8 sm:py-4 space-y-1.5 sm:space-y-2">
-              {/* Tape strip naming the section (Round 2) — the
-                  section's own title, the same words the Jump
-                  row and the album headlines use. */}
-              <span className="inline-block -rotate-2 bg-[#FFE066] text-[#231a00] text-xs font-black uppercase tracking-[0.14em] px-3.5 py-[5px] border-[2.5px] border-[#0C1220] shadow-[0_2px_5px_rgba(0,0,0,0.18)]">
-                {milestonePending.sectionTitle}
-              </span>
+              {/* (Dec 9, 2026 motif refresh: the rotated tape
+                  strip that named the section here is OUT — the
+                  lane carries no tape chrome. The card leads
+                  with its cover art / seal and headline, which
+                  name the section on the album cards and carry
+                  the bespoke front-section copy as before.) */}
               {milestoneCover ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2629,7 +2782,7 @@ export default function Step1Deck({
               {bucketedCount >= 1 ? (
                 <button
                   onClick={handleFinishTriage}
-                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm sm:text-base px-8 py-4 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition transform hover:scale-105 cursor-pointer border-2 border-amber-200 inline-flex items-center gap-2.5 whitespace-nowrap"
+                  className="bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm sm:text-base px-8 py-[18px] rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer inline-flex items-center gap-2.5 whitespace-nowrap"
                 >
                   <FlyingWIcon className="w-6 h-4 text-slate-950" />
                   <span>Next Step: Refine Buckets</span>
@@ -2747,7 +2900,7 @@ export default function Step1Deck({
                 {bucketedCount >= THREAD_SHORT_PATH_GOAL && (
                   <button
                     onClick={handleFinishTriage}
-                    className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm px-6 py-3.5 rounded-full shadow-md transition transform hover:scale-105 cursor-pointer border-2 border-amber-200 flex items-center gap-2.5 whitespace-nowrap"
+                    className="bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm px-6 py-4 rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.12)] transition active:scale-[0.98] cursor-pointer flex items-center gap-2.5 whitespace-nowrap"
                   >
                     <FlyingWIcon className="w-6 h-4 text-slate-950" />
                     <span>Start ranking</span>
@@ -2758,20 +2911,22 @@ export default function Step1Deck({
           </DeckCardShell>
         ) : !currentSong ? null : (
           /* THE CARD — the owner's reference mock: centered stack of
-             art, huge title, "Album (Year)", and the big preview
-             button, every element in a FIXED-height slot (see the
-             budget on DeckCardShell). The layout is therefore
+             art, huge title, and the preview button, every element
+             in a FIXED-height slot (see the budget on
+             DeckCardShell). (The "Album (Year)" line left the
+             stack in the Dec 9, 2026 motif refresh — the cover
+             names the album now.) The layout is therefore
              identical for one-line and two-line titles, and the
              preview button — the last slot — can never be pushed
              off the card. The card's state is a large ink stamp
              over the album art (see staticStamp above) — it adds
              no layout height and never competes with the progress
              line above the card. */
-          <DeckCardShell swipe={swipeProps} swaying={tutorialSwaying}>
+          <DeckCardShell swipe={swipeProps} swaying={tutorialSwaying} motifSong={currentSong}>
             <div className="relative h-full flex flex-col items-center text-center px-5 py-3 gap-2">
               {/* STATIC STAMP — same anchor as the drag stamps
-                  (the art slot's center: py-3 + half of h-24 =
-                  top-[60px]), rendered only while no drag stamp
+                  (the art slot's center: py-3 + half of h-[124px] =
+                  top-[74px]), rendered only while no drag stamp
                   is up. It sits over the art; the preview button
                   lives in the card's bottom slot, far below the
                   stamp's band, so they can never overlap.
@@ -2782,50 +2937,55 @@ export default function Step1Deck({
               {shownStamp && stampKind === null && (
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute left-1/2 top-[60px] z-10 -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] rounded-lg border-[3px] px-3 py-1 font-black uppercase tracking-widest opacity-90 bg-white/60 ${shownStamp.size} ${shownStamp.ink}`}
+                  className={`pointer-events-none absolute left-1/2 top-[74px] z-10 -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] rounded-lg border-[3px] px-3 py-1 font-black uppercase tracking-widest opacity-90 bg-white/60 ${shownStamp.size} ${shownStamp.ink}`}
                 >
                   {shownStamp.text}
                 </span>
               )}
-              {/* ART — a fixed 96px slot; it no longer flexes or
-                  shrinks to make room for the title. */}
-              <div className="h-24 w-full flex items-center justify-center">
+              {/* ART — a fixed 124px slot (grown from 96 in the
+                  Dec 9, 2026 refresh with the retired meta
+                  line's 28px — see the shell's slot budget); it
+                  never flexes or shrinks to make room for the
+                  title. The cover stands SHARP on the card's
+                  haze: whole and unstretched (object-contain),
+                  the new deck's SharpCover treatment. */}
+              <div className="h-[124px] w-full flex items-center justify-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={albumCoverSrc(resolveAlbumId(currentSong))}
                   alt={`${currentSong.album} cover art`}
-                  className="h-24 w-24 object-cover rounded-xl shadow-[0_8px_20px_rgba(12,18,32,0.12)]"
+                  className="h-[124px] w-[124px] object-contain rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.35)]"
                 />
               </div>
               {/* TITLE — a fixed two-line slot. line-clamp-2 caps the
                   title at two lines, so it can never outgrow the
                   slot; a one-line title centers in it and leaves the
-                  second line's space empty. */}
+                  second line's space empty. White on the motif
+                  since the Dec 9, 2026 refresh. */}
               <div className="h-[104px] w-full flex items-center justify-center">
                 <h2
-                  className={`${titleSizeClass} font-black text-[#0C1220] leading-[1.05] break-words line-clamp-2`}
+                  className={`${titleSizeClass} font-black text-white leading-[1.05] break-words line-clamp-2`}
                 >
                   {currentSong.title}
                 </h2>
               </div>
-              <p className="text-sm font-bold text-[#3D4A63]">
-                {currentSong.album} ({currentSong.year})
-              </p>
-              {/* The list rows' preview button, exact same component
-                  and styling — only bigger (large = 64px), pinned in
-                  the card's last slot. The wrapper carries the
-                  tutorial's target attribute — the tour measures
-                  it to ring the button (see the TUTORIAL block).
-                  The wrapper's ink ring is THIS call site's own
-                  delineation (Nov 6, 2026): the shared button's
-                  pale blue-50 fill and blue-200 border nearly
-                  vanish on the card's new white face, so the ring
-                  draws the circle's edge here. The shared
-                  AudioPreviewButton itself is deliberately
-                  untouched — restyling it everywhere is a
-                  separate call. */}
-              <div data-tutorial="preview" className="rounded-full ring-2 ring-slate-300">
-                <AudioPreviewButton id={currentSong.id} title={currentSong.title} album={currentSong.album} large />
+              {/* NO META LINE (Dec 9, 2026): the "Album (Year)"
+                  line is gone — the sharp cover names the album
+                  (the Dec 6 ruling), and its slot went to the
+                  art above. */}
+              {/* The preview button — the new deck's circular
+                  idiom (DeckSongPreviewButton above): translucent
+                  white on the haze, gold while playing, pinned in
+                  the card's last slot (h-16, the budget's 64px —
+                  the 56px button centers in it). The wrapper
+                  carries the tutorial's target attribute — the
+                  tour measures it to ring the button (see the
+                  TUTORIAL block). */}
+              <div data-tutorial="preview" className="h-16 flex items-center justify-center">
+                <DeckSongPreviewButton
+                  key={currentSong.id}
+                  song={currentSong}
+                />
               </div>
             </div>
           </DeckCardShell>
@@ -2846,7 +3006,7 @@ export default function Step1Deck({
         <div className="shrink-0">
           <div
             data-tutorial="tray"
-            className="bg-white rounded-3xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-[15px] [@media(max-height:740px)]:p-[13px]"
+            className="bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-[15px] [@media(max-height:740px)]:p-[13px]"
           >
             <div className="flex gap-1.5 sm:gap-2">
               {BUCKET_ORDER.map(renderBucketButton)}
@@ -2879,7 +3039,7 @@ export default function Step1Deck({
                 onChange={(e) => {
                   if (e.target.value) jumpToSection(e.target.value);
                 }}
-                className="w-full appearance-none text-xs font-extrabold text-[#0C1220] bg-white border-[2.5px] border-slate-300 rounded-full shadow-[0_2px_8px_rgba(12,18,32,0.06)] pl-4 pr-9 py-2 cursor-pointer hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0072CE]"
+                className="w-full appearance-none text-xs font-extrabold text-[#0C1220] bg-white border border-black/10 rounded-full shadow-[0_2px_8px_rgba(12,18,32,0.06)] pl-4 pr-9 py-[9.5px] cursor-pointer hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#0072CE]"
                 aria-label="Jump to album"
               >
                 <option value="" disabled>
@@ -2948,7 +3108,7 @@ export default function Step1Deck({
           tile and plays the demo sort (see playDemo) — the
           one live surface besides the sheet's own buttons.
           The sheet uses the deck's vocabulary: white card,
-          brand-blue step eyebrow, amber primary. No element
+          brand-blue step eyebrow, gold primary. No element
           here shifts the deck's layout. */}
       {tutorialStep !== null && (
         <div
@@ -2960,7 +3120,7 @@ export default function Step1Deck({
           {tutorialRingRect ? (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute border-[3px] border-amber-400 transition-all duration-300"
+              className="pointer-events-none absolute border-[3px] border-[#FFC72C] transition-all duration-300"
               style={{
                 top: tutorialRingRect.top,
                 left: tutorialRingRect.left,
@@ -3006,8 +3166,8 @@ export default function Step1Deck({
             ref={tutorialSheetRef}
             className={
               tutorialAdjacentPos
-                ? 'fixed bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 transition-[top,left] duration-300 ease-out'
-                : 'fixed left-3 right-3 mx-auto w-auto max-w-[400px] bg-white rounded-3xl border border-slate-200 shadow-2xl p-5'
+                ? 'fixed bg-white rounded-2xl shadow-2xl px-5 py-[21px] transition-[top,left] duration-300 ease-out'
+                : 'fixed left-3 right-3 mx-auto w-auto max-w-[400px] bg-white rounded-2xl shadow-2xl px-5 py-[21px]'
             }
             style={
               tutorialAdjacentPos
@@ -3052,7 +3212,7 @@ export default function Step1Deck({
                 <button
                   onClick={advanceTutorial}
                   disabled={demoPlaying}
-                  className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm px-5 py-2.5 min-h-[48px] inline-flex items-center justify-center rounded-full shadow-md transition transform hover:scale-105 cursor-pointer border-2 border-amber-200 whitespace-nowrap disabled:opacity-60 disabled:cursor-default"
+                  className="bg-[#FFC72C] hover:bg-[#FFD257] text-slate-950 font-black text-sm px-5 py-2.5 min-h-[48px] inline-flex items-center justify-center rounded-full shadow-md transition active:scale-[0.98] cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-default"
                 >
                   {tutorialStep >= TUTORIAL_STEPS.length - 1
                     ? 'Start sorting'

@@ -279,6 +279,20 @@ function verdictExitMs(): number {
   return FLIP_EXIT_MS;
 }
 
+/** Tailwind's sm breakpoint, read live at verdict time:
+ *  at this width and up the deck stands on a desktop-width
+ *  stage, where the flip is too much (Mark's Mac playtest,
+ *  Dec 8, 2026) — the verdict advance there takes the
+ *  deck's calm entrance instead. Read per verdict, so a
+ *  window resized mid-sort gets the treatment its current
+ *  width calls for. */
+function isWideViewport(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(min-width: 640px)').matches
+  );
+}
+
 /**
  * The verdict exit, driven by the Web Animations API:
  * the tapped card's snapshot flips edge-on — rotateY to
@@ -1550,6 +1564,10 @@ export default function StepInstantSort({
     // so a rapid second tap can never double-verdict.
     if (verdictExitRef.current) return;
     if (lock()) return;
+    // The stage's width at this verdict — it decides the
+    // exit treatment below (flip on phone, calm advance on
+    // wide screens) and the final verdict's finish timing.
+    const wide = isWideViewport();
     setSongBucket(song.id, bucket);
     // The state this verdict produces, computed locally —
     // setSongBucket reconciles the same inputs the same way,
@@ -1606,9 +1624,11 @@ export default function StepInstantSort({
           // so leaving the deck doesn't cut the final exit
           // short. (Nothing new renders under the overlay for
           // this path; it covers the deck until the finish.)
+          // On a wide stage no overlay plays, so the finish
+          // takes the tick too.
           window.setTimeout(
             () => finishAll(),
-            reduceMotion ? 0 : verdictExitMs()
+            reduceMotion || wide ? 0 : verdictExitMs()
           );
         }
         return;
@@ -1665,6 +1685,17 @@ export default function StepInstantSort({
     // Reduced motion: no exit at all — advance immediately,
     // exactly as before.
     if (reduceMotion) {
+      advance();
+      return;
+    }
+    // Wide stage (sm and up): no flip either — on a desktop
+    // screen it reads as too much (Mark's Mac playtest,
+    // Dec 8, 2026). The advance fires plainly: no exit
+    // overlay, no flip latch, so the next card arrives with
+    // the deck's ordinary entrance — the same slide-and-
+    // fade every non-verdict arrival uses. Below sm this
+    // branch never runs and the flip is untouched.
+    if (wide) {
       advance();
       return;
     }
@@ -2033,6 +2064,25 @@ export default function StepInstantSort({
           to { transform: perspective(900px) rotateY(0deg); opacity: 1; }
         }
         .instant-flip-in { animation: instant-flip-in 260ms ease-out both; animation-delay: 300ms; }
+        /* Face-off cover sizing. A half's square box is as
+           tall as the half leaves it (half height less the
+           2rem that lives in this calc), capped at 46vw so
+           the title column keeps its floor. The curtain
+           replica's box runs the same rule against its own
+           container, whose py-4 already holds the 2rem, so
+           the two land at the same size and nothing jumps
+           when the curtain lifts. On wide screens (sm up)
+           both caps become a flat 240px: at desktop widths
+           46vw is enormous and the height term alone would
+           give a ~380px cover hugging the left edge (Mark's
+           Mac playtest, Dec 8, 2026). Below sm the rules are
+           exactly the values the halves carried inline. */
+        .instant-faceoff-cover { height: min(calc(100% - 2rem), 46vw); }
+        .instant-curtain-cover { height: min(100%, 46vw); }
+        @media (min-width: 640px) {
+          .instant-faceoff-cover { height: min(calc(100% - 2rem), 240px); }
+          .instant-curtain-cover { height: min(100%, 240px); }
+        }
         @media (prefers-reduced-motion: reduce) {
           .instant-card-in, .instant-rise-in, .instant-arrive-in, .instant-flip-in { animation: none !important; }
           .instant-curtain { transition: none !important; }
@@ -2207,7 +2257,7 @@ export default function StepInstantSort({
                         handleFaceoffWin(song, foe);
                       }
                     }}
-                    className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+                    className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)] sm:justify-center"
                     style={{
                       backgroundColor: CARD_GRAY,
                       // Winner takes the screen: at rest the
@@ -2243,6 +2293,18 @@ export default function StepInstantSort({
                         nothing stacks, so there is no vertical
                         budget left to blow. The cover names
                         the album, so no text line has to.
+                        On wide screens (sm up) the same parts
+                        compose as a centered group instead:
+                        the cover capped at 240px (the
+                        instant-faceoff-cover class), the title
+                        sized to its content up to a max width,
+                        and the pair centered in the half — at
+                        desktop widths the phone composition
+                        left the group hugging the left edge
+                        with most of the half empty (Mark's
+                        Mac playtest, Dec 8, 2026). The winner
+                        expansion inherits the centering, so
+                        the settled winner stays composed too.
                         The half carries NO vertical padding:
                         the pick collapse (flex-grow to 0)
                         floors at the half's own vertical
@@ -2258,11 +2320,8 @@ export default function StepInstantSort({
                         exactly. */}
                     <GhostCover cover={coverFor(song)} />
                     <div
-                      className="relative shrink-0"
-                      style={{
-                        height: 'min(calc(100% - 2rem), 46vw)',
-                        aspectRatio: '1 / 1',
-                      }}
+                      className="instant-faceoff-cover relative shrink-0"
+                      style={{ aspectRatio: '1 / 1' }}
                     >
                       <SharpCover
                         cover={coverFor(song)}
@@ -2297,7 +2356,7 @@ export default function StepInstantSort({
                         />
                       </div>
                     </div>
-                    <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+                    <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:flex-none sm:max-w-md sm:text-4xl">
                       {song.title}
                     </span>
                   </div>
@@ -2452,21 +2511,18 @@ export default function StepInstantSort({
                 overlaid on the cover it leaves no geometry
                 behind. So nothing jumps when the curtain
                 lifts. */}
-            <div className="relative flex min-h-0 flex-1 flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left">
+            <div className="relative flex min-h-0 flex-1 flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left sm:justify-center">
               <GhostCover cover={coverFor(curtain.song)} />
               <div
-                className="relative shrink-0"
-                style={{
-                  height: 'min(100%, 46vw)',
-                  aspectRatio: '1 / 1',
-                }}
+                className="instant-curtain-cover relative shrink-0"
+                style={{ aspectRatio: '1 / 1' }}
               >
                 <SharpCover
                   cover={coverFor(curtain.song)}
                   className="h-full w-full"
                 />
               </div>
-              <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:text-4xl">
+              <span className="relative min-w-0 flex-1 text-3xl font-black leading-tight text-white sm:flex-none sm:max-w-md sm:text-4xl">
                 {curtain.song.title}
               </span>
             </div>

@@ -3661,6 +3661,12 @@ function RankedDragList({
       window.removeEventListener('pointercancel', onUp);
     };
   };
+  // HAIRLINE (Dec 8, 2026): every row but the last carries
+  // a black/5 bottom border, its 1px absorbed by pb-[3px]
+  // against the py-1 — the drag session measures offsetTop /
+  // offsetHeight at pointer-down, so row heights, tops and
+  // the derived gap must not move, and with the compensation
+  // they don't.
   return (
     <div className={className}>
       <ol ref={listRef} className="space-y-1">
@@ -3678,7 +3684,11 @@ function RankedDragList({
             <li
               key={song.id}
               data-row
-              className="flex items-start gap-3 rounded-lg px-1 py-1"
+              className={`flex items-start gap-3 rounded-lg px-1 py-1 ${
+                i < songs.length - 1
+                  ? 'border-b border-black/5 pb-[3px]'
+                  : ''
+              }`}
               style={{
                 transform: shiftY
                   ? `translateY(${shiftY}px)`

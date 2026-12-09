@@ -848,6 +848,11 @@ export default function Step2Refine({
                 // ≡ handle's hit area spans the full row: its
                 // container stretches over the row padding
                 // (-my-4) and the handle stretches to fill it.
+                // HAIRLINE (Dec 8, 2026): every row but the
+                // last carries a black/5 bottom border — its
+                // 1px is absorbed by pb-[15px] against the
+                // py-4, so the offsetHeight the ghost measures
+                // and the box the hit-test sees are unchanged.
                 <div
                   key={song.id}
                   data-song-card="true"
@@ -862,7 +867,9 @@ export default function Step2Refine({
                       ? 'opacity-40 border-2 border-dashed border-slate-300 bg-slate-100 scale-[0.98]'
                       : isTouchDrag
                       ? 'bg-white scale-[1.02] shadow-[0_18px_36px_rgba(12,18,32,0.28)] ring-1 ring-black/5 z-30 relative text-[#0C1220]'
-                      : 'bg-transparent text-[#0C1220]'
+                      : idx === songs.length - 1
+                      ? 'bg-transparent text-[#0C1220]'
+                      : 'bg-transparent text-[#0C1220] border-b border-black/5 pb-[15px]'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -902,26 +909,31 @@ export default function Step2Refine({
 
                   <div className="flex items-center gap-1.5 shrink-0 ml-auto self-stretch -my-4">
                     <div className="flex items-center gap-1">
+                      {/* PROMOTE / DEMOTE (Dec 8, 2026): ghost
+                          buttons — the pastel bucket fills and
+                          emojis clashed with the cover motif.
+                          Just the arrow glyph in slate-500 at
+                          the same h-8 target; the title still
+                          names the destination bucket and the
+                          tap still opens the confirm modal. */}
                       {transitions.above && (
                         <button
                           type="button"
                           onClick={() => promptMoveSong(song, transitions.above!)}
-                          className={`px-2 h-8 rounded-lg flex items-center justify-center gap-0.5 text-[11px] font-black transition cursor-pointer ${BUCKET_CONFIG[transitions.above].badgeBg}`}
+                          className="px-2 h-8 flex items-center justify-center text-slate-500 transition cursor-pointer active:scale-90"
                           title={`Promote to ${BUCKET_CONFIG[transitions.above].label}`}
                         >
                           <span className="text-[14px] leading-none -mt-0.5">↑</span>
-                          <span className="text-[12px]">{BUCKET_CONFIG[transitions.above].emoji}</span>
                         </button>
                       )}
                       {transitions.below && (
                         <button
                           type="button"
                           onClick={() => promptMoveSong(song, transitions.below!)}
-                          className={`px-2 h-8 rounded-lg flex items-center justify-center gap-0.5 text-[11px] font-black transition cursor-pointer ${BUCKET_CONFIG[transitions.below].badgeBg}`}
+                          className="px-2 h-8 flex items-center justify-center text-slate-500 transition cursor-pointer active:scale-90"
                           title={`Demote to ${BUCKET_CONFIG[transitions.below].label}`}
                         >
                           <span className="text-[14px] leading-none -mt-0.5">↓</span>
-                          <span className="text-[12px]">{BUCKET_CONFIG[transitions.below].emoji}</span>
                         </button>
                       )}
                     </div>

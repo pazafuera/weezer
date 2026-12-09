@@ -2184,6 +2184,13 @@ export default function StepInstantSort({
                       ? ''
                       : ' instant-card-in'
               }`}
+              // The halves' own gray base stands behind
+              // them for the whole beat: when the loser
+              // fades out mid-collapse, whatever it leaves
+              // uncovered reads as this gray — never the
+              // deck root's white showing through (the
+              // white band Mark caught on Dec 8, 2026).
+              style={{ backgroundColor: CARD_GRAY }}
             >
               {[card.a, card.b].map((song) => {
                 const beaten = faceoffPick !== null && faceoffPick !== song.id;
@@ -2201,7 +2208,7 @@ export default function StepInstantSort({
                         handleFaceoffWin(song, foe);
                       }
                     }}
-                    className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 py-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
+                    className="relative flex min-h-0 cursor-pointer flex-row items-center gap-4 overflow-hidden px-4 text-left outline-none focus-visible:shadow-[inset_0_0_0_3px_rgba(255,255,255,0.9)]"
                     style={{
                       backgroundColor: CARD_GRAY,
                       // Winner takes the screen: at rest the
@@ -2236,12 +2243,25 @@ export default function StepInstantSort({
                         it needs to — never truncated, and
                         nothing stacks, so there is no vertical
                         budget left to blow. The cover names
-                        the album, so no text line has to. */}
+                        the album, so no text line has to.
+                        The half carries NO vertical padding:
+                        the pick collapse (flex-grow to 0)
+                        floors at the half's own vertical
+                        padding — with py-4 the loser stalled
+                        at exactly 32pt tall, faded to
+                        transparent over the deck root's
+                        white, and read as a white band for
+                        the rest of the beat (Mark's
+                        recording, Dec 8, 2026). The 2rem of
+                        vertical breathing room lives in the
+                        cover's height calc instead, which
+                        reproduces the old content height
+                        exactly. */}
                     <GhostCover cover={coverFor(song)} />
                     <div
                       className="relative shrink-0"
                       style={{
-                        height: 'min(100%, 46vw)',
+                        height: 'min(calc(100% - 2rem), 46vw)',
                         aspectRatio: '1 / 1',
                       }}
                     >

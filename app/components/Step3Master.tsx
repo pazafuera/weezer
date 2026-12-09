@@ -192,7 +192,9 @@ export default function Step3Master({
       // The ghost is a white floating card now (Dec 2026
       // reskin), matching the touch-drag row's lifted look —
       // the selectors below are unchanged: h3, span.truncate
-      // (album line), span.w-10 (rank), .cursor-grab (handle).
+      // (album line), span.w-16 (rank — widened from w-10
+      // with the Dec 8, 2026 number treatment), .cursor-grab
+      // (handle).
       dragGhost.style.backgroundColor = '#ffffff';
       dragGhost.style.borderColor = 'transparent';
       dragGhost.style.borderWidth = '0px';
@@ -210,7 +212,7 @@ export default function Step3Master({
       const subtitle = dragGhost.querySelector('span.truncate');
       if (subtitle) (subtitle as HTMLElement).style.color = '#3D4A63';
 
-      const rankBadge = dragGhost.querySelector('span.w-10');
+      const rankBadge = dragGhost.querySelector('span.w-16');
       if (rankBadge) {
         (rankBadge as HTMLElement).style.backgroundColor = 'transparent';
         (rankBadge as HTMLElement).style.color = '#0072CE';
@@ -479,13 +481,25 @@ export default function Step3Master({
                     label line = the old pill's 17px (borders 3
                     + py 4 + the 10px emoji line) — so the meta
                     line and the row math don't move. */}
-                {/* RANK NUMBERS FOR RANKED BUCKETS (top two + opted-in lowers) */}
+                {/* RANK NUMBERS FOR RANKED BUCKETS (top two + opted-in lowers).
+                    NUMBER TREATMENT (Dec 8, 2026): the small
+                    13px chip read as detached from its song —
+                    too small, floating at the title's height.
+                    The rank is now a large font-black text-2xl
+                    numeral in a w-16 cell (fits "#218"), and
+                    the row's items-center centers it against
+                    the full two-line row. Its 32px line box
+                    stays under the text column's height, so
+                    the 55px / 49px row math above holds. The
+                    "-" placeholder takes the same cell so the
+                    title column never shifts between row
+                    kinds. */}
                 {isRankable ? (
-                  <span className="w-10 h-6 font-black text-[13px] tabular-nums flex items-center justify-center shrink-0 text-[#0072CE]">
+                  <span className="w-16 font-black text-2xl tabular-nums text-center shrink-0 text-[#0072CE]">
                     #{rankNumberById.get(song.id)}
                   </span>
                 ) : (
-                  <span className="w-10 h-6 text-slate-400 font-black text-[13px] flex items-center justify-center shrink-0">
+                  <span className="w-16 text-slate-400 font-black text-2xl text-center shrink-0">
                     -
                   </span>
                 )}

@@ -225,8 +225,15 @@ export default function Step2Refine({
   // number Final Review shows for it — not its position within
   // this bucket (his #1 Slap is his #21 song overall). Derived
   // from the exact source Final Review uses — getRankedSongs over
-  // the master list, counting only the rankable buckets (Banger /
-  // Lowkey Slaps) in order — so the two pages can never disagree.
+  // the master list, counting only the RANKED buckets in order —
+  // so the two pages can never disagree. A bucket is ranked when
+  // it's one of the always-ranked two or a lower bucket the fan
+  // opted into ranking (lowerRankOptIns, the account-level flag
+  // whose durable home is the DB row) — the same predicate Final
+  // Review's isRankedFinal applies (Dec 9, 2026: this map used to
+  // count Banger / Lowkey Slaps only, so an opted-in lower bucket
+  // had no numbers to show even though the fan ranked it; a
+  // bucketed-but-unranked lower bucket still gets none).
   // Display-only: no ordering, data, or state changes. The
   // within-bucket index remains as a defensive fallback for a
   // song with no master-list position (unreachable in normal
@@ -234,7 +241,11 @@ export default function Step2Refine({
   const rankNumberById = new Map<string, number>();
   getRankedSongs(masterList, triageMap).forEach((s) => {
     const b = triageMap[s.id];
-    if (b === 'banger' || b === 'slaps') {
+    if (
+      b === 'banger' ||
+      b === 'slaps' ||
+      (b !== undefined && lowerRankOptIns.includes(b as BucketType))
+    ) {
       rankNumberById.set(s.id, rankNumberById.size + 1);
     }
   });
@@ -243,10 +254,10 @@ export default function Step2Refine({
   // Bangers and Slaps are ranked by the project itself: they
   // carry rank numbers. A lower bucket joins the ordering
   // when its Rank toggle is on (downstream ranking, Nov 12,
-  // 2026) — drag, the handle, and Help Me Rank all follow
-  // canOrder, so a ranked lower bucket gets the matchup
-  // sorter just like Bangers and Slaps (owner, Nov 12). The
-  // rank chip stays with the two buckets that carry ranks.
+  // 2026) — drag, the handle, Help Me Rank, and (Dec 9, 2026)
+  // the rank number all follow canOrder, so a ranked lower
+  // bucket is numbered just like Bangers and Slaps, and an
+  // unranked one shows no number (owner, Nov 12 / Dec 9).
   const isRankableBucket = bucket === 'banger' || bucket === 'slaps';
   const optedIn = !isRankableBucket && lowerRankOptIns.includes(bucket);
   const canOrder = isRankableBucket || optedIn;
@@ -884,7 +895,13 @@ export default function Step2Refine({
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    {isRankableBucket && (
+                    {canOrder && (
+                      // GATE (Dec 9, 2026): canOrder, not the
+                      // always-ranked pair alone — an opted-in
+                      // lower bucket is ranked, so its rows
+                      // carry their numbers; a lower bucket
+                      // without the opt-in renders no cell at
+                      // all, exactly as before.
                       // NUMBER TREATMENT (Dec 8, 2026): same
                       // fix as Final Review — the small text-sm
                       // rank read as detached from its song.

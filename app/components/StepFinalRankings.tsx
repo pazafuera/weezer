@@ -46,6 +46,7 @@ import {
   AudioPreviewButton,
   CARD_GRAY,
   CoverHazeBackdrop,
+  RankChip,
   coverFor,
 } from './SharedUI';
 import { handFont } from './shareables/fonts';
@@ -504,17 +505,20 @@ export default function StepFinalRankings({
                             }`}
                           >
                             {/* The ranking family's row idiom
-                                (Final Review / Refine): a big
-                                "#n" in brand blue inside a w-16
-                                cell; an unranked bucket's rows
-                                carry the "-" placeholder in the
-                                same cell so the title column
-                                never shifts. */}
+                                (Final Review / Refine): the rank
+                                inside a w-16 cell; an unranked
+                                bucket's rows carry the "-"
+                                placeholder in the same cell so
+                                the title column never shifts.
+                                BOXED CHIP (Dec 10, 2026): the
+                                big blue "#n" is now the shared
+                                RankChip (SharedUI) — bare
+                                slate-600 numeral in a bordered
+                                36px square. The "-" stays a
+                                plain glyph, no chip. */}
                             <span className="flex w-16 shrink-0 items-center justify-center">
                               {ranked ? (
-                                <span className="text-2xl font-black leading-none tabular-nums text-[#0072CE]">
-                                  #{rank}
-                                </span>
+                                <RankChip rank={rank} />
                               ) : (
                                 <span className="text-2xl font-black leading-none text-slate-400">
                                   -

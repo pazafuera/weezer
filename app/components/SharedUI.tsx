@@ -586,3 +586,45 @@ export function AudioPreviewButton({ id, title, album, compact = false, large = 
     </button>
   );
 }
+
+// RANK CHIP (Dec 10, 2026): Mark's pick from the stills — the
+// big blue "#n" numerals (Dec 8/9, 2026) are retired. Every
+// in-app ranking list now shows the bare numeral (no #) in
+// slate-600, font-extrabold, inside a square chip: 1.5px
+// slate-300 border, rounded-md corners, numeral centered.
+// The chip is 36px tall at the standard size and widens past
+// its min-width for 3-digit ranks (218 becomes a short
+// rounded rect). Sizes scale the same recipe down for denser
+// rows: md is Final Review's (its chip + bucket-name stack
+// must fit the load-bearing 55px/49px rows), sm the album
+// milestone rows, xs the public profile's Full List.
+// `active` carries the old drag cue inside the chip — the
+// numeral turns brand blue while its row is being dragged
+// (the deck drag lists' floating card); resting is slate-600.
+const RANK_CHIP_SIZES = {
+  lg: 'h-9 min-w-[36px] px-1.5 text-lg',
+  md: 'h-[30px] min-w-[30px] px-1 text-lg',
+  sm: 'h-6 min-w-[24px] px-1 text-[13px]',
+  xs: 'h-5 min-w-[20px] px-1 text-[11px]',
+} as const;
+
+export function RankChip({
+  rank,
+  size = 'lg',
+  active = false,
+}: {
+  rank: number;
+  size?: keyof typeof RANK_CHIP_SIZES;
+  active?: boolean;
+}) {
+  return (
+    <span
+      data-rank-num="true"
+      className={`inline-flex items-center justify-center rounded-md border-[1.5px] border-slate-300 font-extrabold tabular-nums leading-none ${
+        active ? 'text-[#0072CE]' : 'text-slate-600'
+      } ${RANK_CHIP_SIZES[size]}`}
+    >
+      {rank}
+    </span>
+  );
+}

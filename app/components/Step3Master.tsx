@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
 import { BucketType, Song } from '../data/constants';
-import { AudioPreviewButton, FlyingWIcon, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './SharedUI';
+import { AudioPreviewButton, FlyingWIcon, RankChip, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './SharedUI';
 import { getRankedSongs } from '@/utils/rankingUtils';
 import type { TriageValue } from '../context/WeezerContext';
 
@@ -494,7 +494,7 @@ export default function Step3Master({
                     NUMBER TREATMENT (Dec 8, 2026): the small
                     13px chip read as detached from its song —
                     too small, floating at the title's height.
-                    The rank is now a large font-black text-2xl
+                    The rank became a large font-black text-2xl
                     numeral in a w-16 cell (fits "#218"), and
                     the row's items-center centers it against
                     the full two-line row. The "-" placeholder
@@ -512,12 +512,23 @@ export default function Step3Master({
                     holds and the stack never drives a row's
                     height. The outer span keeps w-16, so the
                     drag ghost's span.w-16 selector still
-                    resolves to the cell. */}
+                    resolves to the cell.
+                    BOXED CHIP (Dec 10, 2026): the big blue
+                    "#n" is retired for the shared RankChip
+                    (SharedUI) — bare slate-600 numeral in a
+                    bordered square. THIS PAGE'S CHIP IS THE
+                    md SIZE (30px, not the standard 36px):
+                    chip 30px + 1px gap + the 11px bucket
+                    name = a 42px stack, still under the text
+                    column's 43px, so the load-bearing
+                    55px / 49px row heights and the drag math
+                    hold exactly. A 36px chip would have made
+                    the stack 48px and grown every ranked row.
+                    The "-" placeholder stays a plain "-",
+                    no chip. */}
                 <span className="w-16 shrink-0 flex flex-col items-center justify-center">
                   {isRankable ? (
-                    <span className="font-black text-2xl leading-none tabular-nums text-[#0072CE]">
-                      #{rankNumberById.get(song.id)}
-                    </span>
+                    <RankChip size="md" rank={rankNumberById.get(song.id) ?? 0} />
                   ) : (
                     <span className="font-black text-2xl leading-none text-slate-400">
                       -

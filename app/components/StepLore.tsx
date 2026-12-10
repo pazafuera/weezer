@@ -44,7 +44,6 @@ import {
   recordGameResult,
   seriesRowState,
 } from '../lib/fanhood';
-import { displayFont } from './shareables/fonts';
 import { syncFanhoodAfterRun } from '../lib/fanhoodSync';
 import { trackAnalytics } from '../lib/analytics';
 import { supabase } from '../../utils/supabase';
@@ -569,7 +568,7 @@ function DescentStage({
     );
     return (
       <div
-        className="relative overflow-hidden rounded-[18px] border-[3px] border-[#0C1220] shadow-[6px_6px_0_#0C1220]"
+        className="relative overflow-hidden rounded-2xl border border-black/5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
         style={{ height: viewH }}
       >
         {DEPTH_BANDS.map((band, i) => {
@@ -642,7 +641,7 @@ function DescentStage({
       className={
         fill
           ? 'relative min-h-0 flex-1 overflow-hidden'
-          : 'relative overflow-hidden rounded-3xl border border-slate-900/25 shadow-md'
+          : 'relative overflow-hidden rounded-2xl border border-black/5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]'
       }
       style={fill ? undefined : { height: viewH }}
     >
@@ -1012,7 +1011,7 @@ function PromptAnswerTables({
                               key={row.text}
                               className={`flex items-baseline justify-between gap-3 rounded-xl px-2.5 py-1.5 ${
                                 isPlayers
-                                  ? 'bg-[#FFD23F] text-slate-950 shadow-sm'
+                                  ? 'bg-[#FFC72C] text-slate-950 shadow-sm'
                                   : 'text-slate-700'
                               }`}
                             >
@@ -1769,7 +1768,7 @@ export default function StepLore() {
   const stageCard = item && (phase === 'preview' || phase === 'playing' || phase === 'leaving' || phase === 'reveal') && (
     <div
       key={index}
-      className={`rounded-3xl border p-4 sm:p-5 space-y-3.5 text-left shadow-[0_18px_40px_rgba(0,0,0,0.5)] ${theme.root} ${
+      className={`rounded-2xl border p-4 sm:p-5 space-y-3.5 text-left shadow-[0_14px_30px_rgba(12,18,32,0.08)] ${theme.root} ${
         reducedMotion
           ? ''
           : phase === 'leaving'
@@ -2029,12 +2028,12 @@ export default function StepLore() {
       )
     : 100;
   const pickerJourneyCard = (
-    <div className="overflow-hidden rounded-[28px] border border-black/5 bg-[#0C1220] text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+    <div className="overflow-hidden rounded-2xl border border-black/5 bg-white text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
       <div className="px-5 py-[22px]">
         <div className="flex items-end justify-between gap-3">
           <div>
             <p
-              className="text-[40px] font-black leading-none text-white"
+              className="text-[40px] font-black leading-none text-[#0C1220]"
             >
               {journeyTotal.toLocaleString('en-US')}
             </p>
@@ -2045,9 +2044,9 @@ export default function StepLore() {
         </div>
         {!pickerAllPlayed && (
           <div className="mt-4">
-            <div className="h-2.5 overflow-hidden rounded-full bg-white/[0.14]">
+            <div className="h-2.5 overflow-hidden rounded-full bg-black/5">
               <div
-                className="h-full rounded-full bg-[#FFD23F]"
+                className="h-full rounded-full bg-[#FFC72C]"
                 style={{ width: `${journeyLegPct}%` }}
               />
             </div>
@@ -2061,13 +2060,13 @@ export default function StepLore() {
                 progress bar only undersells a final score. */}
             <div className="mt-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.08em]">
               <span className="text-slate-400">{journeyStop.title}</span>
-              <span className="text-[#FFD23F]">
+              <span className="text-[#0072CE]">
                 {journeyNext ? journeyNext.title : 'Top stop'}
               </span>
             </div>
           </div>
         )}
-        <div className="mt-3 border-t border-white/[0.14] pt-1.5">
+        <div className="mt-3 border-t border-black/5 pt-1.5">
           {TOTAL_STOPS.map((stop, i) => {
             const status =
               i < journeyStopIndex
@@ -2085,7 +2084,7 @@ export default function StepLore() {
                 {i < TOTAL_STOPS.length - 1 && (
                   <span
                     aria-hidden
-                    className="absolute bottom-[-12px] left-[10px] top-[34px] w-[2px] bg-white/10"
+                    className="absolute bottom-[-12px] left-[10px] top-[34px] w-[2px] bg-black/10"
                   />
                 )}
                 <span
@@ -2093,12 +2092,12 @@ export default function StepLore() {
                     status === 'reached'
                       ? 'border-[#0072CE] bg-[#0072CE] text-white'
                       : status === 'here'
-                        ? 'border-[#FFD23F] bg-[#FFD23F] text-[#0C1220]'
-                        : 'border-[#3D4A63] bg-[#0C1220] text-[#8b98ad]'
+                        ? 'border-[#FFC72C] bg-[#FFC72C] text-[#0C1220]'
+                        : 'border-slate-300 bg-white text-slate-500'
                   }`}
                   style={
                     status === 'here'
-                      ? { boxShadow: '0 0 0 4px rgba(255,210,63,.25)' }
+                      ? { boxShadow: '0 0 0 4px rgba(255,199,44,.35)' }
                       : undefined
                   }
                 >
@@ -2111,10 +2110,10 @@ export default function StepLore() {
                 <span
                   className={`text-base font-bold ${
                     status === 'reached'
-                      ? 'text-slate-100'
+                      ? 'text-[#0C1220]'
                       : status === 'here'
-                        ? 'text-white'
-                        : 'text-[#9aa7ba]'
+                        ? 'text-[#0C1220]'
+                        : 'text-[#5b6b84]'
                   }`}
                 >
                   {stop.title}
@@ -2124,7 +2123,7 @@ export default function StepLore() {
                     already says where you stand — the pills
                     restated it. */}
                 {status === 'next' && journeyNext && !pickerAllPlayed && (
-                  <span className="ml-auto shrink-0 text-[13px] font-bold text-[#FFD23F]">
+                  <span className="ml-auto shrink-0 text-[13px] font-bold text-[#0072CE]">
                     {journeyNext.pointsTo.toLocaleString('en-US')} to go
                   </span>
                 )}
@@ -2146,7 +2145,7 @@ export default function StepLore() {
       <div className="flex items-baseline justify-between gap-3 px-1">
         <h2 className="leading-none">
           <span
-            className="inline-block -rotate-1 bg-[#FFE066] px-[13px] pb-[3px] pt-[5px] text-[19px] font-black leading-none tracking-[0.03em] text-[#0C1220] shadow-[2px_2px_0_rgba(12,18,32,0.35)]"
+            className="inline-block -rotate-1 bg-[#FFC72C] px-[13px] pb-[3px] pt-[5px] text-[19px] font-black leading-none tracking-[0.03em] text-[#0C1220]"
           >
             The Rounds
           </span>
@@ -2172,11 +2171,11 @@ export default function StepLore() {
               ref={(el) => {
                 deckCardRefs.current[gameIndex] = el;
               }}
-              className="flex min-h-[196px] flex-[0_0_84%] snap-center flex-col rounded-[28px] border border-slate-200 bg-white px-[18px] py-[20px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] sm:flex-[0_0_380px] lg:flex-[0_0_420px]"
+              className="flex min-h-[196px] flex-[0_0_84%] snap-center flex-col rounded-2xl border border-black/5 bg-white px-[18px] py-[20px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] sm:flex-[0_0_380px] lg:flex-[0_0_420px]"
             >
               <div className="flex items-center justify-end gap-2">
                 <span
-                  className={`shrink-0 rounded-full border-2 border-slate-300 px-2.5 py-1 text-[11px] font-extrabold tracking-[0.05em] ${
+                  className={`shrink-0 rounded-full border border-black/5 px-2.5 py-1 text-[11px] font-extrabold tracking-[0.05em] ${
                     state === 'played'
                       ? 'bg-green-600 text-white'
                       : state === 'up-next'
@@ -2253,7 +2252,7 @@ export default function StepLore() {
                   </div>
                 <button
                   onClick={() => openGate(game.id)}
-                  className="mt-3 w-full cursor-pointer rounded-[14px] bg-[#0072CE] px-5 py-[15px] text-[15px] font-black text-white shadow-[0_8px_20px_rgba(12,18,32,0.14)] transition-all hover:bg-blue-700 active:scale-[0.98]"
+                  className="mt-3 w-full cursor-pointer rounded-2xl bg-[#0072CE] px-5 py-[15px] text-[15px] font-black text-white shadow-[0_8px_20px_rgba(12,18,32,0.14)] transition-all hover:bg-blue-700 active:scale-[0.98]"
                 >
                   Play Round {gameIndex + 1}
                 </button>
@@ -2297,7 +2296,7 @@ export default function StepLore() {
       <div className="flex items-baseline justify-between gap-3 px-1">
         <h2 className="leading-none">
           <span
-            className="inline-block -rotate-1 bg-[#FFE066] px-[13px] pb-[3px] pt-[5px] text-[19px] font-black leading-none tracking-[0.03em] text-[#0C1220] shadow-[2px_2px_0_rgba(12,18,32,0.35)]"
+            className="inline-block -rotate-1 bg-[#FFC72C] px-[13px] pb-[3px] pt-[5px] text-[19px] font-black leading-none tracking-[0.03em] text-[#0C1220]"
           >
             Leaderboard
           </span>
@@ -2428,7 +2427,7 @@ export default function StepLore() {
 
         {!showBoard && phase === 'intro' && (
           <div className="mx-auto w-full max-w-2xl space-y-4 px-4 pb-10 sm:px-6">
-            <div className="relative mt-5 overflow-hidden rounded-[28px] border border-black/5 bg-[#039AD1] px-[18px] pb-[22px] pt-[18px] text-center shadow-[0_14px_30px_rgba(12,18,32,0.08)] sm:mt-7">
+            <div className="relative mt-5 overflow-hidden rounded-2xl border border-black/5 bg-[#0072CE] px-[18px] pb-[22px] pt-[18px] text-center shadow-[0_14px_30px_rgba(12,18,32,0.08)] sm:mt-7">
               {/* Halftone dots — the share page's card texture
                   (white dots, 20px grid), as a CSS overlay. */}
               <div
@@ -2443,23 +2442,18 @@ export default function StepLore() {
               <div className="relative">
                 <h1 aria-label="Can You Get Back to the Shack?">
                   <span
-                    className="inline-block -rotate-2 bg-[#FFE066] px-4 pb-[5px] pt-[7px] text-[15px] font-black uppercase leading-none tracking-[0.18em] text-[#0C1220] shadow-[2px_2px_0_rgba(12,18,32,0.35)]"
+                    className="inline-block -rotate-2 bg-[#FFC72C] px-4 pb-[5px] pt-[7px] text-[15px] font-black uppercase leading-none tracking-[0.18em] text-[#0C1220]"
                   >
                     Can you get
                   </span>
                   <span
-                    className={`${displayFont.className} mt-3.5 block whitespace-nowrap text-[min(8.6vw,42px)] uppercase leading-[1.04] text-white`}
-                    style={{
-                      WebkitTextStroke: '1.5px #0C1220',
-                      textShadow: '4px 4px 0 #0C1220',
-                    }}
+                    className={`font-black mt-3.5 block whitespace-nowrap text-[min(8.6vw,42px)] uppercase leading-[1.04] text-white`}
                   >
                     Back to the Shack?
                   </span>
                 </h1>
                 <p
                   className="mt-3 text-[15px] font-bold leading-snug text-white"
-                  style={{ textShadow: '1px 1px 0 rgba(12,18,32,0.4)' }}
                 >
                   <span className="block">
                     Five rounds. Thirty-five questions.
@@ -2487,8 +2481,8 @@ export default function StepLore() {
               const gameNumber =
                 LORE_GAMES.findIndex((g) => g.id === game.id) + 1;
               return (
-                <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
-                  <div className="relative overflow-hidden bg-[#039AD1] px-5 pb-5 pt-[22px] text-center text-white">
+                <div className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+                  <div className="relative overflow-hidden bg-[#0072CE] px-5 pb-5 pt-[22px] text-center text-white">
                     {/* Halftone dots — the share page's card
                         texture, as on the picker panel. */}
                     <div
@@ -2507,11 +2501,7 @@ export default function StepLore() {
                         Round {gameNumber} of 5
                       </span>
                       <h2
-                        className={`${displayFont.className} mt-2.5 text-[34px] leading-none text-white`}
-                        style={{
-                          WebkitTextStroke: '1.5px #0C1220',
-                          textShadow: '4px 4px 0 #0C1220',
-                        }}
+                        className={`font-black mt-2.5 text-[34px] leading-none text-white`}
                       >
                         Round {gameNumber}
                       </h2>
@@ -2527,7 +2517,7 @@ export default function StepLore() {
                         const display = fanhoodDisplay(fanhood);
                         if (!display) return null;
                         return (
-                          <span className="mt-3 inline-block rounded-full border-[2.5px] border-slate-300 bg-white px-3 py-[5px] text-[11px] font-black whitespace-nowrap text-[#0C1220] shadow-[0_2px_8px_rgba(12,18,32,0.15)]">
+                          <span className="mt-3 inline-block rounded-full border border-black/5 bg-white px-3 py-[5px] text-[11px] font-black whitespace-nowrap text-[#0C1220] shadow-[0_2px_8px_rgba(12,18,32,0.15)]">
                             {display.stop} ·{' '}
                             {display.depth.toLocaleString()}
                           </span>
@@ -2556,11 +2546,11 @@ export default function StepLore() {
                           return (
                             <span
                               key={g.id}
-                              className={`h-[7px] flex-1 rounded-full border-2 border-[#0C1220] ${
+                              className={`h-[7px] flex-1 rounded-full border border-slate-200 ${
                                 current
                                   ? 'bg-[#0072CE]'
                                   : done
-                                    ? 'bg-[#0C1220]'
+                                    ? 'bg-[#FFC72C]'
                                     : 'bg-white'
                               }`}
                             />
@@ -2570,7 +2560,7 @@ export default function StepLore() {
                     </div>
                     <button
                       onClick={startGatedGame}
-                      className="mt-4 w-full cursor-pointer rounded-[14px] bg-[#0072CE] px-5 py-[17px] text-sm font-black text-white shadow-[0_8px_20px_rgba(12,18,32,0.14)] transition-all hover:bg-blue-700 active:scale-[0.98]"
+                      className="mt-4 w-full cursor-pointer rounded-2xl bg-[#0072CE] px-5 py-[17px] text-sm font-black text-white shadow-[0_8px_20px_rgba(12,18,32,0.14)] transition-all hover:bg-blue-700 active:scale-[0.98]"
                     >
                       Start Round {gameNumber}
                     </button>
@@ -2643,7 +2633,7 @@ export default function StepLore() {
                 gone — it didn't fit the site; the journey map
                 below keeps the true band colors. The standing
                 lives in the ink panel inside this card. */}
-            <div className="relative overflow-hidden rounded-[28px] border border-black/5 bg-[#039AD1] px-6 py-[26px] text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3">
+            <div className="relative overflow-hidden rounded-2xl border border-black/5 bg-[#0072CE] px-6 py-[26px] text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3">
               {/* Poster halftone dots — the picker panel's
                   overlay, carried here so the two game cards
                   speak the same language. */}
@@ -2668,11 +2658,7 @@ export default function StepLore() {
                   the round, and "Round 1: 4,040" read as one
                   continuous number. */}
               <h2
-                className={`${displayFont.className} relative text-4xl sm:text-5xl leading-none text-white`}
-                style={{
-                  WebkitTextStroke: '1.5px #0C1220',
-                  textShadow: '4px 4px 0 #0C1220',
-                }}
+                className={`font-black relative text-4xl sm:text-5xl leading-none text-white`}
               >
                 {`${total.toLocaleString()} points.`}
               </h2>
@@ -2688,18 +2674,18 @@ export default function StepLore() {
                 </p>
               )}
 
-            {/* THE STANDING — an ink panel inside the result
+            {/* THE STANDING — a white panel inside the result
                 card (one card, owner Nov 9, 2026). A round that
                 carried the player into a new stop says "You made
                 it…"; otherwise it restates where the standing
                 sits. The distance sentence names its scale and
                 the stop's total-scale threshold. */}
-            <div className="relative rounded-[14px] bg-[#0C1220] p-4 space-y-1">
-              <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#FFE066]">
+            <div className="relative rounded-2xl bg-white p-4 space-y-1">
+              <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#0072CE]">
                 Your standing
               </p>
               <p
-                className="text-xl font-black leading-snug"
+                className="text-xl font-black leading-snug text-[#0C1220]"
               >
                 {resultStandingLine}
               </p>
@@ -2708,17 +2694,17 @@ export default function StepLore() {
                   headline's score, so stating it again would just
                   repeat the banner (de-dup, Nov 3, 2026). */}
               {resultAfterTotal !== total && (
-                <p className="text-xs font-bold text-white/60">
+                <p className="text-xs font-bold text-[#3D4A63]">
                   {resultAfterTotal.toLocaleString()} total points.
                 </p>
               )}
               {resultAllPlayed ? (
-                <p className="text-xs font-bold text-white/60">
+                <p className="text-xs font-bold text-[#3D4A63]">
                   All five rounds are in. That&rsquo;s the final score.
                 </p>
               ) : (
                 resultNext && (
-                  <p className="text-xs font-bold text-white/60">
+                  <p className="text-xs font-bold text-[#3D4A63]">
                     {`Next stop for your standing: ${resultNext.title} — ${resultNextThreshold?.toLocaleString()} total, ${resultNext.pointsTo.toLocaleString()} to go.`}
                   </p>
                 )
@@ -2749,7 +2735,7 @@ export default function StepLore() {
               journeyMap
             />
 
-            <div className="bg-white border border-slate-200 rounded-[28px] px-5 py-[22px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3">
+            <div className="bg-white border border-black/5 rounded-2xl px-5 py-[22px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3">
               <h3
                 className="text-[19px] font-black leading-tight text-[#0C1220]"
               >
@@ -2772,7 +2758,7 @@ export default function StepLore() {
                   {deepest.map((a, i) => (
                     <div
                       key={i}
-                      className="flex items-baseline justify-between gap-3 border-b border-[#0C1220]/10 pb-2 last:border-0 last:pb-0"
+                      className="flex items-baseline justify-between gap-3 border-b border-black/5 pb-2 last:border-0 last:pb-0"
                     >
                       <span className="text-sm font-black text-[#0C1220]">
                         {a.headline}
@@ -2791,20 +2777,20 @@ export default function StepLore() {
                     + white secondary, like the rest of the site. */}
                 <button
                   onClick={backToGames}
-                  className="w-full sm:w-auto font-black text-xs sm:text-sm px-5 py-[15px] rounded-[14px] bg-[#0072CE] text-white shadow-[0_8px_20px_rgba(12,18,32,0.14)] transition-all active:scale-[0.98] cursor-pointer"
+                  className="w-full sm:w-auto font-black text-xs sm:text-sm px-5 py-[15px] rounded-2xl bg-[#0072CE] text-white shadow-[0_8px_20px_rgba(12,18,32,0.14)] transition-all active:scale-[0.98] cursor-pointer"
                 >
                   Back to the rounds
                 </button>
                 <button
                   onClick={() => navigateTo('dashboard')}
-                  className="w-full sm:w-auto bg-white border border-slate-200 text-[#0C1220] font-black text-xs sm:text-sm px-5 py-[14px] rounded-[14px] shadow-[0_8px_20px_rgba(12,18,32,0.10)] transition-all active:scale-[0.98] cursor-pointer"
+                  className="w-full sm:w-auto bg-white border border-black/5 text-[#0C1220] font-black text-xs sm:text-sm px-5 py-[14px] rounded-2xl shadow-[0_8px_20px_rgba(12,18,32,0.10)] transition-all active:scale-[0.98] cursor-pointer"
                 >
                   Back to Dashboard
                 </button>
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-[28px] px-5 py-[22px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3">
+            <div className="bg-white border border-black/5 rounded-2xl px-5 py-[22px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3">
               <div>
                 <h3
                   className="text-[19px] font-black leading-tight text-[#0C1220]"

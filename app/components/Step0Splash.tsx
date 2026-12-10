@@ -175,7 +175,7 @@ export default function Step0Splash() {
         </div>
 
         {/* STACKED REASONS TO PARTICIPATE */}
-        <div className="bg-white border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-4 py-[14px] space-y-3 max-w-md mx-auto text-left">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-4 py-[14px] space-y-3 max-w-md mx-auto text-left">
 
           {/* REASON 1: BUILD YOUR CANON */}
           <div className="flex items-center gap-3.5">
@@ -203,7 +203,7 @@ export default function Step0Splash() {
           </div>
 
           {/* REASON 2: CLASH WITH FRIENDS */}
-          <div className="flex items-center gap-3.5 border-t border-[#0C1220]/10 pt-3">
+          <div className="flex items-center gap-3.5 border-t border-black/5 pt-3">
             <div className="w-10 h-10 bg-[#F6A8C1] text-purple-700 rounded-xl shadow-[0_4px_10px_rgba(12,18,32,0.12)] flex items-center justify-center shrink-0">
               <svg
                 className="w-5 h-5"
@@ -228,7 +228,7 @@ export default function Step0Splash() {
           </div>
 
           {/* REASON 3: GLOBAL CONSENSUS */}
-          <div className="flex items-center gap-3.5 border-t border-[#0C1220]/10 pt-3">
+          <div className="flex items-center gap-3.5 border-t border-black/5 pt-3">
             <div className="w-10 h-10 bg-[#8FE3B0] text-emerald-700 rounded-xl shadow-[0_4px_10px_rgba(12,18,32,0.12)] flex items-center justify-center shrink-0">
               <svg
                 className="w-5 h-5"
@@ -354,7 +354,7 @@ export default function Step0Splash() {
 
         {/* HOW IT WORKS — white card, ruled title, three
             pastel-icon columns. */}
-        <div className="mt-9 rounded-[28px] bg-white px-4 py-6 sm:px-6 shadow-[0_18px_40px_rgba(12,18,32,0.10)]">
+        <div className="mt-9 rounded-2xl bg-white px-4 py-6 sm:px-6 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
           <div className="flex items-center gap-4">
             <span className="h-px flex-1 bg-slate-200" />
             <h2 className="text-2xl sm:text-[28px] font-black text-[#0C1220]">
@@ -449,7 +449,7 @@ export default function Step0Splash() {
           type="button"
           onClick={() => setPayoffOpen((open) => !open)}
           aria-expanded={payoffOpen}
-          className="mt-5 flex w-full flex-wrap items-center gap-x-4 gap-y-0 sm:gap-x-6 cursor-pointer rounded-[28px] bg-[#CDE8FA] px-4 py-4 sm:px-6 sm:py-5 text-left shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
+          className="mt-5 flex w-full flex-wrap items-center gap-x-4 gap-y-0 sm:gap-x-6 cursor-pointer rounded-2xl bg-[#CDE8FA] px-4 py-4 sm:px-6 sm:py-5 text-left shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
         >
           <div className="min-w-0 flex-1">
             <h3 className="text-base sm:text-xl font-black leading-tight text-[#0C1220]">
@@ -481,7 +481,7 @@ export default function Step0Splash() {
           </div>
 
           {payoffOpen && (
-            <div className="mt-4 w-full border-t border-[#0C1220]/10 pt-3.5">
+            <div className="mt-4 w-full border-t border-black/5 pt-3.5">
               <ul className="space-y-1.5">
                 {THREAD_CONTENTS.map((item) => (
                   <li key={item} className="flex items-center gap-2.5">
@@ -537,7 +537,7 @@ export default function Step0Splash() {
         <button
           type="button"
           onClick={() => navigateTo('lore')}
-          className="mt-5 flex w-full cursor-pointer items-center gap-4 sm:gap-6 rounded-[28px] bg-white px-4 py-4 sm:px-6 sm:py-5 text-left shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-colors hover:bg-sky-50"
+          className="mt-5 flex w-full cursor-pointer items-center gap-4 sm:gap-6 rounded-2xl bg-white px-4 py-4 sm:px-6 sm:py-5 text-left shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-colors hover:bg-sky-50"
         >
           <div className="min-w-0 flex-1">
             <h3 className="text-base sm:text-xl font-black leading-tight text-[#0C1220]">

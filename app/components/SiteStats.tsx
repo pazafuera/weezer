@@ -101,7 +101,7 @@ function formatRefreshedAt(raw: string): string {
 }
 
 const CARD_CLASS =
-  'bg-white p-4 py-[17.5px] rounded-[28px] border border-slate-200 shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
+  'bg-white p-4 py-[17.5px] rounded-2xl border border-black/5 shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
 
 function completionLine(
   label: string,
@@ -227,7 +227,7 @@ export default function SiteStats() {
           </p>
           <button
             onClick={() => setAttempt((n) => n + 1)}
-            className="bg-[#0C1220] hover:bg-slate-700 text-white font-black py-[12.5px] px-4 rounded-xl transition-colors text-xs cursor-pointer"
+            className="bg-[#0072CE] hover:bg-blue-600 text-white font-black py-[12.5px] px-4 rounded-full transition-colors text-xs cursor-pointer"
           >
             Check again
           </button>
@@ -241,7 +241,7 @@ export default function SiteStats() {
           </p>
           <button
             onClick={() => setAttempt((n) => n + 1)}
-            className="bg-[#0C1220] hover:bg-slate-700 text-white font-black py-[12.5px] px-4 rounded-xl transition-colors text-xs cursor-pointer"
+            className="bg-[#0072CE] hover:bg-blue-600 text-white font-black py-[12.5px] px-4 rounded-full transition-colors text-xs cursor-pointer"
           >
             Try again
           </button>
@@ -251,7 +251,7 @@ export default function SiteStats() {
       {payload && (
         <>
           <div className={CARD_CLASS}>
-            <div className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-slate-200 pb-2">
+            <div className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-black/5 pb-2">
               <span />
               <span className="text-right text-[10px] font-black uppercase tracking-widest text-[#3D4A63]">
                 Today
@@ -268,7 +268,7 @@ export default function SiteStats() {
               return (
                 <div
                   key={row.name}
-                  className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-slate-100 py-2 last:border-b-0"
+                  className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-black/5 py-2 last:border-b-0"
                 >
                   <span className="text-sm font-bold text-[#0C1220]">
                     {row.label}
@@ -314,7 +314,7 @@ export default function SiteStats() {
               <span className="text-[10px] font-black uppercase tracking-widest text-[#3D4A63] block">
                 Unique visitors
               </span>
-              <div className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-slate-200 pb-2 pt-2">
+              <div className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-black/5 pb-2 pt-2">
                 <span />
                 <span className="text-right text-[10px] font-black uppercase tracking-widest text-[#3D4A63]">
                   Today
@@ -326,7 +326,7 @@ export default function SiteStats() {
                   All time
                 </span>
               </div>
-              <div className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-slate-100 py-2">
+              <div className="grid grid-cols-[1fr_repeat(3,64px)] items-baseline gap-x-2 border-b border-black/5 py-2">
                 <span className="text-sm font-bold text-[#0C1220]">Everyone</span>
                 <span className="text-right text-sm font-semibold text-[#3D4A63]">
                   {payload.visitors.today}
@@ -413,7 +413,7 @@ export default function SiteStats() {
             </p>
             <button
               onClick={() => setPoolAttempt((n) => n + 1)}
-              className="bg-[#0C1220] hover:bg-slate-700 text-white font-black py-[12.5px] px-4 rounded-xl transition-colors text-xs cursor-pointer"
+              className="bg-[#0072CE] hover:bg-blue-600 text-white font-black py-[12.5px] px-4 rounded-full transition-colors text-xs cursor-pointer"
             >
               Try again
             </button>
@@ -421,7 +421,7 @@ export default function SiteStats() {
         )}
         {pool.kind === 'ready' && (
           <div className="pt-1">
-            <div className="flex items-baseline justify-between gap-3 border-b border-slate-100 py-2">
+            <div className="flex items-baseline justify-between gap-3 border-b border-black/5 py-2">
               <span className="text-sm font-bold text-[#0C1220]">
                 Fans ranked (real)
               </span>
@@ -429,7 +429,7 @@ export default function SiteStats() {
                 {Math.max(0, pool.pooled - SEEDED_TEST_FANS)}
               </span>
             </div>
-            <div className="flex items-baseline justify-between gap-3 border-b border-slate-100 py-2">
+            <div className="flex items-baseline justify-between gap-3 border-b border-black/5 py-2">
               <span className="text-sm font-bold text-[#0C1220]">
                 Pooled rankings
               </span>

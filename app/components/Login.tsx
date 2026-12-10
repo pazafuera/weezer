@@ -393,14 +393,14 @@ export default function Login() {
 
   return (
     <div
-      className="min-h-screen bg-[#DCEEF8] flex flex-col justify-center items-center p-4 selection:bg-amber-400 selection:text-slate-950 font-sans"
+      className="min-h-screen bg-[#E9F4FC] flex flex-col justify-center items-center p-4 selection:bg-[#FFC72C] selection:text-slate-950 font-sans"
       style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
         backgroundSize: '22px 22px',
       }}
     >
-      <div className="max-w-md w-full bg-white rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-slate-200 overflow-hidden relative">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-slate-200 overflow-hidden relative">
         
         {/* CLOSE (X) BUTTON — abandons sign-in: back to the step the
             user came from (closeLogin), NOT hardcoded to splash. */}

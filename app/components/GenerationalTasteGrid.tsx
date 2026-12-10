@@ -24,11 +24,11 @@ interface GenStats {
 export default function GenerationalTasteGrid() {
   const [loading, setLoading] = useState(true);
   const [genData, setGenData] = useState<GenStats[]>([
-    { id: 'boomer', name: 'Boomers', years: 'Pre-1965', color: 'bg-slate-900 border-slate-800 text-white', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
-    { id: 'genx', name: 'Gen X', years: '1965–1980', color: 'bg-slate-900 border-slate-800 text-white', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
-    { id: 'millennial', name: 'Millennials', years: '1981–1996', color: 'bg-slate-900 border-slate-800 text-white', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
-    { id: 'genz', name: 'Gen Z', years: '1997–2012', color: 'bg-slate-900 border-slate-800 text-white', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
-    { id: 'genalpha', name: 'Gen Alpha', years: '2013+', color: 'bg-slate-900 border-slate-800 text-white', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
+    { id: 'boomer', name: 'Boomers', years: 'Pre-1965', color: 'bg-white border-black/5 text-[#0C1220]', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
+    { id: 'genx', name: 'Gen X', years: '1965–1980', color: 'bg-white border-black/5 text-[#0C1220]', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
+    { id: 'millennial', name: 'Millennials', years: '1981–1996', color: 'bg-white border-black/5 text-[#0C1220]', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
+    { id: 'genz', name: 'Gen Z', years: '1997–2012', color: 'bg-white border-black/5 text-[#0C1220]', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
+    { id: 'genalpha', name: 'Gen Alpha', years: '2013+', color: 'bg-white border-black/5 text-[#0C1220]', sampleSize: 0, topSong: null, topSongAlbumId: null, topAlbum: null, topAlbumId: null, hotTakeSong: null, classicEraPct: 0 },
   ]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -175,7 +175,7 @@ export default function GenerationalTasteGrid() {
 
   if (loading) {
     return (
-      <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm text-center">
+      <div className="bg-white rounded-2xl p-8 shadow-[0_14px_30px_rgba(12,18,32,0.08)] text-center">
         <div className="w-8 h-8 border-4 border-[#0072CE] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
         <span className="text-xs font-bold text-slate-400">Loading Generational Insights...</span>
       </div>
@@ -187,10 +187,10 @@ export default function GenerationalTasteGrid() {
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+    <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
       <div className="text-center sm:text-left mb-6">
         <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Demographics</span>
-        <h2 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-tight">Generational Breakdown</h2>
+        <h2 className="text-2xl sm:text-3xl font-black text-[#0C1220] tracking-tight leading-tight">Generational Breakdown</h2>
         <p className="text-xs font-bold text-slate-500 mt-1">Comparing preferences across age cohorts.</p>
       </div>
 
@@ -207,16 +207,16 @@ export default function GenerationalTasteGrid() {
             return (
               <div 
                 key={gen.id} 
-                className={`w-[280px] sm:w-[320px] shrink-0 snap-center rounded-3xl border ${gen.color} shadow-lg p-5 flex flex-col justify-between`}
+                className={`w-[280px] sm:w-[320px] shrink-0 snap-center rounded-2xl border ${gen.color} shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 flex flex-col justify-between`}
               >
                 <div>
                   {/* Header */}
-                  <div className="flex justify-between items-baseline border-b border-slate-800 pb-3 mb-4">
+                  <div className="flex justify-between items-baseline border-b border-black/5 pb-3 mb-4">
                     <div>
-                      <h3 className="text-xl font-black text-white tracking-tight">{gen.name}</h3>
-                      <span className="text-[9px] font-black uppercase tracking-widest text-blue-400">{gen.years}</span>
+                      <h3 className="text-xl font-black text-[#0C1220] tracking-tight">{gen.name}</h3>
+                      <span className="text-[9px] font-black uppercase tracking-widest text-[#0072CE]">{gen.years}</span>
                     </div>
-                    <span className="text-[10px] font-black text-slate-300 bg-slate-800 px-2 py-1 rounded-full whitespace-nowrap">
+                    <span className="text-[10px] font-black text-[#3D4A63] bg-slate-100 px-2 py-1 rounded-full whitespace-nowrap">
                       {pct}% of Base
                     </span>
                   </div>
@@ -224,45 +224,45 @@ export default function GenerationalTasteGrid() {
                   {/* Main Favorites */}
                   <div className="space-y-4">
                     {/* #1 Song */}
-                    <div className="bg-slate-800/60 p-3 rounded-2xl border border-slate-700/50">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-amber-400 block mb-1">🥇 Favorite Song</span>
+                    <div className="bg-slate-50 p-3 rounded-2xl border border-black/5">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">🥇 Favorite Song</span>
                       <div className="flex items-center gap-3">
                         {gen.topSongAlbumId && (
                           <AlbumArtwork albumId={gen.topSongAlbumId} className="w-10 h-10 rounded-lg shadow-sm object-cover shrink-0" />
                         )}
-                        <span className="text-sm font-bold text-white truncate">{gen.topSong || 'N/A'}</span>
+                        <span className="text-sm font-bold text-[#0C1220] truncate">{gen.topSong || 'N/A'}</span>
                       </div>
                     </div>
 
                     {/* #1 Album */}
-                    <div className="bg-slate-800/60 p-3 rounded-2xl border border-slate-700/50">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-emerald-400 block mb-1">💿 Favorite Album</span>
+                    <div className="bg-slate-50 p-3 rounded-2xl border border-black/5">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-emerald-600 block mb-1">💿 Favorite Album</span>
                       <div className="flex items-center gap-3">
                         {gen.topAlbumId && (
                           <AlbumArtwork albumId={gen.topAlbumId} className="w-10 h-10 rounded-lg shadow-sm object-cover shrink-0" />
                         )}
-                        <span className="text-sm font-bold text-white truncate">{gen.topAlbum || 'N/A'}</span>
+                        <span className="text-sm font-bold text-[#0C1220] truncate">{gen.topAlbum || 'N/A'}</span>
                       </div>
                     </div>
 
                     {/* Signature Hot Take */}
                     {gen.hotTakeSong && (
-                      <div className="bg-slate-800/60 p-3 rounded-2xl border border-slate-700/50">
-                        <span className="text-[9px] font-black uppercase tracking-widest text-rose-400 block mb-1">🔥 Cohort Hot Take</span>
-                        <p className="text-xs font-bold text-slate-200 truncate">"{gen.hotTakeSong}"</p>
-                        <span className="text-[8px] font-semibold text-slate-400 mt-0.5 block">Ranked higher than global consensus</span>
+                      <div className="bg-slate-50 p-3 rounded-2xl border border-black/5">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-rose-600 block mb-1">🔥 Cohort Hot Take</span>
+                        <p className="text-xs font-bold text-[#0C1220] truncate">"{gen.hotTakeSong}"</p>
+                        <span className="text-[8px] font-semibold text-slate-500 mt-0.5 block">Ranked higher than global consensus</span>
                       </div>
                     )}
                   </div>
                 </div>
 
                 {/* Footer: Era Preference Bar */}
-                <div className="mt-5 pt-3 border-t border-slate-800">
-                  <div className="flex justify-between items-center text-[9px] font-black uppercase text-slate-400 mb-1">
+                <div className="mt-5 pt-3 border-t border-black/5">
+                  <div className="flex justify-between items-center text-[9px] font-black uppercase text-slate-500 mb-1">
                     <span>90s Era Lean</span>
-                    <span className="text-white">{gen.classicEraPct}%</span>
+                    <span className="text-[#0C1220]">{gen.classicEraPct}%</span>
                   </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                     <div className="h-full bg-[#0072CE] rounded-full transition-all duration-500" style={{ width: `${gen.classicEraPct}%` }} />
                   </div>
                 </div>

@@ -56,7 +56,7 @@ const SuppressedBody = ({
   reason?: string;
   place?: string;
 }) => (
-  <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/70 px-4 py-6 text-center">
+  <div className="rounded-2xl border-2 border-dashed border-black/10 bg-white/70 px-4 py-6 text-center">
     <p className="text-sm font-semibold leading-relaxed text-[#3D4A63]">
       {reason === 'none_qualified'
         ? `Fans from ${place || 'here'} have started ranking, but nobody there has rated enough songs to count yet.`
@@ -69,7 +69,7 @@ const SuppressedBody = ({
 // instead of the global numbers — a filtered view never flashes
 // unfiltered data under a filter.
 const SliceLoadingBody = () => (
-  <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white/70 px-4 py-6 text-center">
+  <div className="rounded-2xl border-2 border-dashed border-black/10 bg-white/70 px-4 py-6 text-center">
     <p className="text-sm font-semibold leading-relaxed text-[#3D4A63]">
       Counting the fans in this slice…
     </p>
@@ -79,11 +79,11 @@ const SliceLoadingBody = () => (
 // Reusable 5-Bar Distribution Component
 const DistributionBars = ({ pBanger, pSlaps, pMid, pSkip, pTrash }: { pBanger: number, pSlaps: number, pMid: number, pSkip: number, pTrash: number }) => (
   <div className="space-y-1.5 mt-3">
-    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Banger</span><div className="flex-1 h-2.5 bg-slate-800 rounded-full mx-2 overflow-hidden"><div className="h-full bg-amber-400" style={{ width: `${pBanger * 100}%` }} /></div><span className="w-8 text-right text-slate-400 shrink-0">{Math.round(pBanger * 100)}%</span></div>
-    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Slaps</span><div className="flex-1 h-2.5 bg-slate-800 rounded-full mx-2 overflow-hidden"><div className="h-full bg-emerald-400" style={{ width: `${pSlaps * 100}%` }} /></div><span className="w-8 text-right text-slate-400 shrink-0">{Math.round(pSlaps * 100)}%</span></div>
-    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Mid</span><div className="flex-1 h-2.5 bg-slate-800 rounded-full mx-2 overflow-hidden"><div className="h-full bg-blue-400" style={{ width: `${pMid * 100}%` }} /></div><span className="w-8 text-right text-slate-400 shrink-0">{Math.round(pMid * 100)}%</span></div>
-    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Skip</span><div className="flex-1 h-2.5 bg-slate-800 rounded-full mx-2 overflow-hidden"><div className="h-full bg-purple-400" style={{ width: `${pSkip * 100}%` }} /></div><span className="w-8 text-right text-slate-400 shrink-0">{Math.round(pSkip * 100)}%</span></div>
-    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Trash</span><div className="flex-1 h-2.5 bg-slate-800 rounded-full mx-2 overflow-hidden"><div className="h-full bg-rose-500" style={{ width: `${pTrash * 100}%` }} /></div><span className="w-8 text-right text-slate-400 shrink-0">{Math.round(pTrash * 100)}%</span></div>
+    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Banger</span><div className="flex-1 h-2.5 bg-slate-100 rounded-full mx-2 overflow-hidden"><div className="h-full bg-[#FFC72C]" style={{ width: `${pBanger * 100}%` }} /></div><span className="w-8 text-right text-slate-500 shrink-0">{Math.round(pBanger * 100)}%</span></div>
+    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Slaps</span><div className="flex-1 h-2.5 bg-slate-100 rounded-full mx-2 overflow-hidden"><div className="h-full bg-emerald-400" style={{ width: `${pSlaps * 100}%` }} /></div><span className="w-8 text-right text-slate-500 shrink-0">{Math.round(pSlaps * 100)}%</span></div>
+    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Mid</span><div className="flex-1 h-2.5 bg-slate-100 rounded-full mx-2 overflow-hidden"><div className="h-full bg-blue-400" style={{ width: `${pMid * 100}%` }} /></div><span className="w-8 text-right text-slate-500 shrink-0">{Math.round(pMid * 100)}%</span></div>
+    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Skip</span><div className="flex-1 h-2.5 bg-slate-100 rounded-full mx-2 overflow-hidden"><div className="h-full bg-purple-400" style={{ width: `${pSkip * 100}%` }} /></div><span className="w-8 text-right text-slate-500 shrink-0">{Math.round(pSkip * 100)}%</span></div>
+    <div className="flex items-center text-[10px] font-black uppercase"><span className="w-12 text-slate-500 shrink-0">Trash</span><div className="flex-1 h-2.5 bg-slate-100 rounded-full mx-2 overflow-hidden"><div className="h-full bg-rose-500" style={{ width: `${pTrash * 100}%` }} /></div><span className="w-8 text-right text-slate-500 shrink-0">{Math.round(pTrash * 100)}%</span></div>
   </div>
 );
 
@@ -144,7 +144,7 @@ const HorizontalCarousel = ({ children, itemCount }: { children: React.ReactNode
 // in fanStatsMethodology). Values render as "—" with zero-width bars —
 // never invented numbers presented as real data.
 const PlaceholderBadge = () => (
-  <span className="inline-block text-[9px] font-black uppercase tracking-widest text-slate-500 bg-slate-200 border border-slate-300 rounded px-1.5 py-0.5">
+  <span className="inline-block text-[9px] font-black uppercase tracking-widest text-slate-500 bg-slate-100 border border-black/5 rounded px-1.5 py-0.5">
     Placeholder
   </span>
 );
@@ -360,7 +360,7 @@ export default function FanStats({
       let typeColor = "text-slate-500 bg-slate-100";
       
       if ((pBanger + pSlaps) > SONG_TYPE.lovedPositiveShare && pTrash < SONG_TYPE.lovedMaxTrashShare) {
-        type = "Universally Loved"; typeLabel = "UNIVERSALLY LOVED"; typeColor = "text-amber-900 bg-amber-400";
+        type = "Universally Loved"; typeLabel = "UNIVERSALLY LOVED"; typeColor = "text-[#0C1220] bg-[#FFC72C]";
       } else if (pBanger > SONG_TYPE.dividedMinBangerShare && pTrash > SONG_TYPE.dividedMinTrashShare && pMid < SONG_TYPE.dividedMaxMidShare) {
         type = "Deeply Divided"; typeLabel = "DEEPLY DIVIDED"; typeColor = "text-white bg-rose-500";
       } else if (pBanger < SONG_TYPE.safeMaxBangerShare && (pSlaps + pMid) > SONG_TYPE.safePositiveShare && pTrash < SONG_TYPE.safeMaxTrashShare) {
@@ -500,7 +500,7 @@ export default function FanStats({
     const dislikedSongs = combinedMetrics.filter(m => m.type === "Universally Disliked").sort((a, b) => b.pTrash - a.pTrash).slice(0, 10);
 
     const anatomyCategories = [
-      { id: 'loved', title: "Universally Loved", desc: "High Banger/Slaps, virtually zero Trash. The undisputed favorites.", accent: "#f59e0b", songs: lovedSongs },
+      { id: 'loved', title: "Universally Loved", desc: "High Banger/Slaps, virtually zero Trash. The undisputed favorites.", accent: "#FFC72C", songs: lovedSongs },
       { id: 'divisive', title: "Deeply Divided", desc: "High Banger AND high Trash. Love it or hate it.", accent: "#f43f5e", songs: dividedSongs },
       { id: 'cult', title: "Hidden Gems", desc: "Intense praise from a small faction.", accent: "#6366f1", songs: cultSongs },
       { id: 'sleeper', title: "Safe Bets", desc: "Heavy concentration in Mid and Slaps. Consistently decent.", accent: "#3b82f6", songs: safeSongs },
@@ -554,7 +554,7 @@ export default function FanStats({
   // and a disclaimer.
   if (!baseStats) {
     return (
-      <div className="-mx-4 -my-4 bg-[#DCEEF8] pb-32 animate-in fade-in duration-500 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
+      <div className="-mx-4 -my-4 bg-[#E9F4FC] pb-32 animate-in fade-in duration-500 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
         backgroundSize: '22px 22px',
@@ -671,7 +671,7 @@ export default function FanStats({
     activeStats.enoughForPercentages && activeStats.hasDebateData;
 
   return (
-    <div className="-mx-4 -my-4 bg-[#DCEEF8] pb-32 animate-in fade-in slide-in-from-bottom-4 duration-700 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
+    <div className="-mx-4 -my-4 bg-[#E9F4FC] pb-32 animate-in fade-in slide-in-from-bottom-4 duration-700 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
         backgroundSize: '22px 22px',
@@ -695,7 +695,7 @@ export default function FanStats({
             views. The seeded-test-fan fact itself now lives only
             in the methodology section below, where the fine print
             belongs. */}
-        <div className="bg-white border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-5 py-[18px] text-center">
+        <div className="bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-5 py-[18px] text-center">
           <p className="text-base sm:text-lg font-black text-[#0C1220] leading-snug">
             This project just started, and the numbers are still growing.
           </p>
@@ -738,7 +738,7 @@ export default function FanStats({
             unrun (or the RPC fails) this whole section is absent
             and the page is exactly the pre-Phase-1 page. */}
         {presence && (
-          <div className="bg-white border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-4 py-[18px] sm:px-6 sm:py-[26px]">
+          <div className="bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-4 py-[18px] sm:px-6 sm:py-[26px]">
             <WeezerverseMap presence={presence} />
             <p className="text-center text-xs font-bold text-[#3D4A63] mt-3">
               Fans have ranked from all over.
@@ -747,7 +747,7 @@ export default function FanStats({
         )}
 
         {presence && (
-          <div className="bg-[#0C1220] rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-4 sm:p-6">
+          <div className="bg-[#33373E] rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-4 sm:p-6">
             <p className="mb-4 text-center text-sm font-semibold leading-relaxed text-[#b9c6dc]">
               <span className="font-black text-white">Filter the stats</span>
               {' by place or age.'}
@@ -758,7 +758,7 @@ export default function FanStats({
               onChange={setSelection}
             />
             {filterActive && (
-              <p className="mt-3 text-center text-xs font-black uppercase tracking-wide text-[#FFD23F]">
+              <p className="mt-3 text-center text-xs font-black uppercase tracking-wide text-[#FFC72C]">
                 {payloadForSelection &&
                 !slicePayload.suppressed &&
                 typeof slicePayload.cohortSize === 'number'
@@ -774,7 +774,7 @@ export default function FanStats({
           
           {/* THE DIVIDE (1/3 Width on Desktop) */}
           <div className="flex flex-col h-full">
-          <div className="bg-white rounded-[28px] px-6 py-[26px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-slate-200 text-center relative overflow-hidden flex-1 flex flex-col justify-center">
+          <div className="bg-white rounded-2xl px-6 py-[26px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-black/5 text-center relative overflow-hidden flex-1 flex flex-col justify-center">
             <div className="absolute top-0 left-0 w-1/2 h-full bg-[#0072CE]/5" />
             <div className="absolute top-0 right-0 w-1/2 h-full bg-slate-800/5" />
             
@@ -821,33 +821,33 @@ export default function FanStats({
           </div>
 
           {/* FAN AWARDS (2/3 Width on Desktop) */}
-          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden h-full flex flex-col justify-center">
+          <div className="lg:col-span-2 bg-white rounded-2xl p-6 sm:p-8 shadow-[0_14px_30px_rgba(12,18,32,0.08)] relative overflow-hidden h-full flex flex-col justify-center">
             <div className="text-center sm:text-left mb-6 relative z-10">
-              <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">Fan Awards</h2>
+              <h2 className="text-3xl sm:text-4xl font-black text-[#0C1220] tracking-tight leading-tight">Fan Awards</h2>
             </div>
 
             {slicePending ? (
               <div className="relative z-10">{suppressedNote}</div>
             ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
-              <div className="bg-slate-800/80 p-5 rounded-2xl border border-slate-700/50 flex flex-col justify-between">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-black/5 flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-amber-400 block mb-1">Most Universally Loved</span>
-                  <h3 className="text-xl lg:text-2xl font-black text-white text-balance leading-tight">{activeStats.mostLoved?.song?.title ?? '—'}</h3>
+                  <span className="text-[10px] font-black uppercase text-[#0072CE] block mb-1">Most Universally Loved</span>
+                  <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.mostLoved?.song?.title ?? '—'}</h3>
                 </div>
-                <p className="text-xs font-medium text-slate-400 mt-3 leading-snug">The song fans agree on most — nearly everybody loves it.</p>
+                <p className="text-xs font-medium text-[#3D4A63] mt-3 leading-snug">The song fans agree on most — nearly everybody loves it.</p>
               </div>
 
-              <div className="bg-slate-800/80 p-5 rounded-2xl border border-slate-700/50">
-                <span className="text-[10px] font-black uppercase text-rose-500 block mb-1">Most Divisive — Top 5</span>
+              <div className="bg-slate-50 p-5 rounded-2xl border border-black/5">
+                <span className="text-[10px] font-black uppercase text-rose-600 block mb-1">Most Divisive — Top 5</span>
                 {activeStats.divisiveTop.length > 0 ? (
                   <ul className="mt-1">
                     {activeStats.divisiveTop.map((m, i) => (
-                      <li key={m.id} className={`flex gap-2 py-2.5 ${i > 0 ? 'border-t border-slate-700/50' : ''}`}>
-                        <span className="text-sm font-black text-white leading-tight shrink-0">{i + 1}.</span>
+                      <li key={m.id} className={`flex gap-2 py-2.5 ${i > 0 ? 'border-t border-black/5' : ''}`}>
+                        <span className="text-sm font-black text-[#0C1220] leading-tight shrink-0">{i + 1}.</span>
                         <div className="min-w-0">
-                          <span className="block text-sm font-black text-white leading-tight">{m.song.title}</span>
-                          <span className="block text-[10px] font-bold text-slate-400 mt-0.5">{Math.round(m.pBanger * 100)}% Banger · {Math.round(m.pTrash * 100)}% Trash</span>
+                          <span className="block text-sm font-black text-[#0C1220] leading-tight">{m.song.title}</span>
+                          <span className="block text-[10px] font-bold text-[#3D4A63] mt-0.5">{Math.round(m.pBanger * 100)}% Banger · {Math.round(m.pTrash * 100)}% Trash</span>
                         </div>
                       </li>
                     ))}
@@ -857,8 +857,8 @@ export default function FanStats({
                     <ul className="mt-2 space-y-2">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <li key={i} className="flex items-baseline justify-between gap-3">
-                          <span className="text-sm font-black text-slate-500 leading-tight truncate">—</span>
-                          <span className="text-[10px] font-bold text-slate-500 shrink-0">—% Banger · —% Trash</span>
+                          <span className="text-sm font-black text-slate-400 leading-tight truncate">—</span>
+                          <span className="text-[10px] font-bold text-slate-400 shrink-0">—% Banger · —% Trash</span>
                         </li>
                       ))}
                     </ul>
@@ -868,23 +868,23 @@ export default function FanStats({
                     <PlaceholderNote />
                   </>
                 )}
-                <p className="text-xs font-medium text-slate-400 mt-3 leading-snug">The sharpest divide between &apos;Banger&apos; and &apos;Trash&apos; votes.</p>
+                <p className="text-xs font-medium text-[#3D4A63] mt-3 leading-snug">The sharpest divide between &apos;Banger&apos; and &apos;Trash&apos; votes.</p>
               </div>
 
-              <div className="bg-slate-800/80 p-5 rounded-2xl border border-slate-700/50 flex flex-col justify-between">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-black/5 flex flex-col justify-between">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-indigo-400 block mb-1">The Hidden Gem</span>
-                  <h3 className="text-xl lg:text-2xl font-black text-white text-balance leading-tight">{activeStats.hiddenGem?.song?.title ?? '—'}</h3>
+                  <span className="text-[10px] font-black uppercase text-indigo-600 block mb-1">The Hidden Gem</span>
+                  <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.hiddenGem?.song?.title ?? '—'}</h3>
                 </div>
-                <p className="text-xs font-medium text-slate-400 mt-3 leading-snug">Fewer fans rank it, but the ones who do rank it high.</p>
+                <p className="text-xs font-medium text-[#3D4A63] mt-3 leading-snug">Fewer fans rank it, but the ones who do rank it high.</p>
               </div>
 
-              <div className="bg-slate-800/80 p-5 rounded-2xl border border-slate-700/50 flex flex-col justify-between">
+              <div className="bg-slate-50 p-5 rounded-2xl border border-black/5 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-black uppercase text-slate-500 block mb-1">Most Disliked</span>
-                  <h3 className="text-xl lg:text-2xl font-black text-white text-balance leading-tight">{activeStats.mostRejected?.song?.title ?? '—'}</h3>
+                  <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.mostRejected?.song?.title ?? '—'}</h3>
                 </div>
-                <p className="text-xs font-medium text-slate-400 mt-3 leading-snug">
+                <p className="text-xs font-medium text-[#3D4A63] mt-3 leading-snug">
                   {activeStats.enoughForPercentages && activeStats.mostRejected?.pTrash
                     ? `${Math.round(activeStats.mostRejected.pTrash * 100)}% of fans put this in Trash.`
                     : 'More fans put this in Trash than any other song.'}
@@ -900,7 +900,7 @@ export default function FanStats({
           
           {/* GLOBAL TOP 10 CANON */}
           <div className="flex flex-col h-full">
-          <div className="bg-white border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex-1 flex flex-col">
+          <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex-1 flex flex-col">
             <div className="text-center sm:text-left mb-6 border-b border-slate-100 pb-4">
               <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 block mb-1">Consensus</span>
               <h2 className={`font-black text-3xl sm:text-4xl tracking-wide text-[#0C1220] leading-tight`}>Community Top 10</h2>
@@ -915,10 +915,10 @@ export default function FanStats({
                  const resolvedId = item.song.albumId || ALBUM_NAME_TO_ID[item.song.album] || "unknown";
                  return (
                   <div key={item.song.id} className="flex items-center gap-4 group">
-                    <span className={`text-2xl sm:text-3xl font-black w-8 text-center tracking-tighter shrink-0 ${idx === 0 ? 'text-amber-400' : 'text-slate-300 group-hover:text-[#0072CE] transition-colors'}`}>
+                    <span className={`text-2xl sm:text-3xl font-black w-8 text-center tracking-tighter shrink-0 ${idx === 0 ? 'text-[#0072CE]' : 'text-slate-300 group-hover:text-[#0072CE] transition-colors'}`}>
                       {idx + 1}
                     </span>
-                    <AlbumArtwork albumId={resolvedId} className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg shadow-sm object-cover border border-slate-200 shrink-0 group-hover:scale-105 transition-transform" />
+                    <AlbumArtwork albumId={resolvedId} className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg shadow-sm object-cover border border-black/5 shrink-0 group-hover:scale-105 transition-transform" />
                     <div className="min-w-0 flex-1 border-b border-slate-50 pb-3 pt-1">
                       <h4 className="text-lg sm:text-xl font-extrabold text-slate-900 pr-2 text-balance leading-tight mb-1">{item.song.title}</h4>
                     </div>
@@ -932,7 +932,7 @@ export default function FanStats({
                       <span className="text-2xl sm:text-3xl font-black w-8 text-center tracking-tighter shrink-0 text-slate-200">
                         {idx + 1}
                       </span>
-                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-slate-100 border border-slate-200 shrink-0" />
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg bg-slate-100 border border-black/5 shrink-0" />
                       <div className="min-w-0 flex-1 border-b border-slate-50 pb-3 pt-1">
                         <h4 className="text-lg sm:text-xl font-extrabold text-slate-300 pr-2 leading-tight mb-1">—</h4>
                       </div>
@@ -950,11 +950,11 @@ export default function FanStats({
 
           {/* ALBUM RANKINGS */}
           <div className="flex flex-col h-full">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl flex-1 flex flex-col">
-            <div className="text-center sm:text-left mb-6 border-b border-slate-800 pb-4">
-              <span className="text-[10px] font-black uppercase tracking-widest text-blue-400 block mb-1">Catalog Power</span>
-              <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight mb-1">Top Albums</h2>
-              <p className="text-[10px] font-bold text-slate-400">Ranked by how fans rated each album</p>
+          <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex-1 flex flex-col">
+            <div className="text-center sm:text-left mb-6 border-b border-black/5 pb-4">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Catalog Power</span>
+              <h2 className="text-3xl sm:text-4xl font-black text-[#0C1220] tracking-tight leading-tight mb-1">Top Albums</h2>
+              <p className="text-[10px] font-bold text-[#3D4A63]">Ranked by how fans rated each album</p>
             </div>
             
             <div className="space-y-3 flex-1">
@@ -962,14 +962,14 @@ export default function FanStats({
                 suppressedNote
               ) : activeStats.albumLeaderboard.length > 0 ? (
                 activeStats.albumLeaderboard.map((item, idx) => (
-                <div key={item.album} className="bg-slate-800 border border-slate-700 p-3 sm:p-4 rounded-xl flex justify-between items-center hover:border-[#0072CE]/50 transition-colors shadow-inner group">
+                <div key={item.album} className="bg-slate-50 border border-black/5 p-3 sm:p-4 rounded-xl flex justify-between items-center hover:border-[#0072CE]/50 transition-colors group">
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className={`text-lg sm:text-xl font-black w-6 text-center shrink-0 ${idx === 0 ? 'text-amber-400' : 'text-slate-500'}`}>{idx + 1}</span>
-                    <AlbumArtwork albumId={item.id} className="w-10 h-10 sm:w-12 sm:h-12 rounded shadow-md object-cover border border-slate-700 shrink-0 group-hover:scale-105 transition-transform" />
-                    <span className="text-sm sm:text-base font-bold text-white text-balance leading-tight">{item.album}</span>
+                    <span className={`text-lg sm:text-xl font-black w-6 text-center shrink-0 ${idx === 0 ? 'text-[#0072CE]' : 'text-slate-400'}`}>{idx + 1}</span>
+                    <AlbumArtwork albumId={item.id} className="w-10 h-10 sm:w-12 sm:h-12 rounded shadow-sm object-cover border border-black/5 shrink-0 group-hover:scale-105 transition-transform" />
+                    <span className="text-sm sm:text-base font-bold text-[#0C1220] text-balance leading-tight">{item.album}</span>
                   </div>
                   <div className="flex flex-col items-end shrink-0 ml-3">
-                    <span className="text-[10px] font-black text-white bg-[#0072CE] px-2.5 py-1 rounded border border-[#005fA3]">
+                    <span className="text-[10px] font-black text-white bg-[#0072CE] px-2.5 py-1 rounded-full">
                       {item.score.toFixed(2)}
                     </span>
                   </div>
@@ -978,14 +978,14 @@ export default function FanStats({
               ) : (
                 <>
                   {Array.from({ length: 5 }).map((_, idx) => (
-                    <div key={idx} className="bg-slate-800 border border-slate-700 p-3 sm:p-4 rounded-xl flex justify-between items-center">
+                    <div key={idx} className="bg-slate-50 border border-black/5 p-3 sm:p-4 rounded-xl flex justify-between items-center">
                       <div className="flex items-center gap-4 min-w-0">
-                        <span className="text-lg sm:text-xl font-black w-6 text-center shrink-0 text-slate-600">{idx + 1}</span>
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded bg-slate-700/60 border border-slate-700 shrink-0" />
-                        <span className="text-sm sm:text-base font-bold text-slate-500 leading-tight">—</span>
+                        <span className="text-lg sm:text-xl font-black w-6 text-center shrink-0 text-slate-300">{idx + 1}</span>
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded bg-slate-100 border border-black/5 shrink-0" />
+                        <span className="text-sm sm:text-base font-bold text-slate-300 leading-tight">—</span>
                       </div>
                       <div className="flex flex-col items-end shrink-0 ml-3">
-                        <span className="text-[10px] font-black text-slate-400 bg-slate-700 px-2.5 py-1 rounded border border-slate-600">
+                        <span className="text-[10px] font-black text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
                           —
                         </span>
                       </div>
@@ -1005,7 +1005,7 @@ export default function FanStats({
         {/* TIER LIST VISUALIZATION SECTION */}
         <div className="pt-8 sm:pt-10">
           {slicePending ? (
-            <div className="bg-white border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-6 py-[26px] sm:px-8 sm:py-[34px]">
+            <div className="bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-6 py-[26px] sm:px-8 sm:py-[34px]">
               <div className="text-center sm:text-left mb-6">
                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-1">Community Consensus</span>
                 <h2 className={`font-black text-3xl sm:text-4xl tracking-wide text-[#0C1220] leading-tight`}>Weezerverse Tiers</h2>
@@ -1032,7 +1032,7 @@ export default function FanStats({
       </div>
 
       {/* SECTION 2: ANATOMY OF A JAM (categories in one framed paper card) */}
-      <div className="pt-[42px] pb-8 mt-10 border-t border-slate-200">
+      <div className="pt-[42px] pb-8 mt-10 border-t border-black/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-8">
           <h2 className={`font-black text-4xl sm:text-5xl tracking-wide text-[#0C1220] leading-tight`}>Anatomy of a Jam</h2>
           <p className="text-base font-medium text-[#3D4A63] mt-2 max-w-xl mx-auto text-balance">
@@ -1064,9 +1064,9 @@ export default function FanStats({
               its title. */}
           {!slicePending && activeStats.anatomyCategories.length > 0 && (
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="bg-white border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+              <div className="bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
                 {activeStats.anatomyCategories.map((category, categoryIdx) => (
-                  <div key={category.id} className={`px-4 sm:px-6 lg:px-8 ${categoryIdx > 0 ? 'border-t border-slate-200 pt-[26px] pb-6' : 'py-6'}`}>
+                  <div key={category.id} className={`px-4 sm:px-6 lg:px-8 ${categoryIdx > 0 ? 'border-t border-black/5 pt-[26px] pb-6' : 'py-6'}`}>
 
                     {/* CATEGORY HEADER — the title pops on a tape
                         strip in the category's OWN accent color
@@ -1079,7 +1079,7 @@ export default function FanStats({
                         display size. */}
                     <div className="text-center sm:text-left mb-4">
                       <h3 className={`font-black flex items-center justify-center sm:justify-start text-3xl sm:text-4xl tracking-wide text-[#0C1220] leading-tight`}>
-                        <span className="-rotate-1 px-3 py-1 shadow-[2px_2px_0_rgba(12,18,32,0.35)]" style={{ backgroundColor: category.accent }}>
+                        <span className="-rotate-1 px-3 py-1 shadow-[0_2px_8px_rgba(12,18,32,0.08)]" style={{ backgroundColor: category.accent }}>
                           {category.title}
                         </span>
                       </h3>
@@ -1094,7 +1094,7 @@ export default function FanStats({
                   {category.songs.map((m, songIdx) => {
                     const resolvedId = m.song.albumId || ALBUM_NAME_TO_ID[m.song.album] || "unknown";
                     return (
-                      <div key={`m.id-{songIdx}`} className="w-[260px] sm:w-[320px] shrink-0 snap-center bg-white border border-slate-200 px-5 py-[21px] rounded-2xl shadow-[0_10px_24px_rgba(12,18,32,0.12)] flex flex-col justify-between m-1">
+                      <div key={`m.id-{songIdx}`} className="w-[260px] sm:w-[320px] shrink-0 snap-center bg-white border border-black/5 px-5 py-[21px] rounded-2xl shadow-[0_10px_24px_rgba(12,18,32,0.12)] flex flex-col justify-between m-1">
                         <div>
                           <div className="flex items-start gap-3 min-w-0 mb-3">
                             <AlbumArtwork albumId={resolvedId} className="w-12 h-12 rounded-lg shadow-sm border border-slate-100 shrink-0 object-cover" />
@@ -1132,7 +1132,7 @@ export default function FanStats({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 pt-4">
           
           {/* FAN TRIBES */}
-          <div className="bg-white rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-slate-200 h-full">
+          <div className="bg-white rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-black/5 h-full">
             <div className="text-center sm:text-left mb-6">
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 block mb-1">How Fans Rank</span>
               <h2 className={`font-black text-3xl tracking-wide text-[#0C1220] leading-tight`}>Fan Tribes</h2>
@@ -1171,7 +1171,7 @@ export default function FanStats({
                     <span className="text-xl font-black text-[#0072CE] leading-none shrink-0">{activeStats.enoughForPercentages ? `${tribe.pct}%` : `${tribe.count} fans`}</span>
                   </div>
                   
-                  <div className="grid grid-cols-2 gap-4 border-t border-slate-200 pt-3">
+                  <div className="grid grid-cols-2 gap-4 border-t border-black/5 pt-3">
                     <div>
                       <span className="text-[9px] font-black uppercase text-emerald-600 tracking-widest block mb-0.5">Most Loved</span>
                       <span className="text-xs sm:text-sm font-bold text-slate-700 text-balance leading-tight">{tribe.sacred}</span>
@@ -1191,7 +1191,7 @@ export default function FanStats({
             
             {/* BETTER THAN THE ALBUM */}
             {slicePending && (
-              <div className="bg-slate-50 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-slate-200">
+              <div className="bg-white rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
                 <div className="text-center sm:text-left mb-5">
                   <h2 className={`font-black text-2xl tracking-wide text-[#0C1220] leading-tight mb-2`}>
                     Better Than The Album
@@ -1202,7 +1202,7 @@ export default function FanStats({
               </div>
             )}
             {!slicePending && activeStats.loneBangers.length > 0 && (
-              <div className="bg-slate-50 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-slate-200">
+              <div className="bg-white rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
                 <div className="text-center sm:text-left mb-5">
                   <h2 className={`font-black text-2xl tracking-wide text-[#0C1220] leading-tight mb-2`}>
                     Better Than The Album
@@ -1212,7 +1212,7 @@ export default function FanStats({
 
                 <HorizontalCarousel itemCount={activeStats.loneBangers.length}>
                   {activeStats.loneBangers.map((item) => (
-                    <div key={item.album} className="w-[260px] sm:w-[280px] shrink-0 snap-center bg-white p-5 rounded-2xl border-2 border-slate-300 shadow-md flex flex-col justify-between mx-1">
+                    <div key={item.album} className="w-[260px] sm:w-[280px] shrink-0 snap-center bg-white p-5 rounded-2xl border border-black/5 shadow-[0_10px_24px_rgba(12,18,32,0.12)] flex flex-col justify-between mx-1">
                       <div className="flex items-start gap-4 mb-5">
                         <AlbumArtwork albumId={item.id} className="w-12 h-12 rounded-xl shadow-sm object-cover border border-slate-100 shrink-0" />
                         <div className="min-w-0 flex-1 pt-1">
@@ -1238,7 +1238,7 @@ export default function FanStats({
               </div>
             )}
             {!slicePending && activeStats.loneBangers.length === 0 && (
-              <div className="bg-slate-50 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-slate-200">
+              <div className="bg-white rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
                 <div className="text-center sm:text-left mb-5">
                   <h2 className={`font-black text-2xl tracking-wide text-[#0C1220] leading-tight mb-2`}>
                     Better Than The Album
@@ -1246,7 +1246,7 @@ export default function FanStats({
                   <p className="text-xs font-semibold text-[#3D4A63] text-balance">The highest-rated songs carrying the lowest-rated albums.</p>
                 </div>
 
-                <div className="bg-white p-5 rounded-2xl border-2 border-slate-200 shadow-sm">
+                <div className="bg-slate-50 p-5 rounded-2xl border border-black/5">
                   <div className="flex items-start gap-4 mb-5">
                     <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-100 shrink-0" />
                     <div className="min-w-0 flex-1 pt-1">
@@ -1277,56 +1277,56 @@ export default function FanStats({
 
             {/* TASTE TWINS */}
             {baseStats.tasteTwin && (
-              <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800">
+              <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
                 <div className="text-center sm:text-left mb-6">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">Goes Together</span>
-                  <h2 className="text-2xl font-black text-white tracking-tight leading-tight">Taste Twins</h2>
-                  <p className="text-xs text-slate-400 mt-2 text-balance">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Goes Together</span>
+                  <h2 className="text-2xl font-black text-[#0C1220] tracking-tight leading-tight">Taste Twins</h2>
+                  <p className="text-xs text-[#3D4A63] mt-2 text-balance">
                     Fans who love the community's #1 song almost always love this one too.
                   </p>
-                  {filterActive && (<p className="text-[11px] font-bold text-amber-400/90 mt-1">All fans — this section stays global while a filter is on.</p>)}
+                  {filterActive && (<p className="text-[11px] font-bold text-[#0072CE] mt-1">All fans — this section stays global while a filter is on.</p>)}
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3">
-                  <div className="bg-indigo-500/20 p-4 rounded-xl text-center w-full sm:flex-1 border border-indigo-500/30">
-                    <span className="text-sm font-bold text-white text-balance">{baseStats.tasteTwin.target.title}</span>
+                  <div className="bg-indigo-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
+                    <span className="text-sm font-bold text-[#0C1220] text-balance">{baseStats.tasteTwin.target.title}</span>
                   </div>
                   <div className="flex sm:flex-col items-center justify-center shrink-0">
-                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-amber-400/50" />
-                    <div className="text-amber-400 font-black px-3 py-1 border border-amber-400/30 rounded-full bg-amber-400/10 text-[10px] shrink-0 my-1 sm:my-0 sm:mx-1">
+                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-[#FFC72C]" />
+                    <div className="text-[#0C1220] font-black px-3 py-1 border border-[#FFC72C] rounded-full bg-[#FFC72C] text-[10px] shrink-0 my-1 sm:my-0 sm:mx-1">
                       {baseStats.tasteTwin.pct}% Match
                     </div>
-                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-amber-400/50" />
+                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-[#FFC72C]" />
                   </div>
-                  <div className="bg-blue-500/20 p-4 rounded-xl text-center w-full sm:flex-1 border border-blue-500/30">
-                    <span className="text-sm font-bold text-white text-balance">{baseStats.tasteTwin.twin.title}</span>
+                  <div className="bg-blue-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
+                    <span className="text-sm font-bold text-[#0C1220] text-balance">{baseStats.tasteTwin.twin.title}</span>
                   </div>
                 </div>
               </div>
             )}
             {!baseStats.tasteTwin && (
-              <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-800">
+              <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
                 <div className="text-center sm:text-left mb-6">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">Goes Together</span>
-                  <h2 className="text-2xl font-black text-white tracking-tight leading-tight">Taste Twins</h2>
-                  <p className="text-xs text-slate-400 mt-2 text-balance">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Goes Together</span>
+                  <h2 className="text-2xl font-black text-[#0C1220] tracking-tight leading-tight">Taste Twins</h2>
+                  <p className="text-xs text-[#3D4A63] mt-2 text-balance">
                     Fans who love the community's #1 song almost always love this one too.
                   </p>
-                  {filterActive && (<p className="text-[11px] font-bold text-amber-400/90 mt-1">All fans — this section stays global while a filter is on.</p>)}
+                  {filterActive && (<p className="text-[11px] font-bold text-[#0072CE] mt-1">All fans — this section stays global while a filter is on.</p>)}
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3">
-                  <div className="bg-indigo-500/20 p-4 rounded-xl text-center w-full sm:flex-1 border border-indigo-500/30">
+                  <div className="bg-indigo-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
                     <span className="text-sm font-bold text-slate-400">—</span>
                   </div>
                   <div className="flex sm:flex-col items-center justify-center shrink-0">
-                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-amber-400/50" />
-                    <div className="text-amber-400/70 font-black px-3 py-1 border border-amber-400/30 rounded-full bg-amber-400/10 text-[10px] shrink-0 my-1 sm:my-0 sm:mx-1">
+                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-[#FFC72C]" />
+                    <div className="text-slate-400 font-black px-3 py-1 border border-black/5 rounded-full bg-slate-100 text-[10px] shrink-0 my-1 sm:my-0 sm:mx-1">
                       —
                     </div>
-                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-amber-400/50" />
+                    <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-[#FFC72C]" />
                   </div>
-                  <div className="bg-blue-500/20 p-4 rounded-xl text-center w-full sm:flex-1 border border-blue-500/30">
+                  <div className="bg-blue-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
                     <span className="text-sm font-bold text-slate-400">—</span>
                   </div>
                 </div>
@@ -1340,7 +1340,7 @@ export default function FanStats({
 
             {/* OLD SCHOOL VS NEW SCHOOL (Generational Divide) */}
             {baseStats.genClassicistSong && baseStats.genModernistSong && (
-              <div className="bg-slate-50 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex-1">
+              <div className="bg-white rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex-1">
                 <div className="text-center sm:text-left mb-5">
                   <h2 className={`font-black text-2xl tracking-wide text-[#0C1220] leading-tight`}>Old vs. New</h2>
                   <p className="text-xs font-semibold text-[#3D4A63] mt-2 text-balance">The tracks pre-2000 purists and modern defenders disagree on most.</p>
@@ -1348,7 +1348,7 @@ export default function FanStats({
                 </div>
 
                 <div className="space-y-4">
-                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-black/5">
                     <span className="text-[9px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Old School Choice</span>
                     <h3 className="text-lg font-black text-slate-900 leading-tight text-balance mb-3">"{baseStats.genClassicistSong.song.title}"</h3>
                     <div className="flex items-center gap-3 text-center">
@@ -1363,7 +1363,7 @@ export default function FanStats({
                     </div>
                   </div>
 
-                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-black/5">
                     <span className="text-[9px] font-black uppercase tracking-widest text-emerald-500 block mb-1">New School Choice</span>
                     <h3 className="text-lg font-black text-slate-900 leading-tight text-balance mb-3">"{baseStats.genModernistSong.song.title}"</h3>
                     <div className="flex items-center gap-3 text-center">
@@ -1381,7 +1381,7 @@ export default function FanStats({
               </div>
             )}
             {!(baseStats.genClassicistSong && baseStats.genModernistSong) && (
-              <div className="bg-slate-50 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex-1">
+              <div className="bg-white rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex-1">
                 <div className="text-center sm:text-left mb-5">
                   <h2 className={`font-black text-2xl tracking-wide text-[#0C1220] leading-tight`}>Old vs. New</h2>
                   <p className="text-xs font-semibold text-[#3D4A63] mt-2 text-balance">The tracks pre-2000 purists and modern defenders disagree on most.</p>
@@ -1389,7 +1389,7 @@ export default function FanStats({
                 </div>
 
                 <div className="space-y-4">
-                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-black/5">
                     <span className="text-[9px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Old School Choice</span>
                     <h3 className="text-lg font-black text-slate-300 leading-tight text-balance mb-3">—</h3>
                     <div className="flex items-center gap-3 text-center">
@@ -1404,7 +1404,7 @@ export default function FanStats({
                     </div>
                   </div>
 
-                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-black/5">
                     <span className="text-[9px] font-black uppercase tracking-widest text-emerald-500 block mb-1">New School Choice</span>
                     <h3 className="text-lg font-black text-slate-300 leading-tight text-balance mb-3">—</h3>
                     <div className="flex items-center gap-3 text-center">
@@ -1429,7 +1429,7 @@ export default function FanStats({
 
           </div>
         </div>
-        <details className="mt-10 border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] bg-white px-5 py-[22px]">
+        <details className="mt-10 border border-black/5 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] bg-white px-5 py-[22px]">
           <summary className="cursor-pointer text-sm font-black uppercase tracking-wider text-[#0C1220]">
             How this is calculated
           </summary>

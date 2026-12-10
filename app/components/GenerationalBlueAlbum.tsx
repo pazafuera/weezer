@@ -149,10 +149,10 @@ export default function GenerationalBlueAlbum() {
   ];
 
   return (
-    <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm overflow-hidden mt-8">
+    <div className="bg-white rounded-2xl p-6 shadow-[0_14px_30px_rgba(12,18,32,0.08)] overflow-hidden mt-8">
       <div className="text-center mb-6">
         <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Generational Tastes</span>
-        <h3 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight">The Generations Album</h3>
+        <h3 className="text-2xl sm:text-3xl font-black text-[#0C1220] tracking-tight">The Generations Album</h3>
         <p className="text-xs font-bold text-slate-500 mt-2">Hover over a silhouette to see their definitive top tracks.</p>
       </div>
 
@@ -192,25 +192,25 @@ export default function GenerationalBlueAlbum() {
 
               {/* TOOLTIP / STATS POPUP */}
               <div 
-                className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-48 sm:w-56 bg-slate-950 text-white p-4 rounded-2xl shadow-2xl transition-all duration-300 pointer-events-none z-30 ${isHovered ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'}`}
+                className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-4 w-48 sm:w-56 bg-white text-[#0C1220] p-4 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.16)] transition-all duration-300 pointer-events-none z-30 ${isHovered ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95'}`}
               >
-                <div className="text-center border-b border-slate-800 pb-2 mb-2">
-                  <h4 className="text-lg font-black text-amber-400 leading-none">{genData[fig.id].name}</h4>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{genData[fig.id].years}</span>
+                <div className="text-center border-b border-black/5 pb-2 mb-2">
+                  <h4 className="text-lg font-black text-[#0072CE] leading-none">{genData[fig.id].name}</h4>
+                  <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">{genData[fig.id].years}</span>
                 </div>
                 
                 {stats.sampleSize > 0 ? (
                   <div className="space-y-3 text-left">
                     <div>
                       <span className="text-[8px] font-black uppercase text-slate-500 block">🥇 #1 Song</span>
-                      <span className="text-sm font-bold text-white truncate block">{stats.topSong || 'TBD'}</span>
+                      <span className="text-sm font-bold text-[#0C1220] truncate block">{stats.topSong || 'TBD'}</span>
                     </div>
                     <div>
                       <span className="text-[8px] font-black uppercase text-slate-500 block">💿 #1 Album</span>
-                      <span className="text-sm font-bold text-white truncate block">{stats.topAlbum || 'TBD'}</span>
+                      <span className="text-sm font-bold text-[#0C1220] truncate block">{stats.topAlbum || 'TBD'}</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-800 text-center">
-                      <span className="text-[9px] font-bold text-slate-400">Based on {stats.sampleSize} fans</span>
+                    <div className="pt-2 border-t border-black/5 text-center">
+                      <span className="text-[9px] font-bold text-slate-500">Based on {stats.sampleSize} fans</span>
                     </div>
                   </div>
                 ) : (
@@ -220,7 +220,7 @@ export default function GenerationalBlueAlbum() {
                 )}
 
                 {/* Triangle Pointer */}
-                <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-8 border-transparent border-t-slate-950" />
+                <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-8 border-transparent border-t-white" />
               </div>
             </div>
           );

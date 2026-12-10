@@ -4,7 +4,7 @@ import { BucketType, Song, BUCKET_CONFIG, BUCKET_TRANSITIONS } from '../data/con
 import { getProgressState, type TriageValue } from '../context/WeezerContext';
 import { loadSortPath, sortPathSongIds } from '../lib/sortPath';
 import { loadRefineDecisions, recordRefineDecision } from '../lib/lowerRank';
-import { FlyingWIcon, AudioPreviewButton, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './SharedUI';
+import { FlyingWIcon, AudioPreviewButton, RankChip, SortingIncompleteNotice, CARD_GRAY, CoverHazeBackdrop, coverFor } from './SharedUI';
 import { getRankedSongs, seatMovedSongInBucket } from '@/utils/rankingUtils';
 import Step1_5Matchups from './Step1_5Matchups';
 import Step1_5SplitPass from './Step1_5SplitPass';
@@ -919,8 +919,19 @@ export default function Step2Refine({
                       // Review's cell (the verified fit for
                       // "#218"); the title column narrows by
                       // the same 8px and no row height moves.
-                      <span data-rank-num="true" className="w-16 shrink-0 text-center text-2xl font-black tabular-nums text-[#0072CE]">
-                        #{rankNumberById.get(song.id) ?? idx + 1}
+                      // BOXED CHIP (Dec 10, 2026): the # form
+                      // lasted a day — Mark picked the shared
+                      // RankChip (SharedUI) from stills: bare
+                      // slate-600 numeral in a bordered 36px
+                      // square, centered in the same w-16
+                      // cell. The chip carries data-rank-num
+                      // itself, so the drag ghost's recolor
+                      // (blue numeral, transparent ground)
+                      // lands on the chip; its 36px height
+                      // stays under the text column's, so the
+                      // ~72px row box doesn't move.
+                      <span className="flex w-16 shrink-0 items-center justify-center">
+                        <RankChip rank={rankNumberById.get(song.id) ?? idx + 1} />
                       </span>
                     )}
 

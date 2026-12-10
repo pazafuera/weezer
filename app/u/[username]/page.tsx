@@ -6,7 +6,7 @@ import { supabase } from '@/utils/supabase';
 import ConnectedTop20 from '@/app/components/ConnectedTop20';
 import { Song, BucketType, ALBUM_NAME_TO_ID, BUCKET_CONFIG, FULL_SONG_POOL } from '@/app/data/constants';
 import { refreshMasterListMetadata } from '@/app/lib/catalogMetadata';
-import { AlbumArtwork, CARD_GRAY, CoverHazeBackdrop, coverFor } from '@/app/components/SharedUI';
+import { AlbumArtwork, CARD_GRAY, CoverHazeBackdrop, RankChip, coverFor } from '@/app/components/SharedUI';
 import AppShell from '@/app/components/AppShell';
 import { handFont } from '@/app/components/shareables/fonts';
 import { computeTribe, TRIBE_INK } from '@/app/components/shareables/TribeBadgeCard';
@@ -1101,8 +1101,17 @@ export default function PublicProfilePage() {
                               className="flex items-baseline gap-[9px] border-b border-black/5 px-[2px] py-[3.5px]"
                             >
                               {group.key === 'banger' || group.key === 'slaps' ? (
-                                <span className="w-6 shrink-0 text-right text-[11px] font-black text-[#0072CE]">
-                                  #{rank}
+                                // BOXED CHIP (Dec 10, 2026): the
+                                // Bangers/Slaps "#n" joins the
+                                // app-wide RankChip treatment
+                                // (SharedUI) at the xs size,
+                                // scaled to these dense rows.
+                                // The cell widens w-6 → w-9 and
+                                // centers the chip; the other
+                                // groups' plain numbers below
+                                // are pre-existing and untouched.
+                                <span className="flex w-9 shrink-0 items-center justify-center">
+                                  <RankChip size="xs" rank={rank} />
                                 </span>
                               ) : (
                                 <span className="w-6 shrink-0 text-right text-[11px] font-extrabold text-[#3D4A63]">

@@ -11,7 +11,7 @@ import {
   FULL_SONG_POOL,
   SINGLE_SONG_IDS,
 } from '../data/constants';
-import { CARD_GRAY, GhostCover, coverFor, coverForAlbum } from './SharedUI';
+import { CARD_GRAY, GhostCover, RankChip, coverFor, coverForAlbum } from './SharedUI';
 import type { BucketType, Song } from '../data/constants';
 import { reconcileMasterList } from '../../utils/rankingUtils';
 import { PREVIEW_MAP } from '../data/previewMap';
@@ -3681,9 +3681,19 @@ function MilestoneCard({
                       cell widens w-6 → w-10 so "#218" fits
                       at text-sm without crowding the
                       title; row height is the py-2, which
-                      doesn't move. */}
-                  <span className="w-10 shrink-0 text-center text-sm font-black tabular-nums text-[#0072CE]">
-                    {rankIdx >= 0 ? `#${rankIdx + 1}` : '–'}
+                      doesn't move.
+                      BOXED CHIP (Dec 10, 2026): the shared
+                      RankChip (SharedUI) at the sm size —
+                      the same recipe scaled to these denser
+                      rows (24px chip, 13px numeral). The
+                      '–' fallback for an unranked song
+                      stays a plain glyph, no chip. */}
+                  <span className="flex w-10 shrink-0 items-center justify-center">
+                    {rankIdx >= 0 ? (
+                      <RankChip size="sm" rank={rankIdx + 1} />
+                    ) : (
+                      <span className="text-sm font-black tabular-nums text-[#0072CE]">–</span>
+                    )}
                   </span>
                   <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-[#0C1220]">
                     {song.title}
@@ -4288,9 +4298,21 @@ function RankedDragList({
                   widens w-14 → w-16, Final Review's cell
                   (the verified fit for "#218"); the title
                   column narrows by the same 8px and the
-                  measured row boxes don't move. */}
-              <span className="w-16 shrink-0 self-center text-center text-2xl font-black tabular-nums text-slate-400">
-                #{i + 1 + rankOffset}
+                  measured row boxes don't move.
+                  BOXED CHIP (Dec 10, 2026): the shared
+                  RankChip (SharedUI) replaces the numeral —
+                  bare slate-600 number in a bordered 36px
+                  square, centered in the same w-16 cell.
+                  The chip's 36px height exactly matches
+                  the two-line text column's, so the
+                  measured row tops/heights the drag
+                  session runs on don't move. The old
+                  drag-state color cue moves inside the
+                  chip: the floating card below renders it
+                  `active` (blue numeral) while resting
+                  chips stay slate-600. */}
+              <span className="flex w-16 shrink-0 items-center justify-center self-center">
+                <RankChip rank={i + 1 + rankOffset} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-[#0C1220]">
@@ -4324,8 +4346,8 @@ function RankedDragList({
               : undefined,
           }}
         >
-          <span className="w-16 shrink-0 self-center text-center text-2xl font-black tabular-nums text-[#0072CE]">
-            #{dragView.to + 1 + rankOffset}
+          <span className="flex w-16 shrink-0 items-center justify-center self-center">
+            <RankChip active rank={dragView.to + 1 + rankOffset} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-[#0C1220]">

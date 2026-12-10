@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useWeezer, countCategorizedSongs } from './context/WeezerContext';
+import { useWeezer, countCategorizedSongs, hasCompletedRefineProcess } from './context/WeezerContext';
 import { BUCKET_CONFIG, FULL_SONG_POOL } from './data/constants';
 import {
   loadSortPath,
@@ -109,8 +109,16 @@ export default function WeezerRankerPage() {
       setRankDepthPrompt(true);
       return;
     }
-    setAutoStartMatchups(true);
     navigateTo('rank_buckets');
+    // The seam's arm is set AFTER the navigation (the Nov 12
+    // ordering rule — navigateInternal sets the flag for the
+    // landing, so the seam's word must be the last one). The
+    // seam arms the first refine pass that follows a finished
+    // sort; an account that already shows a completed process
+    // re-finishing a sort is not armed (Dec 9, 2026).
+    setAutoStartMatchups(
+      !hasCompletedRefineProcess(triageMap, lowerRankOptIns)
+    );
   };
 
   const confirmRankDepth = () => {
@@ -122,8 +130,11 @@ export default function WeezerRankerPage() {
     });
     saveRefineDecisions(decisions);
     setRankDepthPrompt(false);
-    setAutoStartMatchups(true);
     navigateTo('rank_buckets');
+    // Same post-navigation arm as the finish seam above.
+    setAutoStartMatchups(
+      !hasCompletedRefineProcess(triageMap, lowerRankOptIns)
+    );
   };
 
   return (

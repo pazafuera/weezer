@@ -234,6 +234,34 @@ export function getProgressState(
 }
 
 /**
+ * Has this fan completed the whole process — a full sort AND
+ * a refine pass — judged from ACCOUNT data only: the saved
+ * triage map and the DB-mirrored lower-rank opt-ins. Never
+ * from device records (Dec 9, 2026: the matchup auto-start
+ * keyed off a localStorage record, so a veteran on a fresh
+ * device was treated as a first-timer and greeted with the
+ * Head to Head sweep on a routine Refine visit).
+ *
+ * The honest limit: a completed refine pass writes almost
+ * nothing to the account. The one durable trace is the
+ * rank-depth ladder's answer — the opt-in flags are written
+ * when a fan finishes sorting and chooses how deep to rank,
+ * so a non-empty list means a refine pass was set up with
+ * real depth. A fan who chose "Just my Bangers & Slaps"
+ * (depth 0) leaves an empty list, indistinguishable in
+ * account data from a fan who just finished a first sort;
+ * that cohort is covered by the entry-path half of the gate
+ * (the finish seam arms a first pass; ordinary entries never
+ * arm a completed sort — see navigateInternal).
+ */
+export function hasCompletedRefineProcess(
+  triageMap: Record<string, TriageValue>,
+  lowerRankOptIns: readonly BucketType[]
+): boolean {
+  return isTriageComplete(triageMap) && lowerRankOptIns.length > 0;
+}
+
+/**
  * Enforces the progression rule on a requested step. A request for a locked
  * step resolves to the earliest unfinished step (triage when no song is
  * bucketed yet, else rank_buckets when no refined list exists). Requests for
@@ -1420,8 +1448,9 @@ export const WeezerProvider = ({ children }: { children: ReactNode }) => {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get('step');
     // Campaign landing intent (?path=): stashed in
-    // sessionStorage for Step1Triage, which applies it only to
-    // a fresh sorter with no stored path. Parsed here because
+    // sessionStorage for the sorting deck (StepInstantSort),
+    // which applies it only to a fresh sorter with no stored
+    // path. Parsed here because
     // this effect owns the one guaranteed read of the arrival
     // URL — later step changes rewrite the query string.
     try {
@@ -2640,15 +2669,29 @@ export const WeezerProvider = ({ children }: { children: ReactNode }) => {
       if (!isReturn) {
         setRefineStageIdx(0);
       }
-      // Matchup default (owner-approved, Oct 18): the flag is SET on
-      // every Refine landing, never left over from an earlier entry —
-      // a fresh, intentional entry arms the matchup pre-sort, but only
-      // for a user who has not already refined ("If someone has
-      // already gone through refine then the matchup picker shouldn't
-      // fire") and never on a return navigation (Final Review's Back
-      // lands on the stage list by design).
+      // Matchup default (owner-approved, Oct 18; account-data
+      // gate, Dec 9, 2026): the flag is SET on every Refine
+      // landing, never left over from an earlier entry — a
+      // fresh, intentional entry arms the matchup pre-sort
+      // only for a fan who has not completed the process
+      // ("If someone has already gone through refine then the
+      // matchup picker shouldn't fire"). The old proxy for
+      // "already refined" was the Master-unlock derivation,
+      // which flips true as soon as a sort produces a master
+      // list — and Step2Refine's stage effect never consulted
+      // the flag at all, keying off a device record instead,
+      // so veterans on fresh devices were auto-started anyway.
+      // Now: a completed sort entering off an ordinary entry
+      // is never armed here (a first pass in progress was
+      // armed by the finish seam — page.tsx's word, set after
+      // its navigateTo, is the last one), a sort still in
+      // progress arms as before, an account showing a
+      // completed process never arms, and a return navigation
+      // (Final Review's Back) never arms.
       setAutoStartMatchups(
-        !isReturn && !getProgressState(triageMap, masterList).isMasterUnlocked
+        !isReturn &&
+          !hasCompletedRefineProcess(triageMap, lowerRankOptIns) &&
+          !isTriageComplete(triageMap)
       );
     }
 

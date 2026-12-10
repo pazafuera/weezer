@@ -320,14 +320,24 @@ export default function Step2Refine({
   // MATCHUP AUTO-START (owner, Nov 21, 2026): Head to Head is
   // the default way to rank — the first time a ranking stage
   // is shown, its matchups open on their own instead of
-  // hiding behind the collapsed tools strip. Once per bucket,
-  // ever (device record); the tools strip stays the way back
-  // in, and drag stays available the moment a session ends.
-  // A deliberate tools landing (openTools, from Final Review)
-  // keeps its landing. A return landing on a later stage
-  // keeps its stage list too — the auto-start greets fresh
-  // entries (which land at stage 0) and stage changes along
-  // the runway, not restorations of work in progress.
+  // hiding behind the collapsed tools strip. The tools strip
+  // stays the way back in, and drag stays available the
+  // moment a session ends.
+  // THE GATE (Dec 9, 2026): the navigation layer's arm
+  // (autoStartMatchups) is the authority, and it is computed
+  // from ACCOUNT data — the finish seam arms a first refine
+  // pass, ordinary entries arm only a sort still in progress,
+  // and an account showing a completed process is never
+  // armed, on any device. This effect used to consult only
+  // the device record below, so a veteran on a fresh device
+  // was greeted with the sweep on a routine Refine visit;
+  // the record now only spaces the greeting within an armed
+  // pass (once per bucket). A deliberate tools landing
+  // (openTools, from Final Review) keeps its landing. A
+  // return landing on a later stage keeps its stage list too
+  // — the auto-start greets fresh entries (which land at
+  // stage 0) and stage changes along the runway, not
+  // restorations of work in progress.
   const [autoStarted, setAutoStarted] = useState<BucketType[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -349,6 +359,7 @@ export default function Step2Refine({
   });
   const mountStageRef = useRef(stageIdx);
   useEffect(() => {
+    if (!autoStartMatchups) return;
     if (showMatchups || showSplit || openTools) return;
     if (!canOrder || songs.length < 2) return;
     if (stageIdx === mountStageRef.current && initialStageIdx !== 0) return;

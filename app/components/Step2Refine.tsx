@@ -905,15 +905,22 @@ export default function Step2Refine({
                       // NUMBER TREATMENT (Dec 8, 2026): same
                       // fix as Final Review — the small text-sm
                       // rank read as detached from its song.
-                      // Now a font-black text-2xl numeral in a
-                      // w-14 cell (fits 3 digits), centered
-                      // against the two-line block by the
-                      // parent's items-center. Its 32px line
-                      // box stays under the text column's
+                      // Now a font-black text-2xl numeral,
+                      // centered against the two-line block by
+                      // the parent's items-center. Its 32px
+                      // line box stays under the text column's
                       // height, so the ~72px row box and the
                       // ghost's measurements don't move.
-                      <span data-rank-num="true" className="w-14 shrink-0 text-center text-2xl font-black tabular-nums text-[#0072CE]">
-                        {rankNumberById.get(song.id) ?? idx + 1}
+                      // "#" FORM (Dec 9, 2026, later): Mark
+                      // caught Refine running bare numbers
+                      // while Final Review runs "#n" — his
+                      // call: the # wins everywhere. The cell
+                      // widens w-14 → w-16, exactly Final
+                      // Review's cell (the verified fit for
+                      // "#218"); the title column narrows by
+                      // the same 8px and no row height moves.
+                      <span data-rank-num="true" className="w-16 shrink-0 text-center text-2xl font-black tabular-nums text-[#0072CE]">
+                        #{rankNumberById.get(song.id) ?? idx + 1}
                       </span>
                     )}
 

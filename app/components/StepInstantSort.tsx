@@ -3675,8 +3675,15 @@ function MilestoneCard({
                   aria-expanded={pickerOpen}
                   className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-1.5 py-2 text-left transition-all active:scale-[0.99]"
                 >
-                  <span className="w-6 shrink-0 text-center text-sm font-black text-[#0072CE]">
-                    {rankIdx >= 0 ? rankIdx + 1 : '–'}
+                  {/* "#" FORM (Dec 9, 2026, later): same
+                      ranked-list idiom as the drag lists —
+                      Mark's call puts "#n" here too. The
+                      cell widens w-6 → w-10 so "#218" fits
+                      at text-sm without crowding the
+                      title; row height is the py-2, which
+                      doesn't move. */}
+                  <span className="w-10 shrink-0 text-center text-sm font-black tabular-nums text-[#0072CE]">
+                    {rankIdx >= 0 ? `#${rankIdx + 1}` : '–'}
                   </span>
                   <span className="min-w-0 flex-1 text-sm font-bold leading-snug text-[#0C1220]">
                     {song.title}
@@ -4267,17 +4274,23 @@ function RankedDragList({
               {/* NUMBER TREATMENT (Dec 8, 2026): same fix
                   as Final Review / Refine — the small text-xs
                   rank floated at the title's height. Now a
-                  font-black text-2xl numeral in a w-14 cell
-                  (fits 3 digits), self-center'd against the
-                  full two-line row (the li stays items-start
-                  for the handle). Its 32px line box stays
-                  under the text column's height, so the
-                  measured row tops/heights the drag session
-                  runs on don't move. Resting color stays
-                  slate-400 — blue is the live drag rank
-                  below. */}
-              <span className="w-14 shrink-0 self-center text-center text-2xl font-black tabular-nums text-slate-400">
-                {i + 1 + rankOffset}
+                  font-black text-2xl numeral, self-center'd
+                  against the full two-line row (the li stays
+                  items-start for the handle). Its 32px line
+                  box stays under the text column's height,
+                  so the measured row tops/heights the drag
+                  session runs on don't move. Resting color
+                  stays slate-400 — blue is the live drag
+                  rank below.
+                  "#" FORM (Dec 9, 2026, later): Mark's
+                  call — every in-app ranking list shows
+                  "#n", matching Final Review. The cell
+                  widens w-14 → w-16, Final Review's cell
+                  (the verified fit for "#218"); the title
+                  column narrows by the same 8px and the
+                  measured row boxes don't move. */}
+              <span className="w-16 shrink-0 self-center text-center text-2xl font-black tabular-nums text-slate-400">
+                #{i + 1 + rankOffset}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-[#0C1220]">
@@ -4311,8 +4324,8 @@ function RankedDragList({
               : undefined,
           }}
         >
-          <span className="w-14 shrink-0 self-center text-center text-2xl font-black tabular-nums text-[#0072CE]">
-            {dragView.to + 1 + rankOffset}
+          <span className="w-16 shrink-0 self-center text-center text-2xl font-black tabular-nums text-[#0072CE]">
+            #{dragView.to + 1 + rankOffset}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-[#0C1220]">

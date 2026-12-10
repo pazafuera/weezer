@@ -36,7 +36,7 @@ import {
 } from '../lib/leaderboard';
 
 const CARD_CLASS =
-  'bg-white border border-slate-200 rounded-[28px] p-5 py-[22px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3';
+  'bg-white border border-black/5 rounded-2xl p-5 py-[22px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] space-y-3';
 
 export default function ShellClaimCard() {
   const { userId, isShell, userProfile } = useWeezer();

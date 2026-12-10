@@ -111,12 +111,12 @@ export default function WeezerverseMap({
       {landCircles}
       {bright.map((d) => (
         <g key={d.key}>
-          <circle cx={d.x} cy={d.y} r={10} fill="#FFD23F" opacity={0.35} />
+          <circle cx={d.x} cy={d.y} r={10} fill="#FFC72C" opacity={0.35} />
           <circle
             cx={d.x}
             cy={d.y}
             r={5}
-            fill="#FFD23F"
+            fill="#FFC72C"
             stroke="#0C1220"
             strokeWidth={1.6}
           />

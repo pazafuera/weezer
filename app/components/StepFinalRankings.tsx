@@ -41,7 +41,13 @@ import {
   type AppStep,
   type TriageValue,
 } from '../context/WeezerContext';
-import { AlbumArtwork } from './SharedUI';
+import {
+  AlbumArtwork,
+  AudioPreviewButton,
+  CARD_GRAY,
+  CoverHazeBackdrop,
+  coverFor,
+} from './SharedUI';
 import { handFont } from './shareables/fonts';
 import {
   PROFILE_BUCKET_COLORS,
@@ -66,14 +72,14 @@ interface StepFinalRankingsProps {
   setStep: (step: AppStep) => void;
 }
 
-const POSTER_BLUE = '#039AD1';
 const PANEL =
-  'rounded-[28px] border border-slate-200 bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
+  'rounded-2xl bg-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
 const EYEBROW =
   'block text-[10px] font-black uppercase tracking-[2.2px] text-[#0072CE]';
-
-const headlineShadow =
-  '3px 3px 0 #0C1220, -1.5px -1.5px 0 #0C1220, 1.5px -1.5px 0 #0C1220, -1.5px 1.5px 0 #0C1220, 1.5px 1.5px 0 #0C1220, -1.5px 0 0 #0C1220, 1.5px 0 0 #0C1220, 0 -1.5px 0 #0C1220, 0 1.5px 0 #0C1220';
+/** The same eyebrow, for sections that sit directly on the
+ *  cover haze instead of on a white card. */
+const EYEBROW_ON_HAZE =
+  'block text-[10px] font-black uppercase tracking-[2.2px] text-white/60';
 
 // The groups that carry rank numbers are derived in the
 // component now: the always-ranked two plus any lower
@@ -209,49 +215,45 @@ export default function StepFinalRankings({
       ? Math.round((bucketed / FULL_SONG_POOL.length) * 100)
       : 0;
 
+  // COVER HAZE: the page stands on the ranking family's
+  // cover motif — the fan's #1 song (the master list's
+  // first song) supplies the cover, hazed over the
+  // CARD_GRAY base (SharedUI's CoverHazeBackdrop), exactly
+  // as Final Review and Refine do. No rankings yet means
+  // no top song: the backdrop renders its scrim alone.
+  const topSong = masterList[0] ?? null;
+
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 pb-24">
-      {/* Header — the owner's headline, centered in the card. */}
-      <section
-        className="relative overflow-hidden rounded-[28px] border border-black/10 px-6 py-[26px] text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] sm:px-8 sm:py-[34px]"
-        style={{ backgroundColor: POSTER_BLUE }}
-      >
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.13]"
-          style={{
-            backgroundImage:
-              'radial-gradient(rgba(255,255,255,0.95) 1.6px, transparent 1.7px)',
-            backgroundSize: '20px 20px',
-          }}
-        />
+    <div
+      className="relative -mx-4 -my-4 px-4 pt-4 pb-24 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8"
+      style={{ backgroundColor: CARD_GRAY }}
+    >
+    <CoverHazeBackdrop cover={topSong ? coverFor(topSong) : null} />
+    <div className="relative mx-auto w-full max-w-3xl space-y-5">
+      {/* Header — the owner's headline, centered on the haze. */}
+      <section className="px-4 pt-2 text-center text-white">
         <div className="relative text-center">
           {username ? (
-            <div
-              className={`font-black mb-2 text-[26px] tracking-[0.5px] text-[#FFC72C]`}
-              style={{ textShadow: headlineShadow }}
-            >
+            <div className="mb-2 text-[26px] font-black tracking-[0.5px] text-[#FFC72C]">
               @{username}
             </div>
           ) : null}
-          <h1
-            className={`font-black text-[34px] leading-[1.05] text-white [text-wrap:balance] sm:text-[42px]`}
-            style={{ textShadow: headlineShadow }}
-          >
+          <h1 className="text-[34px] font-black leading-[1.05] text-white [text-wrap:balance] sm:text-[42px]">
             {complete ? 'All Your Favorite Songs' : 'Not done yet.'}
           </h1>
           {complete ? (
-            <p className="mt-2.5 text-sm font-bold text-white/90">
+            <p className="mt-2.5 text-sm font-bold text-white/80">
               Here&rsquo;s how you ranked all the songs.
             </p>
           ) : (
             <div className="mx-auto mt-4 max-w-md">
-              <div className="h-[10px] overflow-hidden rounded-full border-2 border-white/40 bg-white/30">
+              <div className="h-2.5 overflow-hidden rounded-full bg-white/20">
                 <div
-                  className="h-full bg-[#FFC72C]"
+                  className="h-full rounded-full bg-[#FFC72C]"
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <p className="mt-2 text-xs font-black uppercase tracking-[0.14em] text-white/85">
+              <p className="mt-2 text-xs font-black uppercase tracking-[0.14em] text-white/80">
                 {bucketed} ranked so far
               </p>
             </div>
@@ -270,7 +272,7 @@ export default function StepFinalRankings({
                 <button
                   type="button"
                   onClick={() => setStep('wrapped')}
-                  className="rounded-full bg-white px-6 py-[15px] text-sm font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-sky-50 active:scale-[0.98]"
+                  className="rounded-full bg-white px-6 py-[15px] text-sm font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
                 >
                   Unravel Your Sweater Thread
                 </button>
@@ -288,7 +290,7 @@ export default function StepFinalRankings({
                   <button
                     type="button"
                     onClick={() => setStep('wrapped')}
-                    className="rounded-full bg-white px-6 py-[15px] text-sm font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-sky-50 active:scale-[0.98]"
+                    className="rounded-full bg-white px-6 py-[15px] text-sm font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
                   >
                     Unravel Your Sweater Thread
                   </button>
@@ -338,7 +340,7 @@ export default function StepFinalRankings({
                 How They Shake Out
               </h3>
             </div>
-            <div className="flex h-[26px] overflow-hidden rounded-lg border border-slate-200">
+            <div className="flex h-[26px] overflow-hidden rounded-lg border border-black/5">
               {PROFILE_BUCKET_ORDER.map((b) =>
                 counts[b] > 0 ? (
                   <div
@@ -360,7 +362,7 @@ export default function StepFinalRankings({
                     className="flex items-center gap-2 text-[13px] font-extrabold text-[#0C1220]"
                   >
                     <span
-                      className="h-3 w-3 shrink-0 rounded-[4px] border-2 border-black/20"
+                      className="h-3 w-3 shrink-0 rounded-[4px] border border-black/10"
                       style={{ backgroundColor: PROFILE_BUCKET_COLORS[b] }}
                     />
                     {BUCKET_CONFIG[b].label}
@@ -429,7 +431,7 @@ export default function StepFinalRankings({
               the fan's album order, above the song listings. */}
           {albums.length > 0 && (
             <section>
-              <span className={EYEBROW}>Top Albums</span>
+              <span className={EYEBROW_ON_HAZE}>Top Albums</span>
               <div className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-2.5 pb-1 pt-2">
                 {albums.map((album, i) => (
                   <div
@@ -439,15 +441,13 @@ export default function StepFinalRankings({
                     <div className="relative">
                       <AlbumArtwork
                         albumId={album.id}
-                        className="h-[104px] w-[104px] rounded-[12px] border border-slate-200 object-cover"
+                        className="h-[104px] w-[104px] rounded-[12px] object-cover shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
                       />
-                      <span
-                        className={`font-black absolute -left-1.5 -top-1.5 flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-[#FFC72C] px-1 text-[13px] text-[#0C1220] shadow-sm`}
-                      >
+                      <span className="absolute -left-1.5 -top-1.5 flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-[#FFC72C] px-1 text-[13px] font-black text-[#0C1220] shadow-sm">
                         {i + 1}
                       </span>
                     </div>
-                    <div className="mt-1.5 text-xs font-extrabold leading-tight text-[#0C1220]">
+                    <div className="mt-1.5 text-xs font-extrabold leading-tight text-white">
                       {album.name}
                     </div>
                   </div>
@@ -477,15 +477,13 @@ export default function StepFinalRankings({
                           [group.key]: !isOpen,
                         }))
                       }
-                      className={`${gi === 0 ? '' : 'mt-[14px] '}flex w-full cursor-pointer items-baseline gap-2 rounded-[10px] border border-slate-200 px-3 py-[10.5px] text-left`}
+                      className={`${gi === 0 ? '' : 'mt-2 border-t border-black/5 '}flex w-full cursor-pointer items-baseline gap-2 px-1 py-3 text-left`}
                       aria-expanded={isOpen}
                     >
-                      <span
-                        className={`font-black text-[16.5px] tracking-[0.4px] text-[#0C1220]`}
-                      >
+                      <span className="text-[16.5px] font-black tracking-[0.4px] text-[#0C1220]">
                         {group.key === 'banger' ? 'BANGERS' : group.label}
                       </span>
-                      <span className="text-[24px] font-black leading-[0.6] text-[#0C1220]">
+                      <span className="text-[24px] font-black leading-[0.6] text-slate-500">
                         {isOpen ? '▾' : '▸'}
                       </span>
                       <span className="ml-auto text-[10.5px] font-black tracking-[1px] text-[#3D4A63]">
@@ -495,23 +493,58 @@ export default function StepFinalRankings({
                       </span>
                     </button>
                     {isOpen && (
-                      <div className="mt-[6px]">
-                        {group.songs.map(({ song, rank }) => (
+                      <div>
+                        {group.songs.map(({ song, rank }, si) => (
                           <div
                             key={song.id}
-                            className="flex items-baseline gap-[9px] border-b border-[#0C1220]/10 px-[2px] py-[3.5px]"
+                            className={`flex items-center gap-2.5 rounded-2xl px-2.5 py-[6px] ${
+                              si === group.songs.length - 1
+                                ? ''
+                                : 'border-b border-black/5 pb-[5px]'
+                            }`}
                           >
-                            {ranked && (
-                              <span className="w-6 shrink-0 text-right text-[11px] font-extrabold text-[#3D4A63]">
-                                {rank}
-                              </span>
-                            )}
-                            <span className="text-[12.5px] font-bold leading-[1.3] text-[#0C1220]">
-                              {song.title}
+                            {/* The ranking family's row idiom
+                                (Final Review / Refine): a big
+                                "#n" in brand blue inside a w-16
+                                cell; an unranked bucket's rows
+                                carry the "-" placeholder in the
+                                same cell so the title column
+                                never shifts. */}
+                            <span className="flex w-16 shrink-0 items-center justify-center">
+                              {ranked ? (
+                                <span className="text-2xl font-black leading-none tabular-nums text-[#0072CE]">
+                                  #{rank}
+                                </span>
+                              ) : (
+                                <span className="text-2xl font-black leading-none text-slate-400">
+                                  -
+                                </span>
+                              )}
                             </span>
-                            <span className="ml-auto shrink-0 pl-2 text-right text-[10px] font-bold text-[#3D4A63]">
-                              {song.album}
-                            </span>
+                            <div className="min-w-0 flex-1 text-left">
+                              {/* Titles never truncate: long
+                                  titles wrap instead of
+                                  ellipsizing. */}
+                              <div className="text-sm font-bold leading-tight text-[#0C1220]">
+                                {song.title}
+                              </div>
+                              <div className="mt-0.5 flex h-[17px] flex-nowrap items-center gap-1.5 min-w-0">
+                                <div
+                                  data-preview-btn="true"
+                                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                                >
+                                  <AudioPreviewButton
+                                    id={song.id}
+                                    title={song.title}
+                                    album={song.album}
+                                    small
+                                  />
+                                </div>
+                                <span className="min-w-0 truncate text-[10px] font-semibold text-[#3D4A63]">
+                                  {song.album}
+                                </span>
+                              </div>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -522,28 +555,50 @@ export default function StepFinalRankings({
 
               {unknowns.length > 0 && (
                 <div>
-                  <div className="mt-[14px] flex w-full items-baseline gap-2 rounded-[10px] border border-dashed border-slate-300 px-3 py-[10.5px]">
-                    <span
-                      className={`font-black text-[16.5px] tracking-[0.4px] text-[#3D4A63]`}
-                    >
+                  <div className="mt-2 flex w-full items-baseline gap-2 border-t border-black/5 px-1 py-3">
+                    <span className="text-[16.5px] font-black tracking-[0.4px] text-[#3D4A63]">
                       DON&rsquo;T KNOW IT
                     </span>
                     <span className="ml-auto text-[10.5px] font-black tracking-[1px] text-[#3D4A63]">
                       {unknowns.length} SONGS
                     </span>
                   </div>
-                  <div className="mt-[6px]">
-                    {unknowns.map((song) => (
+                  <div>
+                    {unknowns.map((song, si) => (
                       <div
                         key={song.id}
-                        className="flex items-baseline gap-[9px] border-b border-[#0C1220]/10 px-[2px] py-[3.5px]"
+                        className={`flex items-center gap-2.5 rounded-2xl px-2.5 py-[6px] ${
+                          si === unknowns.length - 1
+                            ? ''
+                            : 'border-b border-black/5 pb-[5px]'
+                        }`}
                       >
-                        <span className="text-[12.5px] font-bold leading-[1.3] text-[#3D4A63]">
-                          {song.title}
+                        <span className="flex w-16 shrink-0 items-center justify-center">
+                          <span className="text-2xl font-black leading-none text-slate-400">
+                            -
+                          </span>
                         </span>
-                        <span className="ml-auto shrink-0 pl-2 text-right text-[10px] font-bold text-[#3D4A63]">
-                          {song.album}
-                        </span>
+                        <div className="min-w-0 flex-1 text-left">
+                          <div className="text-sm font-bold leading-tight text-[#3D4A63]">
+                            {song.title}
+                          </div>
+                          <div className="mt-0.5 flex h-[17px] flex-nowrap items-center gap-1.5 min-w-0">
+                            <div
+                              data-preview-btn="true"
+                              className="flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                            >
+                              <AudioPreviewButton
+                                id={song.id}
+                                title={song.title}
+                                album={song.album}
+                                small
+                              />
+                            </div>
+                            <span className="min-w-0 truncate text-[10px] font-semibold text-[#3D4A63]">
+                              {song.album}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -560,13 +615,14 @@ export default function StepFinalRankings({
             <button
               type="button"
               onClick={() => setStep('master')}
-              className="text-xs font-black text-[#3D4A63] underline decoration-[#3D4A63]/40 underline-offset-4 transition hover:text-[#0C1220]"
+              className="text-xs font-black text-white/70 underline decoration-white/40 underline-offset-4 transition hover:text-white"
             >
               Need to change something? Open Final Review →
             </button>
           </div>
         </>
       )}
+    </div>
     </div>
   );
 }

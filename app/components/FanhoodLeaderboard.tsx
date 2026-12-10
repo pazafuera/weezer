@@ -184,7 +184,7 @@ export default function FanhoodLeaderboard({
             className={`rounded-full px-4 text-xs font-black transition-all cursor-pointer ${
               tab === t.id
                 ? 'bg-[#0C1220] text-white py-[10.5px]'
-                : 'bg-white border border-slate-200 text-[#0C1220] hover:bg-slate-50 py-[9.5px]'
+                : 'bg-white border border-black/5 text-[#0C1220] hover:bg-slate-50 py-[9.5px]'
             }`}
           >
             {t.label}
@@ -193,7 +193,7 @@ export default function FanhoodLeaderboard({
       </div>
 
       {tab === 'friends' && !userId ? (
-        <div className="bg-white border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 py-[22px] space-y-3">
+        <div className="bg-white border border-black/5 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 py-[22px] space-y-3">
           <p className="text-sm font-medium text-[#3D4A63] leading-relaxed">
             Sign in to see your friends&apos; board — the worldwide board
             above is open to everyone.
@@ -220,7 +220,7 @@ export default function FanhoodLeaderboard({
               className={`rounded-full px-3 text-[11px] font-black transition-all cursor-pointer ${
                 scope === 'all'
                   ? 'bg-[#0072CE] text-white py-[8px]'
-                  : 'bg-white border border-slate-200 text-[#0C1220] hover:bg-slate-50 py-[7px]'
+                  : 'bg-white border border-black/5 text-[#0C1220] hover:bg-slate-50 py-[7px]'
               }`}
             >
               All rounds
@@ -232,7 +232,7 @@ export default function FanhoodLeaderboard({
                 className={`rounded-full px-3 text-[11px] font-black transition-all cursor-pointer ${
                   scope === game.id
                     ? 'bg-[#0072CE] text-white py-[8px]'
-                    : 'bg-white border border-slate-200 text-[#0C1220] hover:bg-slate-50 py-[7px]'
+                    : 'bg-white border border-black/5 text-[#0C1220] hover:bg-slate-50 py-[7px]'
                 }`}
               >
                 Round {i + 1}
@@ -246,13 +246,13 @@ export default function FanhoodLeaderboard({
               Loading the board…
             </p>
           ) : visible.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 py-[22px]">
+            <div className="bg-white border border-black/5 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 py-[22px]">
               <p className="text-sm font-medium text-[#3D4A63] leading-relaxed">
                 {emptyMessage()}
               </p>
             </div>
           ) : (
-            <div className="bg-white border-[3px] border-slate-200 rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] divide-y-2 divide-slate-200 overflow-hidden">
+            <div className="bg-white border border-black/5 rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] divide-y divide-black/5 overflow-hidden">
               {visible.map((entry, i) => {
                 const isYou = ownUsername !== null && entry.username === ownUsername;
                 const gameScore =

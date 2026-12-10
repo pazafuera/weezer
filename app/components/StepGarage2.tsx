@@ -44,7 +44,7 @@ import {
   useFanhood,
 } from '../lib/fanhood';
 import { fanhoodReconcileSettled } from '../lib/fanhoodSync';
-import { FlyingWIcon } from './SharedUI';
+import { CARD_GRAY, CoverHazeBackdrop, FlyingWIcon, coverFor } from './SharedUI';
 import { ERAS } from './shareables/EraDnaCard';
 import WeezerOnboardingModal from './WeezerOnboardingModal';
 
@@ -55,18 +55,15 @@ const TOTAL_SONGS = FULL_SONG_POOL.length;
 /* ------------------------------------------------------------------ */
 
 const POSTER_CARD_SHADOW = 'shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
-const POSTER_HARD_SHADOW = 'shadow-[0_10px_24px_rgba(12,18,32,0.12)]';
 const POSTER_BUTTON_SMALL =
-  'inline-flex cursor-pointer items-center justify-center rounded-[11px] border border-slate-200 bg-white px-4 py-[10.5px] text-sm font-black text-[#005CA8] shadow-[0_4px_12px_rgba(12,18,32,0.10)] transition-all active:scale-[0.98]';
+  'inline-flex cursor-pointer items-center justify-center rounded-2xl border border-black/5 bg-white px-4 py-[10.5px] text-sm font-black text-[#0072CE] shadow-[0_4px_12px_rgba(12,18,32,0.10)] transition-all active:scale-[0.98]';
 
 function SectionHeading({
   children,
   sub,
-  tag,
 }: {
   children: React.ReactNode;
   sub?: string;
-  tag?: React.ReactNode;
 }) {
   return (
     <div className="mb-[14px] flex items-end justify-between gap-[14px]">
@@ -82,32 +79,7 @@ function SectionHeading({
           </p>
         )}
       </div>
-      {tag}
     </div>
-  );
-}
-
-type PosterTapeTone = 'yellow' | 'blue' | 'pink';
-
-function PosterTape({
-  children,
-  tone = 'yellow',
-}: {
-  children: React.ReactNode;
-  tone?: PosterTapeTone;
-}) {
-  const toneClass =
-    tone === 'blue'
-      ? 'rotate-[1.5deg] bg-[#BDE9FF] text-[#07314f]'
-      : tone === 'pink'
-        ? '-rotate-[1.5deg] bg-[#F6A8C1] text-[#4a0f28]'
-        : '-rotate-2 bg-[#FFE066] text-[#231a00]';
-  return (
-    <span
-      className={`inline-block whitespace-nowrap px-2.5 py-[5px] text-[10px] font-black uppercase tracking-[0.12em] shadow-[0_2px_5px_rgba(0,0,0,0.18)] sm:text-[11px] sm:tracking-[0.14em] ${toneClass}`}
-    >
-      {children}
-    </span>
   );
 }
 
@@ -172,19 +144,6 @@ function ProgressRing({
   );
 }
 
-/** The prototype hero's tape strip: yellow label, slight tilt,
- *  hard little shadow — sits above the headline in every hero
- *  state. Recipe from the dashboard prototype's .tape rule. */
-function TapeStrip({ children }: { children: React.ReactNode }) {
-  return (
-    <div>
-      <span className="inline-block -rotate-2 whitespace-nowrap bg-[#FFE066] px-2.5 py-[5px] text-[10px] font-black uppercase tracking-[0.12em] text-[#231a00] shadow-[0_2px_5px_rgba(0,0,0,0.18)] sm:text-xs sm:tracking-[0.14em]">
-        {children}
-      </span>
-    </div>
-  );
-}
-
 /** The hero's CTA treatment in the flat lane: hairline border,
  *  soft shadow, scale press. Primary stays white; secondary
  *  stays ghost. Vertical padding carries +1.5px for the
@@ -205,7 +164,7 @@ const BUCKET_CHIPS = [
 ];
 
 const HERO_SUB_CLASS =
-  'max-w-[34ch] text-base font-semibold leading-[1.45] text-[#EAF7FF] sm:text-lg';
+  'max-w-[34ch] text-base font-semibold leading-[1.45] text-white/80 sm:text-lg';
 
 function GarageHero() {
   const { userId, userProfile, triageMap, masterList, navigateTo } =
@@ -216,6 +175,24 @@ function GarageHero() {
   const isDone = categorized >= TOTAL_SONGS;
   const firstName =
     userProfile?.displayName?.trim().split(/\s+/)[0] || null;
+  // HERO COVER HAZE (Dec 2026 motif): the hero stands on the
+  // fan's #1 song's cover, hazed over CARD_GRAY — the same
+  // treatment Step3Master / Step2Refine use (SharedUI's
+  // CoverHazeBackdrop). The #1 song is the first top-bucket
+  // song in master-list order (falling back to the first
+  // ranked song); a fan with no rankings gets null, and the
+  // backdrop renders its scrim alone over the gray base, so
+  // the not-started hero is never broken or bare.
+  const heroTopSong =
+    masterList.find(
+      (s) => triageMap[s.id] === 'banger' || triageMap[s.id] === 'slaps'
+    ) ??
+    masterList.find((s) => {
+      const v = triageMap[s.id];
+      return v !== undefined && v !== 'unknown';
+    }) ??
+    null;
+  const heroCover = heroTopSong ? coverFor(heroTopSong) : null;
   // The finished hero's album-spread fact — the Tribe card's
   // computation (computeTribe in TribeBadgeCard.tsx): distinct
   // albums among the songs bucketed 'banger' or 'slaps'.
@@ -226,27 +203,17 @@ function GarageHero() {
   ).size;
 
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-black/10 bg-[#039AD1] text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
-      {/* Halftone dots — the share-card poster texture, as a CSS
-          overlay (the same trick the poster cards draw by hand).
-          Recipe matched to the dashboard prototype's hero. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(rgba(255,255,255,0.20) 1.6px, transparent 1.7px)',
-          backgroundSize: '18px 18px',
-        }}
-      />
+    <section
+      className="relative overflow-hidden rounded-2xl text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
+      style={{ backgroundColor: CARD_GRAY }}
+    >
+      <CoverHazeBackdrop cover={heroCover} />
       <div className="relative flex items-center gap-5 px-6 py-[26px] sm:gap-8 sm:px-9 sm:py-[38px]">
         <div className="min-w-0 flex-1 space-y-4">
           {categorized === 0 ? (
             <>
-              <TapeStrip>All My Favorite Songs</TapeStrip>
               <h1
                 className="text-4xl font-black leading-[0.98] tracking-wide sm:text-5xl"
-                style={{ textShadow: '3px 3px 0 rgba(11,30,63,0.35)' }}
               >
                 Every Weezer song. Ranked by you.
               </h1>
@@ -290,10 +257,8 @@ function GarageHero() {
             </>
           ) : isDone ? (
             <>
-              <TapeStrip>The Garage — Your Home Base</TapeStrip>
               <h1
                 className="text-4xl font-black leading-[0.98] tracking-wide sm:text-5xl"
-                style={{ textShadow: '3px 3px 0 rgba(11,30,63,0.35)' }}
               >
                 It&rsquo;s all sorted, {firstName ?? 'there'}.
               </h1>
@@ -341,10 +306,8 @@ function GarageHero() {
             </>
           ) : (
             <>
-              <TapeStrip>The Garage — Your Home Base</TapeStrip>
               <h1
                 className="text-4xl font-black leading-[0.98] tracking-wide sm:text-5xl"
-                style={{ textShadow: '3px 3px 0 rgba(11,30,63,0.35)' }}
               >
                 {categorized} of {TOTAL_SONGS} sorted — {remaining} to
                 go.
@@ -464,16 +427,11 @@ function EraShelf() {
             ? 'Every era, on the record. Tap a spine to open that era’s songs.'
             : 'Some eras are done. Some are still on the turntable.'
         }
-        tag={
-          allComplete ? (
-            <PosterTape tone="blue">All eras complete</PosterTape>
-          ) : undefined
-        }
       >
         The record shelf
       </SectionHeading>
       <div
-        className={`rounded-[28px] border border-slate-200 bg-white p-[20px_16px_16px] ${POSTER_CARD_SHADOW}`}
+        className={`rounded-2xl border border-black/5 bg-white p-[20px_16px_16px] ${POSTER_CARD_SHADOW}`}
       >
         <div className="flex gap-2">
           {eraStats.map(({ era, songs, sorted, pct, label }) => {
@@ -567,7 +525,7 @@ function JourneyBar({ total }: { total: number }) {
       aria-label={`Journey progress: ${total.toLocaleString()} points, at ${stop.title}`}
       className="mx-1 mb-[26px] mt-[26px]"
     >
-      <div className="relative h-3 rounded-full border-2 border-white/25 bg-[#22386B]">
+      <div className="relative h-3 rounded-full bg-slate-200">
         <div
           className="absolute inset-y-0 left-0 rounded-full bg-[#FFC72C] transition-all duration-[1200ms] ease-out"
           style={{ width: `${pos}%` }}
@@ -581,7 +539,7 @@ function JourneyBar({ total }: { total: number }) {
               className={`absolute top-1/2 z-[2] h-4 w-4 -translate-y-1/2 rounded-full border-[3px] ${
                 done
                   ? 'border-[#FFC72C] bg-[#FFC72C]'
-                  : 'border-[#8FA8D8] bg-[#22386B]'
+                  : 'border-slate-300 bg-white'
               }`}
               style={{
                 left:
@@ -595,7 +553,7 @@ function JourneyBar({ total }: { total: number }) {
         })}
         <span
           aria-hidden
-          className="absolute top-1/2 z-[3] grid h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-white bg-[#FFC72C] shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
+          className="absolute top-1/2 z-[3] grid h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-white bg-[#FFC72C] shadow-[0_4px_10px_rgba(12,18,32,0.25)]"
           style={{ left: `${pos}%` }}
         >
           <FlyingWIcon className="h-auto w-[24px] text-[#0072CE]" />
@@ -606,12 +564,7 @@ function JourneyBar({ total }: { total: number }) {
 }
 
 const GAME_BUTTON_GOLD =
-  'inline-flex w-full cursor-pointer items-center justify-center rounded-[14px] bg-[#FFC72C] px-[26px] py-[18.5px] text-lg font-black text-[#0C1220] shadow-[0_10px_24px_rgba(0,0,0,0.35)] transition-all active:scale-[0.98]';
-const GAME_HALFTONE_STYLE = {
-  backgroundImage:
-    'radial-gradient(rgba(255,255,255,0.09) 1.4px, transparent 1.5px)',
-  backgroundSize: '16px 16px',
-} as const;
+  'inline-flex w-full cursor-pointer items-center justify-center rounded-2xl bg-[#FFC72C] px-[26px] py-[18.5px] text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:bg-[#FFD257] active:scale-[0.98]';
 
 function GameCard() {
   const { userId, navigateTo } = useWeezer();
@@ -658,32 +611,24 @@ function GameCard() {
 
   return (
     <section
-      className={`relative flex flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#0B1E3F] p-[28px_22px_26px] text-white ${POSTER_CARD_SHADOW} sm:p-[32px_28px_28px]`}
+      className={`relative flex flex-col overflow-hidden rounded-2xl border border-black/5 bg-white p-[28px_22px_26px] text-[#0C1220] ${POSTER_CARD_SHADOW} sm:p-[32px_28px_28px]`}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={GAME_HALFTONE_STYLE}
-      />
       <div className="relative flex flex-1 flex-col">
-        <div>
-          <PosterTape tone="pink">The game</PosterTape>
-        </div>
         <h2
-          className="mt-3 text-[clamp(28px,5.6vw,38px)] font-black leading-[1.02] tracking-wide"
+          className="text-[clamp(28px,5.6vw,38px)] font-black leading-[1.02] tracking-wide"
         >
           Can You Get Back to the Shack?
         </h2>
 
         {!awaitingStanding && !allPlayed && (
-          <p className="mt-2 text-[19px] font-extrabold leading-snug text-[#FFC72C]">
+          <p className="mt-2 text-[19px] font-extrabold leading-snug text-[#0072CE]">
             Round {roundNumber} is up next.
           </p>
         )}
 
         {display ? (
           <div>
-            <p className="mt-2 text-[16.5px] font-semibold leading-[1.45] text-[#D7E6FA]">
+            <p className="mt-2 text-[16.5px] font-semibold leading-[1.45] text-[#3D4A63]">
               {allPlayed
                 ? finishedAtPhrase(display.stop)
                 : youreAtPhrase(display.stop)}{' '}
@@ -691,17 +636,17 @@ function GameCard() {
             </p>
             <JourneyBar total={display.depth} />
             {!allPlayed && next && (
-              <p className="mb-[18px] rounded-[10px] border-[1.5px] border-dashed border-white/40 bg-white/10 px-3 py-[9px] text-center text-[14.5px] font-extrabold leading-snug text-white">
+              <p className="mb-[18px] rounded-[10px] border-[1.5px] border-dashed border-slate-300 bg-slate-50 px-3 py-[9px] text-center text-[14.5px] font-extrabold leading-snug text-[#0C1220]">
                 {next.pointsTo.toLocaleString()} points to {next.title}.
               </p>
             )}
           </div>
         ) : awaitingStanding ? (
-          <p className="mt-2 max-w-lg text-[16.5px] font-semibold leading-[1.45] text-[#D7E6FA]">
+          <p className="mt-2 max-w-lg text-[16.5px] font-semibold leading-[1.45] text-[#3D4A63]">
             Loading your standing…
           </p>
         ) : (
-          <p className="mt-2 max-w-lg text-[16.5px] font-semibold leading-[1.45] text-[#D7E6FA]">
+          <p className="mt-2 max-w-lg text-[16.5px] font-semibold leading-[1.45] text-[#3D4A63]">
             Most fans don&rsquo;t make it home.
           </p>
         )}
@@ -746,7 +691,7 @@ const SHARE_TILES: {
   {
     title: 'Top 10',
     line: 'Your ten best, on one card.',
-    tileClass: 'bg-[#039AD1] hover:bg-[#0284b5]',
+    tileClass: 'bg-[#0072CE] hover:bg-[#005CA8]',
     titleClass: 'text-white',
     lineClass: 'text-sky-100',
     jump: 'top10',
@@ -770,25 +715,20 @@ const SHARE_TILES: {
   {
     title: 'Era DNA',
     line: 'Five eras, one fan.',
-    tileClass: 'bg-slate-900 hover:bg-slate-950',
-    titleClass: 'text-white',
-    lineClass: 'text-slate-400',
+    tileClass: 'bg-white hover:bg-slate-50',
+    titleClass: 'text-slate-950',
+    lineClass: 'text-slate-500',
     jump: 'era-dna',
   },
   {
     title: 'Game Card',
     line: 'Your road back, on a card.',
-    tileClass: 'bg-slate-950 hover:bg-black',
-    titleClass: 'text-amber-400',
-    lineClass: 'text-slate-400',
+    tileClass: 'bg-white hover:bg-slate-50',
+    titleClass: 'text-slate-950',
+    lineClass: 'text-slate-500',
     jump: 'game',
   },
 ];
-
-const THREAD_DECO_STYLE = {
-  background:
-    'repeating-radial-gradient(circle at center, rgba(246,168,193,0.5) 0 3px, transparent 3px 12px)',
-} as const;
 
 function ThreadSection() {
   const { userId, triageMap, masterList, navigateTo } = useWeezer();
@@ -821,17 +761,10 @@ function ThreadSection() {
           Show it off
         </SectionHeading>
         <div
-          className={`relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0C1220] px-6 py-[26px] text-white ${POSTER_CARD_SHADOW} sm:px-[22px] sm:py-[24px]`}
+          className={`relative overflow-hidden rounded-2xl border border-black/5 bg-white px-6 py-[26px] text-[#0C1220] ${POSTER_CARD_SHADOW} sm:px-[22px] sm:py-[24px]`}
         >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-[30px] -top-[30px] h-[170px] w-[170px] rounded-full"
-            style={THREAD_DECO_STYLE}
-          />
           <div className="relative">
-            {isGuestTeaser ? (
-              <PosterTape tone="pink">At the end</PosterTape>
-            ) : (
+            {isGuestTeaser ? null : (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0C1220] px-2.5 py-[5px] text-[11px] font-black uppercase tracking-[0.1em] text-white">
                 <svg
                   viewBox="0 0 24 24"
@@ -852,7 +785,7 @@ function ThreadSection() {
             >
               Your Sweater Thread
             </h3>
-            <p className="mb-[18px] max-w-[44ch] font-semibold leading-[1.5] text-[#C9D6EA]">
+            <p className="mb-[18px] max-w-[44ch] font-semibold leading-[1.5] text-[#3D4A63]">
               {isSortingComplete
                 ? 'Your Thread unravels once your ranking is refined.'
                 : 'Your Thread unravels when the last song is sorted.'}
@@ -880,21 +813,15 @@ function ThreadSection() {
       <button
         type="button"
         onClick={() => navigateTo('wrapped')}
-        className={`relative w-full cursor-pointer overflow-hidden rounded-[28px] border border-white/10 bg-[#0C1220] p-[32px_26px] text-left text-white ${POSTER_CARD_SHADOW} sm:p-[36px_30px]`}
+        className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border border-black/5 bg-white p-[32px_26px] text-left text-[#0C1220] ${POSTER_CARD_SHADOW} sm:p-[36px_30px]`}
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -right-[30px] -top-[30px] h-[170px] w-[170px] rounded-full"
-          style={THREAD_DECO_STYLE}
-        />
         <span className="relative block">
-          <PosterTape>The main event</PosterTape>
           <span
             className="mt-[10px] block max-w-[26ch] text-[clamp(27px,5.4vw,36px)] font-black leading-[1.1] tracking-wide"
           >
             Your Sweater Thread
           </span>
-          <span className="mb-[18px] block max-w-[44ch] font-semibold leading-[1.5] text-[#C9D6EA]">
+          <span className="mb-[18px] block max-w-[44ch] font-semibold leading-[1.5] text-[#3D4A63]">
             Your whole ranking, unraveled — eras, tiers, and the songs
             that define you.
           </span>
@@ -908,7 +835,7 @@ function ThreadSection() {
             key={tile.title}
             type="button"
             onClick={() => openShareTile(tile.jump)}
-            className={`flex min-h-[120px] w-40 shrink-0 cursor-pointer snap-start flex-col justify-between overflow-hidden rounded-[14px] border border-black/10 p-[18px_16px] text-left ${POSTER_HARD_SHADOW} transition-transform duration-150 hover:-translate-y-1 hover:-rotate-[0.5deg] active:scale-[0.97] ${tile.tileClass}`}
+            className={`flex min-h-[120px] w-40 shrink-0 cursor-pointer snap-start flex-col justify-between overflow-hidden rounded-2xl border border-black/5 p-[18px_16px] text-left ${POSTER_CARD_SHADOW} transition-transform duration-150 hover:-translate-y-1 active:scale-[0.97] ${tile.tileClass}`}
           >
             <span
               className={`text-xl font-black leading-tight tracking-wide ${tile.titleClass}`}
@@ -941,7 +868,7 @@ function FanStatsFeature() {
     <button
       type="button"
       onClick={() => navigateTo('fan_stats')}
-      className={`w-full cursor-pointer rounded-[28px] border border-slate-200 bg-white p-[32px_26px] text-left text-[#0C1220] ${POSTER_CARD_SHADOW} transition-transform duration-150 hover:-translate-y-[3px] sm:p-[36px_30px]`}
+      className={`w-full cursor-pointer rounded-2xl border border-black/5 bg-white p-[32px_26px] text-left text-[#0C1220] ${POSTER_CARD_SHADOW} transition-transform duration-150 hover:-translate-y-[3px] sm:p-[36px_30px]`}
     >
       <h2
         className="text-[clamp(27px,5.4vw,36px)] font-black leading-[1.1] tracking-wide"
@@ -977,7 +904,7 @@ const DESTINATION_STYLES: Record<
     ),
   },
   Refine: {
-    color: '#039AD1',
+    color: '#0072CE',
     icon: (
       <>
         <path d="M4 8h10M18 8h2M4 16h2M10 16h10" />
@@ -1117,7 +1044,7 @@ function DestinationsGrid() {
               key={tile.label}
               type="button"
               onClick={tile.action}
-              className={`flex cursor-pointer flex-col gap-[10px] rounded-[18px] border border-slate-200 bg-white p-[20px_16px] text-left text-[#0C1220] ${POSTER_HARD_SHADOW} transition-all duration-[130ms] hover:-translate-y-[3px] hover:shadow-[0_18px_36px_rgba(12,18,32,0.14)] active:scale-[0.98]`}
+              className={`flex cursor-pointer flex-col gap-[10px] rounded-2xl border border-black/5 bg-white p-[20px_16px] text-left text-[#0C1220] ${POSTER_CARD_SHADOW} transition-all duration-[130ms] hover:-translate-y-[3px] hover:shadow-[0_18px_36px_rgba(12,18,32,0.12)] active:scale-[0.98]`}
             >
               <span
                 className="grid h-11 w-11 place-items-center rounded-[12px] text-white"
@@ -1194,7 +1121,7 @@ function ProfileSetupBanner() {
       />
 
       {userId && !userProfile?.username && (
-        <div className="bg-amber-50 border-2 border-amber-300/80 rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+        <div className="bg-amber-50 border border-amber-300/80 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
           <div className="space-y-1">
             <h3 className="font-extrabold text-amber-950 text-sm sm:text-base">
               Claim Your Weezer Song Ranking Username
@@ -1229,14 +1156,7 @@ export default function StepGarage2() {
        at max-w-5xl on small screens and lg:max-w-6xl on large;
        its width handling is prop-driven, not step-driven, so the
        content cap lives here. */
-    <div
-      className="-mx-4 -my-4 bg-[#DCEEF8] sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
-      style={{
-        backgroundImage:
-          'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
-        backgroundSize: '22px 22px',
-      }}
-    >
+    <div className="-mx-4 -my-4 bg-[#DCEEF8] sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8">
       <div className="mx-auto w-full max-w-5xl space-y-[34px] px-4 pb-24 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
         <GarageHero />
         <ProfileSetupBanner />

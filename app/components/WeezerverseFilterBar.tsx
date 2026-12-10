@@ -151,7 +151,7 @@ export default function WeezerverseFilterBar({
               onClick={() =>
                 onChange({ country: null, state: null, band: null })
               }
-              className="rounded-full border-2 border-[#FFD23F] bg-[#FFD23F] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#0C1220] transition hover:border-[#FFE066] hover:bg-[#FFE066]"
+              className="rounded-full border-2 border-[#FFC72C] bg-[#FFC72C] px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#0C1220] transition hover:border-[#FFD257] hover:bg-[#FFD257]"
             >
               All fans
             </button>

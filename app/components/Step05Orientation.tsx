@@ -73,7 +73,7 @@ export default function Step05Orientation() {
           the login page) instead of the old signup_success step;
           the flag rides in context and clears on any exit. */}
       {accountCreated && (
-        <div className="pt-3 flex items-center gap-3 bg-emerald-50 border-2 border-[#0C1220] rounded-2xl px-4 py-3">
+        <div className="pt-3 flex items-center gap-3 bg-emerald-50 border border-black/5 rounded-2xl px-4 py-[13px]">
           <span className="w-8 h-8 shrink-0 bg-emerald-500 text-white rounded-full flex items-center justify-center font-black text-sm shadow-sm">
             ✓
           </span>
@@ -111,7 +111,7 @@ export default function Step05Orientation() {
           {PROCESS_STEPS.map((step, idx) => (
             <div
               key={step.title}
-              className="flex items-start gap-3.5 bg-white rounded-[28px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 sm:p-6"
+              className="flex items-start gap-3.5 bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 sm:p-6"
             >
               <div
                 className={`w-11 h-11 rounded-full ${DISC_STYLES[idx]} flex items-center justify-center text-lg font-black shrink-0 shadow-[0_8px_16px_rgba(12,18,32,0.15)]`}
@@ -149,7 +149,7 @@ export default function Step05Orientation() {
             setAccountCreated(false);
             navigateTo('triage');
           }}
-          className="w-full bg-[#FFC72C] text-slate-950 font-black text-base sm:text-lg py-4 rounded-[14px] border-[2.5px] border-[#0C1220] shadow-[3px_3px_0_#0C1220] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-[1px_1px_0_#0C1220] cursor-pointer flex items-center justify-center"
+          className="w-full bg-[#FFC72C] text-slate-950 font-black text-base sm:text-lg py-[18.5px] rounded-[14px] transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center"
         >
           Start Sorting
         </button>

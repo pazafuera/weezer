@@ -2,6 +2,13 @@
 
 import React, { useEffect } from 'react';
 import { useWeezer } from '../context/WeezerContext';
+import { ALBUM_COLORS, ALBUM_NAME_TO_ID } from '../data/constants';
+import {
+  AlbumArtwork,
+  CARD_GRAY,
+  GhostCover,
+  coverForAlbum,
+} from './SharedUI';
 
 // The overall process (owner direction, Oct 17): orient on the
 // journey — sort, refine, Thread. The buckets themselves are
@@ -29,6 +36,38 @@ const DISC_STYLES: string[] = [
   'bg-[#0072CE] text-white',
 ];
 
+const BLUE_ALBUM = 'The Blue Album';
+const PINKERTON = 'Pinkerton';
+
+/** One half of the lead face-off: the album's cover hazed
+ *  over CARD_GRAY with the sharp cover standing on it — the
+ *  deck face-off's visual language (SharedUI's GhostCover),
+ *  at rest. */
+function FaceOffHalf({
+  cover,
+  albumId,
+}: {
+  cover: string | null;
+  albumId: string | undefined;
+}) {
+  return (
+    <div
+      className="relative flex-1 overflow-hidden rounded-2xl"
+      style={{ backgroundColor: CARD_GRAY }}
+    >
+      <GhostCover cover={cover} />
+      <div className="relative flex items-center justify-center p-3 sm:p-4">
+        {albumId && (
+          <AlbumArtwork
+            albumId={albumId}
+            className="aspect-square w-full max-w-[240px] rounded-2xl object-cover shadow-[0_14px_30px_rgba(12,18,32,0.25)]"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Step05Orientation() {
   const {
     navigateTo,
@@ -36,6 +75,8 @@ export default function Step05Orientation() {
     setAccountCreated,
     userProfile,
     userId,
+    masterList,
+    triageMap,
   } = useWeezer();
 
   useEffect(() => {
@@ -49,6 +90,30 @@ export default function Step05Orientation() {
   useEffect(() => {
     return () => setAccountCreated(false);
   }, [setAccountCreated]);
+
+  // THE SPLIT (Mark's V2 lead, Dec 10, 2026): the user's OWN
+  // top-10 Blue/Pinkerton split, computed exactly the way the
+  // deck payoff's balance bar computes its tranche — the top
+  // 10 explicitly ranked songs (Bangers/Slaps in master-list
+  // order, the app's standing top-10 definition), counted by
+  // album. The card renders ONLY when a top 10 exists: with
+  // fewer than 10 ranked songs there is no split to show, and
+  // the page never presents a sample split as the user's own.
+  // Shares are of the whole top 10, so songs from other
+  // albums leave the rest of the bar as open track rather
+  // than being silently counted as Pinkerton.
+  const top10 = masterList
+    .filter(
+      (s) => triageMap[s.id] === 'banger' || triageMap[s.id] === 'slaps'
+    )
+    .slice(0, 10);
+  const showSplit = top10.length >= 10;
+  const blueCount = top10.filter((s) => s.album === BLUE_ALBUM).length;
+  const pinkCount = top10.filter((s) => s.album === PINKERTON).length;
+  const bluePct =
+    top10.length > 0 ? Math.round((blueCount / top10.length) * 100) : 0;
+  const pinkPct =
+    top10.length > 0 ? Math.round((pinkCount / top10.length) * 100) : 0;
 
   return (
     // SCROLL REGION (iOS fix, Oct 17): this page is ~1,900px of plain
@@ -88,17 +153,79 @@ export default function Step05Orientation() {
       {/* No in-page Back button (owner, Nov 26): navigation is
           browser back / swipe-back plus the shell header. */}
 
-      {/* HEADER — the title now carries the whole explanation
-          (owner: "How the Project Works", one line, no subtitle;
-          the old "How this works" sub-heading went with it — it
-          only repeated the title). Headings on this page are the
-          site UI font (Inter, black weight), not the display
-          font (owner, Nov 26). */}
+      {/* LEAD — "the debate" (Mark's V2 pick, Dec 10, 2026,
+          replacing the "How the Project Works" header): the
+          question the whole project answers, the two covers
+          facing off in the deck's visual language, and — once
+          the user has a top 10 of their own — their split. */}
       <div className="text-center pt-2">
-        <h1 className="text-2xl sm:text-5xl font-black text-[#0C1220] tracking-wide whitespace-nowrap">
-          How the Project Works
+        <h1 className="text-4xl sm:text-5xl font-black text-[#0C1220] tracking-wide">
+          Blue or Pinkerton?
         </h1>
+        <p className="mt-2 text-base sm:text-lg font-semibold text-slate-500">
+          Rank the songs and settle it.
+        </p>
       </div>
+
+      {/* FACE-OFF CARD — Blue vs Pinkerton, hazy fills and
+          sharp covers, the gold VS badge on the seam. */}
+      <div className="relative bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-3 sm:p-4">
+        <div className="flex gap-2 sm:gap-3">
+          <FaceOffHalf
+            cover={coverForAlbum(BLUE_ALBUM)}
+            albumId={ALBUM_NAME_TO_ID[BLUE_ALBUM]}
+          />
+          <FaceOffHalf
+            cover={coverForAlbum(PINKERTON)}
+            albumId={ALBUM_NAME_TO_ID[PINKERTON]}
+          />
+        </div>
+        <span className="absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_4px_12px_rgba(12,18,32,0.20)]">
+          VS
+        </span>
+      </div>
+
+      {/* SPLIT BAR — the user's actual top-10 split (see the
+          derivation above); omitted entirely until a top 10
+          exists. Segment colors are the canonical album
+          colors from ALBUM_COLORS. */}
+      {showSplit && (
+        <div className="bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-5 py-[18px]">
+          <div className="flex items-baseline justify-between gap-3">
+            <span
+              className="text-sm font-black"
+              style={{ color: ALBUM_COLORS[BLUE_ALBUM].bg }}
+            >
+              Blue {bluePct}%
+            </span>
+            <span
+              className="text-sm font-black"
+              style={{ color: ALBUM_COLORS[PINKERTON].bg }}
+            >
+              {pinkPct}% Pinkerton
+            </span>
+          </div>
+          <div className="mt-2 flex h-3.5 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${(blueCount / top10.length) * 100}%`,
+                backgroundColor: ALBUM_COLORS[BLUE_ALBUM].bg,
+              }}
+            />
+            <div
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${(pinkCount / top10.length) * 100}%`,
+                backgroundColor: ALBUM_COLORS[PINKERTON].bg,
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs font-semibold text-slate-500">
+            Your top 10, split.
+          </p>
+        </div>
+      )}
 
       {/* THE PROCESS — sort, refine, Thread. The buckets
           themselves are taught in the deck tutorial, not here.
@@ -114,7 +241,7 @@ export default function Step05Orientation() {
               className="flex items-start gap-3.5 bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-5 sm:p-6"
             >
               <div
-                className={`w-11 h-11 rounded-full ${DISC_STYLES[idx]} flex items-center justify-center text-lg font-black shrink-0 shadow-[0_8px_16px_rgba(12,18,32,0.15)]`}
+                className={`w-11 h-11 rounded-full ${DISC_STYLES[idx]} flex items-center justify-center text-lg font-black shrink-0`}
               >
                 {idx + 1}
               </div>
@@ -149,7 +276,7 @@ export default function Step05Orientation() {
             setAccountCreated(false);
             navigateTo('triage');
           }}
-          className="w-full bg-[#FFC72C] text-slate-950 font-black text-base sm:text-lg py-[18.5px] rounded-[14px] transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center"
+          className="w-full bg-[#FFC72C] text-slate-950 font-black text-lg py-4 rounded-[14px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all active:scale-[0.98] cursor-pointer flex items-center justify-center"
         >
           Start Sorting
         </button>

@@ -2411,9 +2411,12 @@ export default function StepInstantSort({
     card.kind === 'song' ? Math.min(dealtCount + 1, total) : dealtCount;
 
   // Mid-deck exit: every verdict is already committed, so
-  // leaving is just navigation — the dashboard is where the
-  // splash and the game send people too.
-  const handleExit = () => navigateTo('dashboard');
+  // leaving is just navigation. It lands on Orientation, not
+  // the dashboard (Mark, Dec 10, 2026): the dashboard has
+  // little value for a new user mid-sort, while Orientation
+  // is the page that explains the project and offers the
+  // way back in.
+  const handleExit = () => navigateTo('orientation');
 
   // The payoff's share card data — always the opening
   // tranche (Blue + Pinkerton), whatever scope the deck is

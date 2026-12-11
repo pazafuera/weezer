@@ -149,6 +149,22 @@ const PlaceholderBadge = () => (
   </span>
 );
 
+// A song title's album cover, resolved against the catalog —
+// used where a stat names a song by title only (the tribes'
+// most loved / most rejected). Renders nothing when the
+// title doesn't resolve, so a renamed track can never break
+// the row.
+const TitleCover = ({ title }: { title: string }) => {
+  const song = FULL_SONG_POOL.find((s) => s.title === title);
+  if (!song) return null;
+  return (
+    <AlbumArtwork
+      albumId={song.albumId || ALBUM_NAME_TO_ID[song.album] || "unknown"}
+      className="w-7 h-7 rounded-md shadow-sm object-cover border border-black/5 shrink-0"
+    />
+  );
+};
+
 const PlaceholderNote = () => (
   <p className="text-[11px] font-bold text-[#3D4A63] leading-relaxed mt-2">
     Placeholder — only a handful of fans so far. Real numbers land as more fans rank.
@@ -712,7 +728,7 @@ export default function FanStats({
             </button>
             <button
               onClick={() => navigateTo('shareables')}
-              className="bg-white hover:bg-slate-100 text-[#0C1220] border-2 border-slate-300 font-black text-xs px-4 py-2 rounded-full cursor-pointer transition-colors"
+              className="bg-white hover:bg-slate-100 text-[#0C1220] border border-black/10 font-black text-xs px-4 py-2 rounded-full cursor-pointer transition-colors"
             >
               Share your cards
             </button>
@@ -833,7 +849,12 @@ export default function FanStats({
               <div className="bg-slate-50 p-5 rounded-2xl border border-black/5 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-black uppercase text-[#0072CE] block mb-1">Most Universally Loved</span>
-                  <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.mostLoved?.song?.title ?? '—'}</h3>
+                  <div className="flex items-center gap-3">
+                    {activeStats.mostLoved?.song && (
+                      <AlbumArtwork albumId={activeStats.mostLoved.song.albumId || ALBUM_NAME_TO_ID[activeStats.mostLoved.song.album] || "unknown"} className="w-11 h-11 rounded-lg shadow-sm object-cover border border-black/5 shrink-0" />
+                    )}
+                    <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.mostLoved?.song?.title ?? '—'}</h3>
+                  </div>
                 </div>
                 <p className="text-xs font-medium text-[#3D4A63] mt-3 leading-snug">The song fans agree on most — nearly everybody loves it.</p>
               </div>
@@ -843,8 +864,9 @@ export default function FanStats({
                 {activeStats.divisiveTop.length > 0 ? (
                   <ul className="mt-1">
                     {activeStats.divisiveTop.map((m, i) => (
-                      <li key={m.id} className={`flex gap-2 py-2.5 ${i > 0 ? 'border-t border-black/5' : ''}`}>
+                      <li key={m.id} className={`flex items-center gap-2 py-2.5 ${i > 0 ? 'border-t border-black/5' : ''}`}>
                         <span className="text-sm font-black text-[#0C1220] leading-tight shrink-0">{i + 1}.</span>
+                        <AlbumArtwork albumId={m.song.albumId || ALBUM_NAME_TO_ID[m.song.album] || "unknown"} className="w-8 h-8 rounded-md shadow-sm object-cover border border-black/5 shrink-0" />
                         <div className="min-w-0">
                           <span className="block text-sm font-black text-[#0C1220] leading-tight">{m.song.title}</span>
                           <span className="block text-[10px] font-bold text-[#3D4A63] mt-0.5">{Math.round(m.pBanger * 100)}% Banger · {Math.round(m.pTrash * 100)}% Trash</span>
@@ -874,7 +896,12 @@ export default function FanStats({
               <div className="bg-slate-50 p-5 rounded-2xl border border-black/5 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-black uppercase text-indigo-600 block mb-1">The Hidden Gem</span>
-                  <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.hiddenGem?.song?.title ?? '—'}</h3>
+                  <div className="flex items-center gap-3">
+                    {activeStats.hiddenGem?.song && (
+                      <AlbumArtwork albumId={activeStats.hiddenGem.song.albumId || ALBUM_NAME_TO_ID[activeStats.hiddenGem.song.album] || "unknown"} className="w-11 h-11 rounded-lg shadow-sm object-cover border border-black/5 shrink-0" />
+                    )}
+                    <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.hiddenGem?.song?.title ?? '—'}</h3>
+                  </div>
                 </div>
                 <p className="text-xs font-medium text-[#3D4A63] mt-3 leading-snug">Fewer fans rank it, but the ones who do rank it high.</p>
               </div>
@@ -882,7 +909,12 @@ export default function FanStats({
               <div className="bg-slate-50 p-5 rounded-2xl border border-black/5 flex flex-col justify-between">
                 <div>
                   <span className="text-[10px] font-black uppercase text-slate-500 block mb-1">Most Disliked</span>
-                  <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.mostRejected?.song?.title ?? '—'}</h3>
+                  <div className="flex items-center gap-3">
+                    {activeStats.mostRejected?.song && (
+                      <AlbumArtwork albumId={activeStats.mostRejected.song.albumId || ALBUM_NAME_TO_ID[activeStats.mostRejected.song.album] || "unknown"} className="w-11 h-11 rounded-lg shadow-sm object-cover border border-black/5 shrink-0" />
+                    )}
+                    <h3 className="text-xl lg:text-2xl font-black text-[#0C1220] text-balance leading-tight">{activeStats.mostRejected?.song?.title ?? '—'}</h3>
+                  </div>
                 </div>
                 <p className="text-xs font-medium text-[#3D4A63] mt-3 leading-snug">
                   {activeStats.enoughForPercentages && activeStats.mostRejected?.pTrash
@@ -1174,11 +1206,17 @@ export default function FanStats({
                   <div className="grid grid-cols-2 gap-4 border-t border-black/5 pt-3">
                     <div>
                       <span className="text-[9px] font-black uppercase text-emerald-600 tracking-widest block mb-0.5">Most Loved</span>
-                      <span className="text-xs sm:text-sm font-bold text-slate-700 text-balance leading-tight">{tribe.sacred}</span>
+                      <span className="flex items-center gap-2">
+                        <TitleCover title={tribe.sacred} />
+                        <span className="text-xs sm:text-sm font-bold text-slate-700 text-balance leading-tight">{tribe.sacred}</span>
+                      </span>
                     </div>
                     <div>
                       <span className="text-[9px] font-black uppercase text-rose-500 tracking-widest block mb-0.5">Most Rejected</span>
-                      <span className="text-xs sm:text-sm font-bold text-slate-700 text-balance leading-tight">{tribe.heresy}</span>
+                      <span className="flex items-center gap-2">
+                        <TitleCover title={tribe.heresy} />
+                        <span className="text-xs sm:text-sm font-bold text-slate-700 text-balance leading-tight">{tribe.heresy}</span>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1288,8 +1326,11 @@ export default function FanStats({
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3">
-                  <div className="bg-indigo-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
-                    <span className="text-sm font-bold text-[#0C1220] text-balance">{baseStats.tasteTwin.target.title}</span>
+                  <div className="bg-[#E9F4FC] p-4 rounded-xl w-full sm:flex-1 border border-black/5">
+                    <div className="flex items-center justify-center gap-3">
+                      <AlbumArtwork albumId={baseStats.tasteTwin.target.albumId || ALBUM_NAME_TO_ID[baseStats.tasteTwin.target.album] || "unknown"} className="w-10 h-10 rounded-lg shadow-sm object-cover border border-black/5 shrink-0" />
+                      <span className="text-sm font-bold text-[#0C1220] text-balance">{baseStats.tasteTwin.target.title}</span>
+                    </div>
                   </div>
                   <div className="flex sm:flex-col items-center justify-center shrink-0">
                     <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-[#FFC72C]" />
@@ -1298,8 +1339,11 @@ export default function FanStats({
                     </div>
                     <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-[#FFC72C]" />
                   </div>
-                  <div className="bg-blue-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
-                    <span className="text-sm font-bold text-[#0C1220] text-balance">{baseStats.tasteTwin.twin.title}</span>
+                  <div className="bg-[#E9F4FC] p-4 rounded-xl w-full sm:flex-1 border border-black/5">
+                    <div className="flex items-center justify-center gap-3">
+                      <AlbumArtwork albumId={baseStats.tasteTwin.twin.albumId || ALBUM_NAME_TO_ID[baseStats.tasteTwin.twin.album] || "unknown"} className="w-10 h-10 rounded-lg shadow-sm object-cover border border-black/5 shrink-0" />
+                      <span className="text-sm font-bold text-[#0C1220] text-balance">{baseStats.tasteTwin.twin.title}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1316,7 +1360,7 @@ export default function FanStats({
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3">
-                  <div className="bg-indigo-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
+                  <div className="bg-[#E9F4FC] p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
                     <span className="text-sm font-bold text-slate-400">—</span>
                   </div>
                   <div className="flex sm:flex-col items-center justify-center shrink-0">
@@ -1326,7 +1370,7 @@ export default function FanStats({
                     </div>
                     <div className="w-4 h-0.5 sm:w-0.5 sm:h-3 bg-[#FFC72C]" />
                   </div>
-                  <div className="bg-blue-50 p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
+                  <div className="bg-[#E9F4FC] p-4 rounded-xl text-center w-full sm:flex-1 border border-black/5">
                     <span className="text-sm font-bold text-slate-400">—</span>
                   </div>
                 </div>
@@ -1350,7 +1394,17 @@ export default function FanStats({
                 <div className="space-y-4">
                   <div className="bg-slate-50 p-4 rounded-2xl border border-black/5">
                     <span className="text-[9px] font-black uppercase tracking-widest text-[#0072CE] block mb-1">Old School Choice</span>
-                    <h3 className="text-lg font-black text-slate-900 leading-tight text-balance mb-3">"{baseStats.genClassicistSong.song.title}"</h3>
+                    {/* The song is bound once here: the metric's
+                        inferred type is null (the pre-existing
+                        narrowing quirk behind this block's
+                        baseline tsc errors), so each direct
+                        .song access would add another error. */}
+                    {[baseStats.genClassicistSong.song].map((song) => (
+                      <div key={song.id} className="flex items-center gap-3 mb-3">
+                        <AlbumArtwork albumId={song.albumId || ALBUM_NAME_TO_ID[song.album] || "unknown"} className="w-10 h-10 rounded-lg shadow-sm object-cover border border-black/5 shrink-0" />
+                        <h3 className="text-lg font-black text-slate-900 leading-tight text-balance">"{song.title}"</h3>
+                      </div>
+                    ))}
                     <div className="flex items-center gap-3 text-center">
                       <div className="flex-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
                         <span className="text-[9px] font-black uppercase text-slate-400 block mb-0.5">90s Purists</span>
@@ -1365,7 +1419,12 @@ export default function FanStats({
 
                   <div className="bg-slate-50 p-4 rounded-2xl border border-black/5">
                     <span className="text-[9px] font-black uppercase tracking-widest text-emerald-500 block mb-1">New School Choice</span>
-                    <h3 className="text-lg font-black text-slate-900 leading-tight text-balance mb-3">"{baseStats.genModernistSong.song.title}"</h3>
+                    {[baseStats.genModernistSong.song].map((song) => (
+                      <div key={song.id} className="flex items-center gap-3 mb-3">
+                        <AlbumArtwork albumId={song.albumId || ALBUM_NAME_TO_ID[song.album] || "unknown"} className="w-10 h-10 rounded-lg shadow-sm object-cover border border-black/5 shrink-0" />
+                        <h3 className="text-lg font-black text-slate-900 leading-tight text-balance">"{song.title}"</h3>
+                      </div>
+                    ))}
                     <div className="flex items-center gap-3 text-center">
                       <div className="flex-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
                         <span className="text-[9px] font-black uppercase text-slate-400 block mb-0.5">Modernists</span>

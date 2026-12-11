@@ -17,7 +17,7 @@ import {
   BUCKET_CONFIG,
   getAlbumThemeByName,
 } from '../data/constants';
-import { FlyingWIcon, AlbumArtwork, SHARE_BUTTON_CLASS } from './SharedUI';
+import { FlyingWIcon, AlbumArtwork, RankChip, SHARE_BUTTON_CLASS } from './SharedUI';
 import { encodeShareData } from '@/utils/shareHelper';
 import { ShareablesGallery } from './shareables';
 import { handFont } from './shareables/fonts';
@@ -186,14 +186,14 @@ function FanhoodStop({
 
   if (display) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl text-center">
-        <p className="text-[10px] font-black uppercase tracking-widest text-amber-300 block mb-3">
+      <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] text-center">
+        <p className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-3">
           Can You Get Back to the Shack?
         </p>
-        <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+        <h3 className="text-3xl sm:text-4xl font-black text-[#0C1220] tracking-tight">
           {youreAtPhrase(display.stop)}
         </h3>
-        <p className="mt-2 text-sm font-black text-[#7dd3fc] uppercase tracking-widest">
+        <p className="mt-2 text-sm font-black text-[#0072CE] uppercase tracking-widest">
           {display.depth.toLocaleString()} points
         </p>
         <p className="mt-3 text-xs font-bold uppercase tracking-widest text-slate-500">
@@ -212,7 +212,7 @@ function FanhoodStop({
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] text-center">
+    <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] text-center">
       <p className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-3">
         Can You Get Back to the Shack?
       </p>
@@ -1094,7 +1094,7 @@ export default function Step4Wrapped({
             title in outlined white display type, and the tagline on a
             gold plaque. No halftone dots in the header (owner's call). */}
         <div
-          className="relative overflow-hidden rounded-[28px] border border-black/10 px-4 pb-[30px] pt-[34px] text-center shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
+          className="relative overflow-hidden rounded-2xl border border-black/10 px-4 pb-[30px] pt-[34px] text-center shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
           style={{ backgroundColor: POSTER_BLUE }}
         >
           <FlyingWHands className="pointer-events-none absolute left-1/2 top-[-14px] h-auto w-[118%] max-w-none -translate-x-1/2 opacity-[0.34]" />
@@ -1125,7 +1125,7 @@ export default function Step4Wrapped({
             it sharpens as more songs get sorted. Plain, not
             apologetic. At 25+ rated the note does not render. */}
         {ratedCount < 25 && (
-          <div className="max-w-2xl mx-auto w-full bg-white border border-slate-200 rounded-[28px] px-5 py-[18px] text-center shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+          <div className="max-w-2xl mx-auto w-full bg-white border border-black/5 rounded-2xl px-5 py-[18px] text-center shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
             <p className="text-sm font-semibold text-[#3D4A63] leading-relaxed">
               This Thread is built on the {ratedCount} song
               {ratedCount === 1 ? '' : 's'} you&apos;ve rated so far. It
@@ -1145,12 +1145,21 @@ export default function Step4Wrapped({
           {/* ANTHEM CARD — poster treatment (owner-approved mock,
               Nov 9): white card, ink frame, gold strip eyebrow, the
               album line carrying the album's color chip. */}
-          <div className="lg:col-span-7 bg-white rounded-[28px] border border-slate-200 shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-8 py-[34px] sm:px-10 sm:py-[42px] text-center flex flex-col items-center justify-center">
+          <div className="lg:col-span-7 bg-white rounded-2xl border border-black/5 shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-8 py-[34px] sm:px-10 sm:py-[42px] text-center flex flex-col items-center justify-center">
             <span className="inline-block -rotate-1 rounded-[11px] border-[3px] border-[#0C1220] bg-[#FFC72C] px-4 py-1 shadow-[3px_3px_0_rgba(12,18,32,0.85)] mb-5">
               <span className={`font-black text-[15px] uppercase tracking-wide text-[#0C1220]`}>
                 Your Anthem
               </span>
             </span>
+
+            {top10[0] && (
+              <AlbumArtwork
+                albumId={
+                  top10[0].albumId || ALBUM_NAME_TO_ID[top10[0].album] || 'unknown'
+                }
+                className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover shadow-[0_14px_30px_rgba(12,18,32,0.08)] border border-black/5 mb-5"
+              />
+            )}
 
             <h2 className={`font-black text-4xl sm:text-6xl lg:text-7xl text-[#0C1220] leading-[1.04] mb-3`}>
               "{top10[0]?.title || 'Undecided'}"
@@ -1178,12 +1187,12 @@ export default function Step4Wrapped({
 
           {/* VIBE ENCAPSULATED CARD — poster treatment: white card,
               ink frame, the GIF inside an ink-bordered frame. */}
-          <div className="lg:col-span-5 bg-white rounded-[28px] border border-slate-200 shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-5 py-[22px] sm:px-6 sm:py-[26px] text-center flex flex-col justify-center overflow-hidden">
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-black/5 shadow-[0_14px_30px_rgba(12,18,32,0.08)] px-5 py-[22px] sm:px-6 sm:py-[26px] text-center flex flex-col justify-center overflow-hidden">
             <h3 className={`font-black text-[29px] text-[#0C1220] leading-tight mb-4`}>
               Your Vibe, Encapsulated
             </h3>
 
-            <div className="w-full aspect-video rounded-[14px] overflow-hidden border border-slate-200 flex-1">
+            <div className="w-full aspect-video rounded-[14px] overflow-hidden border border-black/5 flex-1">
               <img
                 src={stats.finalGif}
                 alt="Weezer Vibe"
@@ -1207,7 +1216,7 @@ export default function Step4Wrapped({
               <button
                 onClick={() => scrollToArch(Math.max(0, activeArchIndex - 1))}
                 disabled={activeArchIndex === 0}
-                className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-slate-200 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
+                className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-black/5 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
               >
                 ←
               </button>
@@ -1218,7 +1227,7 @@ export default function Step4Wrapped({
                   )
                 }
                 disabled={activeArchIndex === stats.scoredArchetypes.length - 1}
-                className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-slate-200 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
+                className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-black/5 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
               >
                 →
               </button>
@@ -1233,18 +1242,18 @@ export default function Step4Wrapped({
             {stats.scoredArchetypes.map((arch, idx) => (
                 <div
                   key={arch.id}
-                  className={`w-[88vw] sm:w-[380px] lg:w-[420px] shrink-0 snap-center rounded-3xl p-6 sm:p-8 text-center border-2 transition-all relative overflow-hidden flex flex-col justify-center ${
+                  className={`w-[88vw] sm:w-[380px] lg:w-[420px] shrink-0 snap-center rounded-2xl p-6 sm:p-8 text-center transition-all relative overflow-hidden flex flex-col justify-center shadow-[0_14px_30px_rgba(12,18,32,0.08)] ${
                     idx === 0
-                      ? 'bg-slate-900 text-white border-[#0072CE] shadow-xl'
-                      : 'bg-white border-slate-200 text-slate-900 shadow-xs opacity-90'
+                      ? 'bg-[#0072CE] text-white'
+                      : 'bg-white border border-black/5 text-slate-900 opacity-90'
                   }`}
                 >
                   {idx === 0 ? (
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-950 text-[10px] font-black uppercase px-4 py-1.5 rounded-full tracking-widest z-10 whitespace-nowrap">
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#FFC72C] text-[#0C1220] text-[10px] font-black uppercase px-4 py-1.5 rounded-full tracking-widest z-10 whitespace-nowrap">
                       Your Match
                     </div>
                   ) : (
-                    <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-100 text-slate-700 text-[9px] font-black uppercase px-3 py-1 rounded-full tracking-widest shadow-2xs z-10 whitespace-nowrap border border-slate-200">
+                    <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-100 text-slate-700 text-[9px] font-black uppercase px-3 py-1 rounded-full tracking-widest shadow-2xs z-10 whitespace-nowrap border border-black/5">
                       {Math.round(arch.score)}% Similarity
                     </div>
                   )}
@@ -1293,7 +1302,7 @@ export default function Step4Wrapped({
 
         {/* THE CORE FOUR */}
         {stats.coreFour.length === 4 && (
-          <div className="bg-white text-slate-950 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+          <div className="bg-white text-slate-950 border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
             <h3 className={`font-black text-2xl sm:text-3xl leading-tight text-center tracking-wide text-[#0C1220] mb-3 truncate`}>
               The Core Four
             </h3>
@@ -1312,7 +1321,7 @@ export default function Step4Wrapped({
 
                 return (
                   <div key={i} className="flex flex-col text-center group">
-                    <div className="w-full aspect-square rounded-xl shadow-md overflow-hidden mb-3 border border-slate-200 relative bg-slate-800 group-hover:scale-105 transition-transform duration-300">
+                    <div className="w-full aspect-square rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] overflow-hidden mb-3 border border-black/5 relative bg-slate-800 group-hover:scale-105 transition-transform duration-300">
                       <AlbumArtwork
                         albumId={resolvedId}
                         className="w-full h-full object-cover"
@@ -1321,7 +1330,7 @@ export default function Step4Wrapped({
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent" />
 
                       <div className="absolute bottom-2 left-2 right-2 text-left">
-                        <span className="text-[9px] font-black uppercase text-amber-400 block tracking-wider drop-shadow-md">
+                        <span className="text-[9px] font-black uppercase text-[#FFC72C] block tracking-wider drop-shadow-md">
                           {item.label}
                         </span>
 
@@ -1344,7 +1353,7 @@ export default function Step4Wrapped({
         {/* 3. TASTE DNA & 4. THE GREAT DEBATE */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           {/* TASTE DNA */}
-          <div className="bg-white text-slate-950 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
+          <div className="bg-white text-slate-950 border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
             <div>
               <div className="text-center mb-8">
                 <h3 className={`font-black text-2xl sm:text-3xl leading-tight tracking-wide text-[#0C1220] mb-2 truncate`}>
@@ -1421,7 +1430,7 @@ export default function Step4Wrapped({
           </div>
 
           {/* THE GREAT DEBATE */}
-          <div className="bg-white text-slate-950 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] relative overflow-hidden flex flex-col justify-between">
+          <div className="bg-white text-slate-950 border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] relative overflow-hidden flex flex-col justify-between">
             <div>
               <h3 className={`font-black text-2xl sm:text-3xl leading-tight text-center tracking-wide text-[#0C1220] mb-3 truncate`}>
                 The Great Debate
@@ -1442,7 +1451,7 @@ export default function Step4Wrapped({
                 </h4>
               </div>
 
-              <div className="relative h-6 bg-slate-100 rounded-full mb-8 border border-slate-200 flex items-center mt-2 mx-4">
+              <div className="relative h-6 bg-slate-100 rounded-full mb-8 border border-black/5 flex items-center mt-2 mx-4">
                 <div className="absolute left-1/2 top-[-10px] bottom-[-10px] w-[3px] bg-slate-300 z-0 -translate-x-1/2 rounded-full" />
 
                 <div className="absolute left-0 w-6 h-6 bg-[#0072CE] rounded-full z-10 -translate-x-3 shadow-md border-2 border-white" />
@@ -1483,7 +1492,7 @@ export default function Step4Wrapped({
               </div>
             </div>
 
-            <div className="text-center text-sm font-black text-slate-700 uppercase tracking-widest bg-slate-50 py-4 px-2 rounded-xl border border-slate-200 shadow-2xs">
+            <div className="text-center text-sm font-black text-slate-700 uppercase tracking-widest bg-slate-50 py-4 px-2 rounded-xl border border-black/5 shadow-2xs">
               {stats.debateDescriptor}
             </div>
           </div>
@@ -1502,7 +1511,7 @@ export default function Step4Wrapped({
                 <button
                   onClick={() => scrollToEra(Math.max(0, activeEraIndex - 1))}
                   disabled={activeEraIndex === 0}
-                  className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-slate-200 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
+                  className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-black/5 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
                 >
                   ←
                 </button>
@@ -1513,7 +1522,7 @@ export default function Step4Wrapped({
                     )
                   }
                   disabled={activeEraIndex === stats.sortedEras.length - 1}
-                  className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-slate-200 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
+                  className="w-10 h-10 rounded-full bg-white hover:bg-slate-100 text-[#0C1220] flex items-center justify-center font-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border border-black/5 shadow-[0_2px_8px_rgba(12,18,32,0.08)]"
                 >
                   →
                 </button>
@@ -1532,7 +1541,7 @@ export default function Step4Wrapped({
               {stats.sortedEras.map((era, idx) => (
                   <div
                     key={era.id}
-                    className={`w-[85vw] sm:w-[360px] lg:w-[400px] shrink-0 snap-center rounded-3xl p-6 sm:p-8 transition-all relative overflow-hidden flex flex-col justify-between shadow-md ${
+                    className={`w-[85vw] sm:w-[360px] lg:w-[400px] shrink-0 snap-center rounded-2xl p-6 sm:p-8 transition-all relative overflow-hidden flex flex-col justify-between shadow-[0_14px_30px_rgba(12,18,32,0.08)] ${
                       idx !== 0 && 'opacity-90'
                     }`}
                     style={{ backgroundColor: era.color }}
@@ -1598,7 +1607,7 @@ export default function Step4Wrapped({
         {/* TEMPORAL LOYALTY, INDEPENDENCE INDEX, LISTENING AGE */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           {/* TEMPORAL LOYALTY CURVE */}
-          <div className="bg-white text-slate-950 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
+          <div className="bg-white text-slate-950 border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
             <div>
               <div className="text-center mb-6">
                 <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 block mb-1">
@@ -1614,7 +1623,7 @@ export default function Step4Wrapped({
                 </p>
               </div>
 
-              <div className="flex items-end justify-between gap-2 h-32 mt-8 mb-2 px-2 border-b-2 border-slate-200 pb-2">
+              <div className="flex items-end justify-between gap-2 h-32 mt-8 mb-2 px-2 border-b-2 border-black/5 pb-2">
                 {Object.entries(stats.temporalBins).map(([label, count]) => {
                   const maxVal = Math.max(...Object.values(stats.temporalBins), 1);
                   const heightPct = (count / maxVal) * 100;
@@ -1644,7 +1653,7 @@ export default function Step4Wrapped({
           </div>
 
           {/* INDEPENDENCE INDEX */}
-          <div className="bg-white text-slate-950 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
+          <div className="bg-white text-slate-950 border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
             <div>
               <h3 className={`font-black text-2xl sm:text-3xl leading-tight text-center tracking-wide text-[#0C1220] mb-2 truncate`}>
                 Independence Index
@@ -1680,7 +1689,7 @@ export default function Step4Wrapped({
                   )}
                 </>
               ) : (
-                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center">
+                <div className="bg-slate-50 border border-black/5 rounded-2xl p-6 text-center">
                   <p className="text-xs font-bold text-slate-500">
                     Need at least 2 shared ranked songs with the community to
                     compute Independence Index.
@@ -1694,17 +1703,17 @@ export default function Step4Wrapped({
         {/* 6. LISTENING AGE & CONSISTENCY INDEX */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           {/* LISTENING AGE */}
-          <div className="bg-gradient-to-br from-indigo-900 to-slate-900 border border-indigo-800 rounded-3xl p-8 sm:p-10 shadow-xl relative overflow-hidden flex flex-col items-center justify-center">
-            <h3 className="text-3xl sm:text-4xl font-black text-white mb-6 tracking-tight text-center">
+          <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] relative overflow-hidden flex flex-col items-center justify-center">
+            <h3 className="text-3xl sm:text-4xl font-black text-[#0C1220] mb-6 tracking-tight text-center">
               Listening Age
             </h3>
 
-            <span className="text-[11px] font-black uppercase tracking-widest text-indigo-300 block mb-6 text-center leading-relaxed">
+            <span className="text-[11px] font-black uppercase tracking-widest text-[#0072CE] block mb-6 text-center leading-relaxed">
               You listen to Weezer as if you are
             </span>
 
-            <div className="inline-flex flex-col items-center justify-center w-32 h-32 bg-white rounded-full shadow-[0_0_40px_rgba(255,255,255,0.2)] mb-6">
-              <span className="text-5xl font-black text-slate-900 tracking-tighter -mt-1">
+            <div className="inline-flex flex-col items-center justify-center w-32 h-32 bg-[#E9F4FC] rounded-full shadow-[0_14px_30px_rgba(12,18,32,0.08)] mb-6">
+              <span className="text-5xl font-black text-[#0C1220] tracking-tighter -mt-1">
                 {stats.listeningAge}
               </span>
 
@@ -1714,8 +1723,8 @@ export default function Step4Wrapped({
             </div>
 
             {ageComment && (
-              <div className="bg-indigo-950/80 border border-indigo-700/60 rounded-2xl p-4 max-w-sm text-center">
-                <p className="text-xs font-bold text-indigo-200 leading-relaxed">
+              <div className="bg-[#E9F4FC] border border-black/5 rounded-2xl p-4 max-w-sm text-center">
+                <p className="text-xs font-bold text-[#3D4A63] leading-relaxed">
                   💡 {ageComment}
                 </p>
               </div>
@@ -1724,34 +1733,34 @@ export default function Step4Wrapped({
 
           {/* THE CONSISTENCY INDEX */}
           {stats.mostConsistentAlbum ? (
-            <div className="bg-indigo-950 border border-indigo-900 rounded-3xl p-6 sm:p-8 shadow-xl text-center overflow-hidden flex flex-col justify-between">
+            <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] text-center overflow-hidden flex flex-col justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 block mb-3">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-3">
                   The Consistency Index
                 </span>
 
-                <h3 className="text-xl sm:text-3xl font-black text-white mb-4 tracking-tight leading-snug">
+                <h3 className="text-xl sm:text-3xl font-black text-[#0C1220] mb-4 tracking-tight leading-snug">
                   You Don&apos;t Just Love the Hits — You Love the Album.
                 </h3>
 
-                <p className="text-sm font-bold text-indigo-300 mb-8 max-w-sm mx-auto">
+                <p className="text-sm font-bold text-[#3D4A63] mb-8 max-w-sm mx-auto">
                   Your most consistent album — nearly every track a Banger or
                   Slap.
                 </p>
               </div>
 
-              <div className="bg-indigo-900 rounded-2xl p-4 flex items-center justify-center gap-4 border border-indigo-800 shadow-inner max-w-md mx-auto w-full">
+              <div className="bg-[#E9F4FC] rounded-2xl p-4 flex items-center justify-center gap-4 border border-black/5 max-w-md mx-auto w-full">
                 <AlbumArtwork
                   albumId={stats.mostConsistentAlbum.id}
                   className="w-16 h-16 rounded-md shadow-md object-cover"
                 />
 
                 <div className="text-left">
-                  <h4 className="text-lg font-black text-white">
+                  <h4 className="text-lg font-black text-[#0C1220]">
                     {stats.mostConsistentAlbum.name}
                   </h4>
 
-                  <p className="text-xs font-bold text-indigo-300 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-[#3D4A63] uppercase tracking-wider">
                     {stats.mostConsistentAlbum.count} Tracks Rated
                   </p>
                 </div>
@@ -1762,8 +1771,8 @@ export default function Step4Wrapped({
 
         {/* THE ROAST (only renders when a roast condition is true) */}
         {stats.roastLine && (
-          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 sm:p-8 shadow-sm text-center">
-            <span className="text-[10px] font-black uppercase tracking-widest text-amber-600 block mb-2">
+          <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] text-center">
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-2">
               The Roast
             </span>
             <p className="text-lg sm:text-xl font-black text-slate-900 leading-snug max-w-xl mx-auto">
@@ -1776,18 +1785,18 @@ export default function Step4Wrapped({
         {(stats.biggestBetrayal || stats.hiddenGem) && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {stats.biggestBetrayal ? (
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between">
+              <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
                 <div>
-                  <h3 className="text-2xl sm:text-3xl font-black text-center text-white mb-1 tracking-tight">
+                  <h3 className="text-2xl sm:text-3xl font-black text-center text-[#0C1220] mb-1 tracking-tight">
                     The Betrayal
                   </h3>
 
-                  <p className="text-xs font-bold text-center text-slate-400 mb-6">
+                  <p className="text-xs font-bold text-center text-[#3D4A63] mb-6">
                     You ranked a fan favorite way lower.
                   </p>
 
-                  <div className="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-inner flex flex-col items-center text-center">
-                    <span className="text-xl font-black text-white mb-4 px-2">
+                  <div className="bg-[#E9F4FC] p-5 rounded-2xl border border-black/5 flex flex-col items-center text-center">
+                    <span className="text-xl font-black text-[#0C1220] mb-4 px-2">
                       {stats.biggestBetrayal.song.title}
                     </span>
 
@@ -1802,14 +1811,14 @@ export default function Step4Wrapped({
                         </span>
                       </div>
 
-                      <div className="text-slate-600 font-black text-xl">→</div>
+                      <div className="text-slate-400 font-black text-xl">→</div>
 
                       <div className="flex flex-col items-center w-2/5">
-                        <span className="text-[9px] font-black uppercase text-amber-400 mb-1">
+                        <span className="text-[9px] font-black uppercase text-[#0072CE] mb-1">
                           Your Rank
                         </span>
 
-                        <span className="text-2xl sm:text-3xl font-black text-amber-400">
+                        <span className="text-2xl sm:text-3xl font-black text-[#0072CE]">
                           #{stats.biggestBetrayal.uRank}
                         </span>
                       </div>
@@ -1820,7 +1829,7 @@ export default function Step4Wrapped({
             ) : null}
 
             {stats.hiddenGem ? (
-              <div className="bg-[#0072CE] border border-blue-500 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between">
+              <div className="bg-[#0072CE] rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col justify-between">
                 <div>
                   <h3 className="text-2xl sm:text-3xl font-black text-center text-white mb-1 tracking-tight">
                     The Hidden Gem
@@ -1868,7 +1877,7 @@ export default function Step4Wrapped({
         {/* 9. TOP 10 SETLIST & 11. ALBUM POWER RANKINGS */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* TOP 10 SETLIST */}
-          <div className="bg-white text-slate-950 border border-slate-200 rounded-[28px] px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+          <div className="bg-white text-slate-950 border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
             <div className="mb-6 border-b border-slate-100 pb-4 text-center">
               <h3 className={`font-black text-2xl sm:text-3xl leading-tight tracking-wide text-[#0C1220] truncate`}>
                 Top 10 Tracks
@@ -1888,8 +1897,13 @@ export default function Step4Wrapped({
                     {i + 1}.
                   </span>
 
+                  <AlbumArtwork
+                    albumId={song.albumId || ALBUM_NAME_TO_ID[song.album] || 'unknown'}
+                    className="w-10 h-10 rounded-lg object-cover border border-black/5 shrink-0"
+                  />
+
                   <div className="min-w-0 flex-1 border-b border-slate-100 pb-2">
-                    <h4 className="text-sm font-extrabold text-slate-900 truncate">
+                    <h4 className="text-sm font-extrabold text-slate-900">
                       {song.title}
                     </h4>
 
@@ -1904,19 +1918,19 @@ export default function Step4Wrapped({
           </div>
 
           {/* ALBUM POWER RANKINGS */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl">
-            <div className="mb-6 border-b border-slate-800 pb-4 flex flex-col items-center text-center">
-              <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white mb-2 truncate">
+          <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+            <div className="mb-6 border-b border-slate-100 pb-4 flex flex-col items-center text-center">
+              <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0C1220] mb-2 truncate">
                 Top Albums
               </h3>
 
-              <p className="text-xs font-bold text-slate-400 truncate mb-4">
+              <p className="text-xs font-bold text-[#3D4A63] truncate mb-4">
                 Album sentiment, adjusted for catalog size.
               </p>
 
               <button
                 onClick={() => setShowAllAlbums(!showAllAlbums)}
-                className="text-[10px] font-black uppercase text-[#0072CE] bg-blue-950 hover:bg-blue-900 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+                className="text-[10px] font-black uppercase text-[#0072CE] bg-[#E9F4FC] hover:bg-[#CDE8FA] px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
               >
                 {showAllAlbums ? 'Show Less' : 'Show All'}
               </button>
@@ -1927,13 +1941,13 @@ export default function Step4Wrapped({
                 <div key={album.name} className="flex items-center gap-4">
                   <span
                     className={`text-xl font-black w-5 text-center shrink-0 ${
-                      i === 0 ? 'text-amber-400' : 'text-slate-600'
+                      i === 0 ? 'text-[#0072CE]' : 'text-slate-400'
                     }`}
                   >
                     {i + 1}
                   </span>
 
-                  <div className="w-12 h-12 bg-slate-800 rounded-md shrink-0 shadow-lg border border-slate-700 overflow-hidden relative flex items-center justify-center">
+                  <div className="w-12 h-12 bg-slate-100 rounded-md shrink-0 shadow-[0_2px_8px_rgba(12,18,32,0.08)] border border-black/5 overflow-hidden relative flex items-center justify-center">
                     <AlbumArtwork
                       albumId={album.id}
                       className="absolute inset-0 w-full h-full object-cover z-10"
@@ -1942,7 +1956,7 @@ export default function Step4Wrapped({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between items-end mb-1">
-                      <h4 className="text-sm font-bold text-white truncate pr-2">
+                      <h4 className="text-sm font-bold text-[#0C1220] truncate pr-2">
                         {album.name}
                       </h4>
 
@@ -1951,7 +1965,7 @@ export default function Step4Wrapped({
                       </span>
                     </div>
 
-                    <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -1968,7 +1982,7 @@ export default function Step4Wrapped({
             {!showAllAlbums && stats.rankedAlbums.length > 5 && (
               <button
                 onClick={() => setShowAllAlbums(true)}
-                className="w-full mt-6 text-[10px] font-black uppercase text-slate-400 hover:text-white border border-slate-700 hover:border-slate-500 py-2.5 rounded-xl transition-colors cursor-pointer"
+                className="w-full mt-6 text-[10px] font-black uppercase text-[#3D4A63] hover:text-[#0C1220] border border-black/10 hover:border-black/20 py-2.5 rounded-xl transition-colors cursor-pointer"
               >
                 Show Full Catalog ↓
               </button>
@@ -2091,7 +2105,7 @@ function AlbumTrackCards({
           return (
             <div
               key={album.id}
-              className="w-[85vw] sm:w-[320px] h-[480px] shrink-0 snap-start bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl flex flex-col"
+              className="w-[85vw] sm:w-[320px] h-[480px] shrink-0 snap-start bg-white border border-black/5 rounded-2xl overflow-hidden shadow-[0_14px_30px_rgba(12,18,32,0.08)] flex flex-col"
             >
               <div
                 className="px-5 py-4 flex items-start justify-between gap-3"
@@ -2133,19 +2147,17 @@ function AlbumTrackCards({
                       </span>
                       <span
                         className={`flex-1 min-w-0 text-[13px] font-semibold leading-snug ${
-                          bucket ? 'text-white' : 'text-slate-500'
+                          bucket ? 'text-[#0C1220]' : 'text-slate-400'
                         }`}
                       >
                         {song.title}
                       </span>
                       {bucket === 'unknown' ? (
-                        <span className="text-[10px] font-bold text-slate-500 shrink-0">
+                        <span className="text-[10px] font-bold text-slate-400 shrink-0">
                           don&rsquo;t know it
                         </span>
                       ) : ranked && rank !== undefined ? (
-                        <span className="shrink-0 inline-flex items-center justify-center min-w-9 h-6 px-1.5 rounded-md bg-[#0072CE] text-white text-[11px] font-black">
-                          #{rank}
-                        </span>
+                        <RankChip rank={rank} size="sm" />
                       ) : bucket && isRealBucket(bucket) ? (
                         <span
                           className="shrink-0 text-base leading-none"
@@ -2154,7 +2166,7 @@ function AlbumTrackCards({
                           {BUCKET_CONFIG[bucket].emoji}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-slate-600 shrink-0">
+                        <span className="text-[10px] font-bold text-slate-400 shrink-0">
                           not sorted
                         </span>
                       )}
@@ -2269,14 +2281,14 @@ function SmartShareModule({ stats, top10, userProfile }: any) {
 
   return (
     <div className="pt-2">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl text-center">
-        <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-2">
+      <div className="bg-white border border-black/5 rounded-2xl px-6 py-[26px] sm:px-8 sm:py-[34px] shadow-[0_14px_30px_rgba(12,18,32,0.08)] text-center">
+        <span className="text-[10px] font-black uppercase tracking-widest text-[#0072CE] block mb-2">
           Challenge Your Friends
         </span>
-        <h3 className="text-3xl font-black text-white tracking-tight mb-4">
+        <h3 className="text-3xl font-black text-[#0C1220] tracking-tight mb-4">
           Who Has Better Taste?
         </h3>
-        <p className="text-sm font-bold text-slate-400 max-w-sm mx-auto mb-8">
+        <p className="text-sm font-bold text-[#3D4A63] max-w-sm mx-auto mb-8">
           Instantly share your Weezer Taste DNA card to Instagram, Facebook, X, or text message.
         </p>
 
@@ -2302,7 +2314,7 @@ function SmartShareModule({ stats, top10, userProfile }: any) {
           onClick={() => setShowFallback(false)}
         >
           <div
-            className="bg-white text-slate-950 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4"
+            className="bg-white text-slate-950 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between items-center mb-2">
@@ -2316,7 +2328,7 @@ function SmartShareModule({ stats, top10, userProfile }: any) {
               </button>
             </div>
 
-            <div className="rounded-xl overflow-hidden border border-slate-200 mb-4 bg-slate-100 aspect-[1200/630]">
+            <div className="rounded-xl overflow-hidden border border-black/5 mb-4 bg-slate-100 aspect-[1200/630]">
               <img src={ogImageUrl} alt="Your Preview" className="w-full h-full object-cover" />
             </div>
 

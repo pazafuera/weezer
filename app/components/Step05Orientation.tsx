@@ -3,12 +3,7 @@
 import React, { useEffect } from 'react';
 import { useWeezer } from '../context/WeezerContext';
 import { ALBUM_COLORS, ALBUM_NAME_TO_ID } from '../data/constants';
-import {
-  AlbumArtwork,
-  CARD_GRAY,
-  GhostCover,
-  coverForAlbum,
-} from './SharedUI';
+import { AlbumArtwork } from './SharedUI';
 
 // The overall process (owner direction, Oct 17): orient on the
 // journey — sort, refine, Thread. The buckets themselves are
@@ -39,31 +34,20 @@ const DISC_STYLES: string[] = [
 const BLUE_ALBUM = 'The Blue Album';
 const PINKERTON = 'Pinkerton';
 
-/** One half of the lead face-off: the album's cover hazed
- *  over CARD_GRAY with the sharp cover standing on it — the
- *  deck face-off's visual language (SharedUI's GhostCover),
- *  at rest. */
-function FaceOffHalf({
-  cover,
-  albumId,
-}: {
-  cover: string | null;
-  albumId: string | undefined;
-}) {
+/** One half of the lead face-off: the album's sharp cover
+ *  standing directly in the white card (Mark, Dec 10, 2026 —
+ *  a dark haze zone nested inside the white card read as one
+ *  rounded box too many; the deck keeps its full-bleed haze,
+ *  this card doesn't). */
+function FaceOffHalf({ albumId }: { albumId: string | undefined }) {
   return (
-    <div
-      className="relative flex-1 overflow-hidden rounded-2xl"
-      style={{ backgroundColor: CARD_GRAY }}
-    >
-      <GhostCover cover={cover} />
-      <div className="relative flex items-center justify-center p-3 sm:p-4">
-        {albumId && (
-          <AlbumArtwork
-            albumId={albumId}
-            className="aspect-square w-full max-w-[240px] rounded-2xl object-cover shadow-[0_14px_30px_rgba(12,18,32,0.25)]"
-          />
-        )}
-      </div>
+    <div className="flex flex-1 items-center justify-center">
+      {albumId && (
+        <AlbumArtwork
+          albumId={albumId}
+          className="aspect-square w-full max-w-[240px] rounded-2xl object-cover shadow-[0_14px_30px_rgba(12,18,32,0.25)]"
+        />
+      )}
     </div>
   );
 }
@@ -156,10 +140,10 @@ export default function Step05Orientation() {
       {/* LEAD — "the debate" (Mark's V2 pick, Dec 10, 2026,
           replacing the "How the Project Works" header): the
           question the whole project answers, the two covers
-          facing off in the deck's visual language, and — once
-          the user has a top 10 of their own — their split. */}
+          facing off, and — once the user has a top 10 of
+          their own — their split. */}
       <div className="text-center pt-2">
-        <h1 className="text-4xl sm:text-5xl font-black text-[#0C1220] tracking-wide">
+        <h1 className="whitespace-nowrap text-[32px] font-black text-[#0C1220] sm:text-5xl sm:tracking-wide">
           Blue or Pinkerton?
         </h1>
         <p className="mt-2 text-base sm:text-lg font-semibold text-slate-500">
@@ -167,18 +151,13 @@ export default function Step05Orientation() {
         </p>
       </div>
 
-      {/* FACE-OFF CARD — Blue vs Pinkerton, hazy fills and
-          sharp covers, the gold VS badge on the seam. */}
+      {/* FACE-OFF CARD — Blue vs Pinkerton, the two sharp
+          covers side by side in the white card, the gold VS
+          badge on the seam. */}
       <div className="relative bg-white rounded-2xl shadow-[0_14px_30px_rgba(12,18,32,0.08)] p-3 sm:p-4">
         <div className="flex gap-2 sm:gap-3">
-          <FaceOffHalf
-            cover={coverForAlbum(BLUE_ALBUM)}
-            albumId={ALBUM_NAME_TO_ID[BLUE_ALBUM]}
-          />
-          <FaceOffHalf
-            cover={coverForAlbum(PINKERTON)}
-            albumId={ALBUM_NAME_TO_ID[PINKERTON]}
-          />
+          <FaceOffHalf albumId={ALBUM_NAME_TO_ID[BLUE_ALBUM]} />
+          <FaceOffHalf albumId={ALBUM_NAME_TO_ID[PINKERTON]} />
         </div>
         <span className="absolute left-1/2 top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#FFC72C] text-sm font-black text-[#0C1220] shadow-[0_4px_12px_rgba(12,18,32,0.20)]">
           VS

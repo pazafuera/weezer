@@ -27,8 +27,9 @@ import {
   countCategorizedSongs,
   getProgressState,
 } from '../context/WeezerContext';
-import type { AppStep } from '../context/WeezerContext';
+import type { AppStep, TriageValue } from '../context/WeezerContext';
 import { FULL_SONG_POOL } from '../data/constants';
+import type { Song } from '../data/constants';
 import {
   LORE_GAMES,
   TOTAL_STOPS,
@@ -49,6 +50,28 @@ import { ERAS } from './shareables/EraDnaCard';
 import WeezerOnboardingModal from './WeezerOnboardingModal';
 
 const TOTAL_SONGS = FULL_SONG_POOL.length;
+
+/** The fan's #1 cover for the feature cards' haze bands —
+ *  the same derivation GarageHero uses for its backdrop:
+ *  the first top-bucket song in master-list order, falling
+ *  back to the first ranked song; null when nothing is
+ *  ranked yet (the band then renders its scrim alone over
+ *  the gray base, exactly like the hero's empty state). */
+function topSongCover(
+  masterList: Song[],
+  triageMap: Record<string, TriageValue>
+): string | null {
+  const top =
+    masterList.find(
+      (s) => triageMap[s.id] === 'banger' || triageMap[s.id] === 'slaps'
+    ) ??
+    masterList.find((s) => {
+      const v = triageMap[s.id];
+      return v !== undefined && v !== 'unknown';
+    }) ??
+    null;
+  return top ? coverFor(top) : null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Shared bits                                                         */
@@ -734,6 +757,10 @@ function ThreadSection() {
   const { userId, triageMap, masterList, navigateTo } = useWeezer();
   const progress = getProgressState(triageMap, masterList);
   const categorized = countCategorizedSongs(triageMap);
+  // The unlocked card's haze band stands on the fan's #1
+  // cover — the hero's treatment, so the card doesn't read
+  // as a blank white box (Mark, Dec 10, 2026).
+  const threadCover = topSongCover(masterList, triageMap);
   const isSortingComplete = categorized >= TOTAL_SONGS;
   const isGuestTeaser = !userId && categorized === 0;
 
@@ -813,11 +840,17 @@ function ThreadSection() {
       <button
         type="button"
         onClick={() => navigateTo('wrapped')}
-        className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border border-black/5 bg-white p-[32px_26px] text-left text-[#0C1220] ${POSTER_CARD_SHADOW} sm:p-[36px_30px]`}
+        className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border border-black/5 bg-white text-left text-[#0C1220] ${POSTER_CARD_SHADOW}`}
       >
-        <span className="relative block">
+        <span
+          className="relative block h-24 overflow-hidden sm:h-28"
+          style={{ backgroundColor: CARD_GRAY }}
+        >
+          <CoverHazeBackdrop cover={threadCover} />
+        </span>
+        <span className="relative block p-[26px] pt-[22px] sm:p-[30px] sm:pt-[24px]">
           <span
-            className="mt-[10px] block max-w-[26ch] text-[clamp(27px,5.4vw,36px)] font-black leading-[1.1] tracking-wide"
+            className="block max-w-[26ch] text-[clamp(27px,5.4vw,36px)] font-black leading-[1.1] tracking-wide"
           >
             Your Sweater Thread
           </span>
@@ -862,23 +895,34 @@ function ThreadSection() {
  *  card's exact pattern so the two read as a matched pair of
  *  doorways — both promoted above the game (Mark, Nov 4, 2026). */
 function FanStatsFeature() {
-  const { navigateTo } = useWeezer();
+  const { triageMap, masterList, navigateTo } = useWeezer();
+  // Same haze band as the Thread card above it — the pair
+  // of feature doorways reads matched (Mark, Dec 10, 2026).
+  const statsCover = topSongCover(masterList, triageMap);
 
   return (
     <button
       type="button"
       onClick={() => navigateTo('fan_stats')}
-      className={`w-full cursor-pointer rounded-2xl border border-black/5 bg-white p-[32px_26px] text-left text-[#0C1220] ${POSTER_CARD_SHADOW} transition-transform duration-150 hover:-translate-y-[3px] sm:p-[36px_30px]`}
+      className={`w-full cursor-pointer overflow-hidden rounded-2xl border border-black/5 bg-white text-left text-[#0C1220] ${POSTER_CARD_SHADOW} transition-transform duration-150 hover:-translate-y-[3px]`}
     >
-      <h2
-        className="text-[clamp(27px,5.4vw,36px)] font-black leading-[1.1] tracking-wide"
+      <span
+        className="relative block h-24 overflow-hidden sm:h-28"
+        style={{ backgroundColor: CARD_GRAY }}
       >
-        Weezerverse
-      </h2>
-      <p className="mb-[18px] mt-[6px] max-w-[44ch] text-[16.5px] font-semibold leading-[1.5] text-[#3D4A63]">
-        See how your taste stacks up against every other fan.
-      </p>
-      <span className={POSTER_BUTTON_SMALL}>Take a look →</span>
+        <CoverHazeBackdrop cover={statsCover} />
+      </span>
+      <span className="relative block p-[26px] pt-[22px] sm:p-[30px] sm:pt-[24px]">
+        <h2
+          className="text-[clamp(27px,5.4vw,36px)] font-black leading-[1.1] tracking-wide"
+        >
+          Weezerverse
+        </h2>
+        <p className="mb-[18px] mt-[6px] max-w-[44ch] text-[16.5px] font-semibold leading-[1.5] text-[#3D4A63]">
+          See how your taste stacks up against every other fan.
+        </p>
+        <span className={POSTER_BUTTON_SMALL}>Take a look →</span>
+      </span>
     </button>
   );
 }
@@ -1090,8 +1134,10 @@ function DestinationsGrid() {
  *  users to the dashboard, so this banner is the landing behavior
  *  that flow depends on. Its onSuccess also pushes the local
  *  rankings to the account (syncRankingsToDatabase). Ported
- *  verbatim (banner classes/copy, modal props, success handler)
- *  so the promotion changes none of it. The modal stays mounted
+ *  with its copy, modal props and success handler unchanged,
+ *  so the promotion changed none of the behavior; the banner's
+ *  own styling moved from the old amber treatment to the
+ *  motif's white card + gold pill in Dec 2026. The modal stays mounted
  *  always, exactly as the old dashboard mounted it; only the
  *  banner is conditional. */
 function ProfileSetupBanner() {
@@ -1121,19 +1167,19 @@ function ProfileSetupBanner() {
       />
 
       {userId && !userProfile?.username && (
-        <div className="bg-amber-50 border border-amber-300/80 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+        <div className={`border border-black/5 bg-white rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${POSTER_CARD_SHADOW}`}>
           <div className="space-y-1">
-            <h3 className="font-extrabold text-amber-950 text-sm sm:text-base">
+            <h3 className="font-extrabold text-[#0C1220] text-sm sm:text-base">
               Claim Your Weezer Song Ranking Username
             </h3>
-            <p className="text-xs font-medium text-amber-900/80 leading-relaxed">
+            <p className="text-xs font-medium text-[#3D4A63] leading-relaxed">
               Set up your profile so you can save rankings and compare with friends.
             </p>
           </div>
 
           <button
             onClick={() => setIsOnboardingOpen(true)}
-            className="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-xs px-4 py-3 rounded-xl transition-all shadow-md cursor-pointer shrink-0 text-center"
+            className="w-full sm:w-auto bg-[#FFC72C] hover:bg-[#FFD257] active:scale-[0.98] text-slate-950 font-black text-xs px-4 py-3 rounded-full transition-all cursor-pointer shrink-0 text-center"
           >
             Setup Profile
           </button>

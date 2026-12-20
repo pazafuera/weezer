@@ -101,6 +101,7 @@ export default function StepSongless() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const playSeqRef = useRef(0);
   const capRef = useRef(step.seconds);
   capRef.current = step.seconds;
 
@@ -111,6 +112,7 @@ export default function StepSongless() {
   );
 
   const stopAudio = () => {
+    playSeqRef.current++;
     if (audioRef.current && !audioRef.current.paused) {
       audioRef.current.pause();
     }
@@ -163,16 +165,25 @@ export default function StepSongless() {
     const url = PREVIEW_MAP[song.id]?.previewUrl;
     if (!url) return;
     window.dispatchEvent(new Event('kill-all-audio'));
+    // Fresh element on every press: a replayed element keeps its old
+    // playhead until the rewind seek lands, so the cap check would kill
+    // the replay instantly. A new element always starts at 0.
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    const audio = new Audio(url);
+    audioRef.current = audio;
+    audioUrlRef.current = url;
+    const seq = ++playSeqRef.current;
+    audio.onended = () => {
+      if (audioRef.current === audio) setIsPlaying(false);
+    };
+    setPlayhead(0);
     try {
-      if (!audioRef.current || audioUrlRef.current !== url) {
-        audioRef.current = new Audio(url);
-        audioUrlRef.current = url;
-        audioRef.current.onended = () => setIsPlaying(false);
+      await audio.play();
+      if (playSeqRef.current === seq && audioRef.current === audio) {
+        setIsPlaying(true);
       }
-      audioRef.current.currentTime = 0;
-      setPlayhead(0);
-      await audioRef.current.play();
-      setIsPlaying(true);
     } catch {
       /* preview failed to load — stay silent */
     }

@@ -1,0 +1,142 @@
+'use client';
+
+/**
+ * Account scores for Name That Intro (public.songless_scores,
+ * migration 20261220_songless_leaderboard.sql).
+ *
+ * One row per player: their best and worst finished runs
+ * (out of 50,000), a running total (average = total / runs),
+ * and a count of finished runs — runs are random, so the
+ * board shows high, low, and average. A run is submitted
+ * when its summary screen lands. The board itself is read
+ * through get_songless_leaderboard() — a SECURITY DEFINER
+ * function that returns only username + high / low / average
+ * for players who have claimed a name, the same posture as
+ * the Shack board (get_fanhood_leaderboard). A guest's runs
+ * sit on their anonymous account, invisible on the board,
+ * until the claim puts a username on that account — nothing
+ * migrates.
+ *
+ * GRACEFUL DEGRADATION IS THE CONTRACT (mirrors fanhoodSync):
+ * until the migration is applied (table/function missing),
+ * offline, or on any other failure, every function here
+ * resolves quietly — [] / null / no-op — and the game behaves
+ * exactly as the local-only version. One attempt per trigger,
+ * no retries, nothing user-visible.
+ */
+
+import { supabase } from '../../utils/supabase';
+
+export interface SonglessBoardRow {
+  username: string;
+  bestScore: number;
+  lowScore: number | null;
+  avgScore: number;
+  runs: number;
+}
+
+export interface OwnSonglessScore {
+  bestScore: number;
+  lowScore: number | null;
+  avgScore: number | null;
+  runs: number;
+}
+
+/**
+ * Record a finished run against the player's account: best
+ * only rises, low only falls, the total and run count always
+ * tick. Read-then-upsert — the table is owner-only under RLS,
+ * so the read sees exactly the row the write will replace.
+ */
+export async function submitSonglessRun(
+  userId: string,
+  score: number
+): Promise<void> {
+  if (!userId) return;
+  try {
+    const { data, error } = await supabase
+      .from('songless_scores')
+      .select('best_score, low_score, total_score, runs')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) return;
+    const { error: writeError } = await supabase
+      .from('songless_scores')
+      .upsert(
+        {
+          user_id: userId,
+          best_score: Math.max(data?.best_score ?? 0, score),
+          low_score:
+            data?.low_score == null
+              ? score
+              : Math.min(data.low_score, score),
+          total_score: (data?.total_score ?? 0) + score,
+          runs: (data?.runs ?? 0) + 1,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
+    if (writeError) {
+      /* the run still counted on this device — the summary
+         the player is looking at is the record that matters */
+    }
+  } catch {
+    /* silent by contract */
+  }
+}
+
+/** The worldwide board (top 100 from the function; surfaces
+ *  slice their own window). [] on any failure, including the
+ *  function not existing yet. */
+export async function fetchSonglessBoard(): Promise<SonglessBoardRow[]> {
+  try {
+    const { data, error } = await supabase.rpc('get_songless_leaderboard');
+    if (error || !Array.isArray(data)) return [];
+    const rows: SonglessBoardRow[] = [];
+    for (const raw of data as Record<string, unknown>[]) {
+      const username = raw?.username;
+      const best = raw?.best_score;
+      const low = raw?.low_score;
+      const avg = raw?.avg_score;
+      const runs = raw?.runs;
+      if (typeof username === 'string' && username.length > 0) {
+        rows.push({
+          username,
+          bestScore: typeof best === 'number' ? best : 0,
+          lowScore: typeof low === 'number' ? low : null,
+          avgScore: typeof avg === 'number' ? avg : 0,
+          runs: typeof runs === 'number' ? runs : 0,
+        });
+      }
+    }
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+/** The signed-in player's own row, or null — no row yet, a
+ *  guest the board can't see, or any failure. */
+export async function fetchOwnSonglessBest(
+  userId: string
+): Promise<OwnSonglessScore | null> {
+  if (!userId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('songless_scores')
+      .select('best_score, low_score, total_score, runs')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const runs = data.runs ?? 0;
+    return {
+      bestScore: data.best_score ?? 0,
+      lowScore: data.low_score ?? null,
+      avgScore:
+        runs > 0 ? Math.round((data.total_score ?? 0) / runs) : null,
+      runs,
+    };
+  } catch {
+    return null;
+  }
+}

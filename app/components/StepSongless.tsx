@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from '../../utils/supabase';
 import { useWeezer } from '../context/WeezerContext';
 import {
   FULL_SONG_POOL,
@@ -8,7 +9,15 @@ import {
   type Song,
 } from '../data/constants';
 import { PREVIEW_MAP } from '../data/previewMap';
-import { coverFor } from './SharedUI';
+import {
+  fetchOwnSonglessBest,
+  fetchSonglessBoard,
+  submitSonglessRun,
+  type SonglessBoardRow,
+} from '../lib/songlessScores';
+import { coverFor, RankChip } from './SharedUI';
+import ShellClaimCard from './ShellClaimCard';
+import { getRankedSongs } from '../../utils/rankingUtils';
 
 /**
  * Name That Intro (Dec 2026): a Weezer-only take on the
@@ -18,8 +27,20 @@ import { coverFor } from './SharedUI';
  * worth. Wrong guesses cost 500 and never end the song.
  * Rounds escalate by album pool, from the Blue/Pinkerton
  * canon down to the SZNZ EPs, Death to False Metal and the
- * B-sides. Self-contained: local state only, no saves, no
- * leaderboard, no analytics.
+ * B-sides. No analytics.
+ *
+ * SCORES + BOARD (Dec 20, 2026): a finished run submits its
+ * total to the player's account (public.songless_scores via
+ * app/lib/songlessScores.ts) and the board reads through
+ * get_songless_leaderboard() — the Shack board's plumbing,
+ * its own table (the fanhood board sums its games map, and
+ * a 50,000-point run would swamp it). Starting a run ensures
+ * the guest session, so even an unclaimed guest's runs have
+ * an owner; they surface on the board once a username is
+ * claimed, and the summary offers the same ShellClaimCard
+ * the trivia game uses. Until Mark runs the migration every
+ * score call degrades silently and the game plays exactly
+ * as the local-only version.
  */
 
 const CLIP_STEPS: { seconds: number; label: string; points: number }[] = [
@@ -82,12 +103,37 @@ interface RoundResult {
 
 const CARD_SHADOW = 'shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
 
+const BUCKET_SHORT_LABEL: Record<string, string> = {
+  banger: 'Banger',
+  slaps: 'Slaps',
+  mid: 'Mid',
+  skip: 'Skip',
+  trash: 'Trash',
+};
+
 export default function StepSongless() {
-  const { navigateTo } = useWeezer();
+  const {
+    navigateTo,
+    userId,
+    userProfile,
+    ensureGuestSession,
+    triageMap,
+    masterList,
+  } = useWeezer();
 
   const [runSongs, setRunSongs] = useState<Song[]>(() => buildRun());
   const [roundIdx, setRoundIdx] = useState(0);
-  const [phase, setPhase] = useState<'guess' | 'reveal' | 'summary'>('guess');
+  const [phase, setPhase] = useState<
+    'start' | 'guess' | 'reveal' | 'summary' | 'board'
+  >('start');
+  const [ownBest, setOwnBest] = useState<number | null>(null);
+  const [boardRows, setBoardRows] = useState<SonglessBoardRow[] | null>(
+    null
+  );
+  const [boardReturn, setBoardReturn] = useState<'start' | 'summary'>(
+    'start'
+  );
+  const [submitted, setSubmitted] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [wrongIds, setWrongIds] = useState<string[]>([]);
   const [wrongTotal, setWrongTotal] = useState(0);
@@ -110,6 +156,62 @@ export default function StepSongless() {
     results.reduce((sum, r) => sum + r.points, 0) -
       WRONG_GUESS_COST * wrongTotal
   );
+
+  const ownUsername = userProfile?.username ?? null;
+
+  // The player's own best, fetched when the session lands
+  // (a guest session ensured at run start arrives async).
+  // Silent null until the migration exists — the start
+  // screen just doesn't show the line.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    void (async () => {
+      const own = await fetchOwnSonglessBest(userId);
+      if (!cancelled && own) setOwnBest(own.bestScore);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // A finished run submits ONCE, when its summary lands.
+  // The owner is the context session; the getSession fallback
+  // covers a guest session that landed during the run without
+  // a context re-render in between. No owner, no submit —
+  // the summary on screen is still the player's record.
+  useEffect(() => {
+    if (phase !== 'summary' || submitted) return;
+    setSubmitted(true);
+    void (async () => {
+      let uid = userId;
+      if (!uid) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          uid = data.session?.user.id ?? null;
+        } catch {
+          uid = null;
+        }
+      }
+      if (!uid) return;
+      await submitSonglessRun(uid, score);
+      setOwnBest((prev) => Math.max(prev ?? 0, score));
+    })();
+  }, [phase, submitted, userId, score]);
+
+  // The board fetches fresh each time it opens.
+  useEffect(() => {
+    if (phase !== 'board') return;
+    let cancelled = false;
+    setBoardRows(null);
+    void (async () => {
+      const rows = await fetchSonglessBoard();
+      if (!cancelled) setBoardRows(rows.slice(0, 20));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [phase]);
 
   const stopAudio = () => {
     playSeqRef.current++;
@@ -249,7 +351,7 @@ export default function StepSongless() {
     }
   };
 
-  const handlePlayAgain = () => {
+  const startRun = () => {
     stopAudio();
     setRunSongs(buildRun());
     setRoundIdx(0);
@@ -259,7 +361,26 @@ export default function StepSongless() {
     setStepIdx(0);
     setQuery('');
     setPlayhead(0);
+    setSubmitted(false);
     setPhase('guess');
+  };
+
+  const handleStart = () => {
+    // Scores need an account owner from the first song —
+    // the same invisible guest session the sort mints on its
+    // first edit. One attempt per page load, silent on failure.
+    ensureGuestSession();
+    startRun();
+  };
+
+  const handlePlayAgain = () => {
+    startRun();
+  };
+
+  const openBoard = (from: 'start' | 'summary') => {
+    stopAudio();
+    setBoardReturn(from);
+    setPhase('board');
   };
 
   const exit = () => {
@@ -268,6 +389,24 @@ export default function StepSongless() {
   };
 
   const lastResult = results[results.length - 1];
+
+  // The reveal card's reminder of the player's own ranking of
+  // the song just played (Mark, Dec 20, 2026): their overall
+  // position in getRankedSongs — the same ordering the rest of
+  // the app counts by — plus the bucket. Unranked (including
+  // Don't Know It, which getRankedSongs excludes) returns
+  // ranked: false and the card turns it into a sorting prompt.
+  const revealRank = useMemo(() => {
+    if (!lastResult) return null;
+    const ranked = getRankedSongs(masterList, triageMap);
+    const idx = ranked.findIndex((s) => s.id === lastResult.song.id);
+    if (idx < 0) return { ranked: false as const };
+    return {
+      ranked: true as const,
+      position: idx + 1,
+      bucket: triageMap[lastResult.song.id] as string,
+    };
+  }, [lastResult, masterList, triageMap]);
 
   return (
     <div className="-mx-4 -my-4 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8">
@@ -299,7 +438,41 @@ export default function StepSongless() {
             </div>
           </div>
 
-          {phase !== 'summary' && song && (
+          {phase === 'start' && (
+            <div
+              className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
+            >
+              {ownBest !== null && ownBest > 0 && (
+                <div className="text-center">
+                  <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
+                    Your best
+                  </div>
+                  <div className="mt-1 text-[32px] font-black leading-none tabular-nums text-[#0C1220]">
+                    {ownBest.toLocaleString()}
+                    <span className="ml-2 text-base font-black text-[#3D4A63]">
+                      / {MAX_SCORE.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleStart}
+                className="w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-3 text-base font-black text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+              >
+                Play
+              </button>
+              <button
+                type="button"
+                onClick={() => openBoard('start')}
+                className="w-full cursor-pointer rounded-xl bg-slate-100 py-3 text-sm font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+              >
+                Leaderboard
+              </button>
+            </div>
+          )}
+
+          {(phase === 'guess' || phase === 'reveal') && song && (
             <>
               {/* Round progress */}
               <div className="flex items-center justify-between">
@@ -516,6 +689,29 @@ export default function StepSongless() {
                         : '0'}
                     </span>
                   </div>
+                  {revealRank?.ranked ? (
+                    <div className="flex items-center gap-2.5">
+                      <RankChip rank={revealRank.position} size="sm" />
+                      <span className="text-sm font-bold text-[#3D4A63]">
+                        on your list ·{' '}
+                        {BUCKET_SHORT_LABEL[revealRank.bucket] ??
+                          revealRank.bucket}
+                      </span>
+                    </div>
+                  ) : revealRank ? (
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-bold text-[#3D4A63]">
+                        Not on your list yet.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo('triage')}
+                        className="shrink-0 cursor-pointer text-sm font-black text-[#0072CE] active:scale-[0.98]"
+                      >
+                        Rank your songs →
+                      </button>
+                    </div>
+                  ) : null}
                   <button
                     type="button"
                     onClick={handleNext}
@@ -531,6 +727,7 @@ export default function StepSongless() {
           )}
 
           {phase === 'summary' && (
+            <>
             <div
               className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
             >
@@ -594,6 +791,79 @@ export default function StepSongless() {
                 className="w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-3 text-base font-black text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
               >
                 Play again
+              </button>
+              <button
+                type="button"
+                onClick={() => openBoard('summary')}
+                className="w-full cursor-pointer rounded-xl bg-slate-100 py-3 text-sm font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+              >
+                Leaderboard
+              </button>
+            </div>
+            {/* The claim, at the score — the same card the
+                trivia game mounts on its results screen, for
+                a player with no username yet. It self-detects
+                everyone else away. */}
+            {!ownUsername && <ShellClaimCard />}
+            </>
+          )}
+
+          {phase === 'board' && (
+            <div
+              className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-4`}
+            >
+              <h2 className="text-lg font-black text-[#0C1220]">
+                Leaderboard
+              </h2>
+              {boardRows === null ? (
+                <p className="text-sm font-bold text-[#3D4A63]">
+                  Loading…
+                </p>
+              ) : boardRows.length === 0 ? (
+                <p className="text-sm font-medium text-[#3D4A63]">
+                  No scores on the board yet.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {boardRows.map((row, i) => {
+                    const isYou =
+                      ownUsername !== null &&
+                      row.username === ownUsername;
+                    return (
+                      <div
+                        key={row.username}
+                        className={`py-2.5 ${
+                          isYou ? '-mx-5 bg-[#E0F2FE] px-5' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="w-7 shrink-0 text-sm font-black tabular-nums text-[#3D4A63]">
+                            {i + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0C1220]">
+                            @{row.username}
+                            {isYou ? ' · you' : ''}
+                          </span>
+                          <span className="shrink-0 text-sm font-black tabular-nums text-[#0072CE]">
+                            {row.bestScore.toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 pl-10 text-xs font-bold tabular-nums text-[#3D4A63]">
+                          Low {row.lowScore?.toLocaleString() ?? '—'} ·
+                          Avg {row.avgScore.toLocaleString()} ·{' '}
+                          {row.runs} {row.runs === 1 ? 'run' : 'runs'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setPhase(boardReturn)}
+                className="w-full cursor-pointer rounded-xl bg-slate-100 py-3 text-sm font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+              >
+                Back
               </button>
             </div>
           )}

@@ -483,6 +483,14 @@ interface WeezerContextType {
    *  runs the load for real. */
   retryBoot: () => void;
   userId: string | null;
+  /** Establish the invisible guest session (see the
+   *  implementation note above the function): a surface whose
+   *  work needs an account owner before the sort's first edit
+   *  would mint one — the songless game's run scores — calls
+   *  this at its own start. One attempt per page load; a
+   *  device with a remembered owner or a claimed board name
+   *  is never minted a second account. */
+  ensureGuestSession: () => void;
   /** The session is an anonymous "shell" account (game front
    *  door, Nov 9, 2026): a real account with a claimed
    *  username but no email/password yet. Shells are guests
@@ -3263,6 +3271,7 @@ export const WeezerProvider = ({ children }: { children: ReactNode }) => {
         bootError,
         retryBoot,
         userId,
+        ensureGuestSession,
         isShell,
         userProfile,
         setUserProfile,

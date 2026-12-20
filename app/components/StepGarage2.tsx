@@ -988,7 +988,7 @@ const DESTINATION_STYLES: Record<
       </>
     ),
   },
-  'Name That Intro': {
+  'My Name Is…': {
     color: '#0F7668',
     icon: (
       <>
@@ -1064,7 +1064,7 @@ function DestinationsGrid() {
       action: () => navigateTo('lore'),
     },
     {
-      label: 'Name That Intro',
+      label: 'My Name Is…',
       caption: 'Name it from 0.1 seconds',
       action: () => navigateTo('songless'),
     },

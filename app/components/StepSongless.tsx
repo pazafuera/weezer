@@ -15,6 +15,7 @@ import {
   fetchSonglessBoard,
   noteLocalSonglessRun,
   submitSonglessRun,
+  type OwnSonglessScore,
   type SonglessBoardRow,
 } from '../lib/songlessScores';
 import { CARD_GRAY, GhostCover, coverFor } from './SharedUI';
@@ -128,7 +129,9 @@ export default function StepSongless() {
   const [phase, setPhase] = useState<
     'start' | 'guess' | 'reveal' | 'summary' | 'board'
   >('start');
-  const [ownBest, setOwnBest] = useState<number | null>(null);
+  const [ownScore, setOwnScore] = useState<OwnSonglessScore | null>(
+    null
+  );
   const [boardRows, setBoardRows] = useState<SonglessBoardRow[] | null>(
     null
   );
@@ -175,7 +178,7 @@ export default function StepSongless() {
     let cancelled = false;
     void (async () => {
       const own = await fetchOwnSonglessBest(userId);
-      if (!cancelled && own) setOwnBest(own.bestScore);
+      if (!cancelled && own) setOwnScore(own);
     })();
     return () => {
       cancelled = true;
@@ -206,7 +209,8 @@ export default function StepSongless() {
       }
       if (!uid) return;
       await submitSonglessRun(uid, score);
-      setOwnBest((prev) => Math.max(prev ?? 0, score));
+      const own = await fetchOwnSonglessBest(uid);
+      if (own) setOwnScore(own);
     })();
   }, [phase, submitted, userId, score]);
 
@@ -466,26 +470,66 @@ export default function StepSongless() {
           </div>
 
           {phase === 'start' && (
-            <div
-              className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
-            >
-              {ownBest !== null && ownBest > 0 && (
-                <div className="text-center">
-                  <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
-                    Your best
-                  </div>
-                  <div className="mt-1 text-[32px] font-black leading-none tabular-nums text-[#0C1220]">
-                    {ownBest.toLocaleString()}
-                    <span className="ml-2 text-base font-black text-[#3D4A63]">
-                      / {MAX_SCORE.toLocaleString()}
-                    </span>
-                  </div>
+            <div className="space-y-4">
+              <div
+                className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+              >
+                {/* Cover fan */}
+                <div className="flex items-start justify-center pt-1">
+                  {[
+                    { src: '/albums/blue.jpg', alt: 'Blue Album' },
+                    { src: '/albums/pinkerton.jpg', alt: 'Pinkerton' },
+                    { src: '/albums/green.jpg', alt: 'Green Album' },
+                    { src: '/albums/red.jpg', alt: 'Red Album' },
+                    { src: '/albums/white.jpg', alt: 'White Album' },
+                  ].map((c, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={c.src}
+                      src={c.src}
+                      alt={c.alt}
+                      className={`h-20 w-20 rounded-xl object-cover shadow-[0_10px_20px_rgba(12,18,32,0.18)] ${
+                        i === 0 ? '' : '-ml-7'
+                      } ${i === 2 ? 'z-10 -translate-y-2' : ''}`}
+                      style={{ zIndex: i === 2 ? 10 : i }}
+                      draggable={false}
+                    />
+                  ))}
                 </div>
-              )}
+                <h2 className="mt-5 text-center text-[26px] font-black leading-tight text-[#0C1220]">
+                  Name the song from
+                  <br />
+                  just 0.1 seconds.
+                </h2>
+                <p className="mt-2.5 text-center text-sm font-bold leading-snug text-[#3D4A63]">
+                  Five songs a run. The less you hear,
+                  <br />
+                  the more it&rsquo;s worth.
+                </p>
+                {ownScore !== null && ownScore.bestScore > 0 && (
+                  <div className="mt-5 flex items-end justify-between border-t border-slate-200 pt-4">
+                    <div>
+                      <div className="text-[11px] font-black uppercase tracking-widest text-[#3D4A63]">
+                        Your best
+                      </div>
+                      <div className="mt-0.5 text-[26px] font-black leading-none tabular-nums text-[#0C1220]">
+                        {ownScore.bestScore.toLocaleString()}
+                        <span className="ml-1.5 text-[13px] font-black text-[#3D4A63]">
+                          / {MAX_SCORE.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="pb-0.5 text-[13px] font-bold tabular-nums text-[#3D4A63]">
+                      {ownScore.runs}{' '}
+                      {ownScore.runs === 1 ? 'run' : 'runs'}
+                    </div>
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={handleStart}
-                className="w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-3 text-base font-black text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
               >
                 Play
               </button>

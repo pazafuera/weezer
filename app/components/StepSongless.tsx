@@ -9,6 +9,7 @@ import {
   type Song,
 } from '../data/constants';
 import { PREVIEW_MAP } from '../data/previewMap';
+import { previewOnset } from '../data/previewOnsets';
 import {
   fetchOwnSonglessBest,
   fetchSonglessBoard,
@@ -142,6 +143,11 @@ export default function StepSongless() {
   const [query, setQuery] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
+  // Where this song's sound actually starts in its preview
+  // file (app/data/previewOnsets.ts): playback starts there,
+  // so every step is that much actual audio — a few previews
+  // open with dead air (Memories: 2.42s of it).
+  const [clipStart, setClipStart] = useState(0);
 
   const song = runSongs[roundIdx] as Song | undefined;
   const step = CLIP_STEPS[stepIdx];
@@ -254,14 +260,15 @@ export default function StepSongless() {
       const audio = audioRef.current;
       if (!audio) return;
       setPlayhead(audio.currentTime);
-      if (audio.currentTime >= capRef.current) {
+      const capAt = clipStart + capRef.current;
+      if (audio.currentTime >= capAt) {
         audio.pause();
-        setPlayhead(capRef.current);
+        setPlayhead(capAt);
         setIsPlaying(false);
       }
     }, 40);
     return () => window.clearInterval(timer);
-  }, [isPlaying]);
+  }, [isPlaying, clipStart]);
 
   const togglePlay = async () => {
     if (!song) return;
@@ -285,7 +292,22 @@ export default function StepSongless() {
     audio.onended = () => {
       if (audioRef.current === audio) setIsPlaying(false);
     };
-    setPlayhead(0);
+    // Start where the sound starts (20ms of pad so the attack
+    // isn't clipped), never at the file's dead air.
+    const startAt = Math.max(0, previewOnset(song.id) - 0.02);
+    setClipStart(startAt);
+    const seekToStart = () => {
+      try {
+        audio.currentTime = startAt;
+      } catch {
+        /* metadata not ready — the listener below retries */
+      }
+    };
+    audio.addEventListener('loadedmetadata', seekToStart, {
+      once: true,
+    });
+    seekToStart();
+    setPlayhead(startAt);
     try {
       await audio.play();
       if (playSeqRef.current === seq && audioRef.current === audio) {
@@ -550,12 +572,18 @@ export default function StepSongless() {
                         <div
                           className="h-full rounded-full bg-[#0072CE] transition-[width] duration-100"
                           style={{
-                            width: `${Math.min(100, (playhead / 30) * 100)}%`,
+                            width: `${Math.min(
+                              100,
+                              (Math.max(0, playhead - clipStart) / 30) *
+                                100
+                            )}%`,
                           }}
                         />
                       </div>
                       <div className="mt-1 flex justify-between text-[11px] font-bold tabular-nums text-[#3D4A63]">
-                        <span>{playhead.toFixed(1)}s</span>
+                        <span>
+                          {Math.max(0, playhead - clipStart).toFixed(1)}s
+                        </span>
                         <span>30s</span>
                       </div>
                     </div>

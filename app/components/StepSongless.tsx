@@ -23,7 +23,7 @@ import ShellClaimCard from './ShellClaimCard';
 import { getRankedSongs } from '../../utils/rankingUtils';
 
 /**
- * Name That Intro (Dec 2026): a Weezer-only take on the
+ * My Name Is… (Dec 2026): a Weezer-only take on the
  * Songless format. A run is five songs; each clip opens at
  * 0.1 seconds and the fan unlocks more of it step by step —
  * the less they hear before naming the song, the more it's
@@ -55,25 +55,45 @@ const CLIP_STEPS: { seconds: number; label: string; points: number }[] = [
   { seconds: 30, label: '30s', points: 3500 },
 ];
 
+/** Points for any clip length: the ladder's values at the
+ *  steps, log-interpolated between them — the +1s extension
+ *  (Mark, Dec 20, 2026) prices smoothly instead of jumping
+ *  a whole step. */
+function pointsForClip(sec: number): number {
+  if (sec <= CLIP_STEPS[0].seconds) return CLIP_STEPS[0].points;
+  for (let i = 1; i < CLIP_STEPS.length; i++) {
+    if (sec <= CLIP_STEPS[i].seconds) {
+      const a = CLIP_STEPS[i - 1];
+      const b = CLIP_STEPS[i];
+      const f =
+        Math.log(sec / a.seconds) / Math.log(b.seconds / a.seconds);
+      return Math.round(a.points + (b.points - a.points) * f);
+    }
+  }
+  return CLIP_STEPS[CLIP_STEPS.length - 1].points;
+}
+
+function fmtClipLen(sec: number): string {
+  const v = Math.round(sec * 10) / 10;
+  return `${Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)}s`;
+}
+
 const WRONG_GUESS_COST = 500;
 const MAX_SCORE = 50000;
 
-/** Start-screen wave: 37 bars whose heights trace the Flying W
- *  (peaks at both edges and the center, valleys at the
- *  quarters) with deterministic audio-style jitter. The three
- *  peak bars are gold. */
-const WAVE_BARS: { h: number; gold: boolean }[] = (() => {
-  const N = 37;
+/** Start-screen wave panel: 64 dense bars whose heights
+ *  trace the Flying W (peaks at both edges and the center,
+ *  valleys at the quarters) with deterministic audio-style
+ *  jitter; each bar paints a blue-to-gold gradient. */
+const GRADIENT_BARS: number[] = (() => {
+  const N = 64;
   const frac = (v: number) => v - Math.floor(v);
   return Array.from({ length: N }, (_, i) => {
     const t = i / (N - 1);
     const dp = Math.min(Math.abs(t), Math.abs(t - 0.5), Math.abs(t - 1));
     const env = 1 - Math.min(1, dp / 0.25) * 0.62;
-    const jitter = 0.78 + 0.22 * frac(Math.sin(i * 78.233) * 43758.5453);
-    return {
-      h: Math.max(5, Math.round(64 * env * jitter)),
-      gold: i === 0 || i === (N - 1) / 2 || i === N - 1,
-    };
+    const jitter = 0.8 + 0.2 * frac(Math.sin(i * 78.233) * 43758.5453);
+    return Math.max(8, Math.round(92 * env * jitter));
   });
 })();
 
@@ -157,8 +177,10 @@ export default function StepSongless() {
   const [boardReturn, setBoardReturn] = useState<'start' | 'summary'>(
     'start'
   );
+  const [playPressed, setPlayPressed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
+  const [extraSec, setExtraSec] = useState(0);
   const [wrongIds, setWrongIds] = useState<string[]>([]);
   const [wrongTotal, setWrongTotal] = useState(0);
   const [results, setResults] = useState<RoundResult[]>([]);
@@ -173,12 +195,14 @@ export default function StepSongless() {
 
   const song = runSongs[roundIdx] as Song | undefined;
   const step = CLIP_STEPS[stepIdx];
+  const clipLen = Math.min(30, step.seconds + extraSec);
+  const currentPoints = pointsForClip(clipLen);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const playSeqRef = useRef(0);
-  const capRef = useRef(step.seconds);
-  capRef.current = step.seconds;
+  const capRef = useRef(clipLen);
+  capRef.current = clipLen;
 
   const score = Math.max(
     0,
@@ -344,6 +368,11 @@ export default function StepSongless() {
   const unlockStep = (idx: number) => {
     if (idx <= stepIdx) return;
     setStepIdx(idx);
+    setExtraSec(0);
+  };
+
+  const extendClip = () => {
+    setExtraSec((prev) => Math.min(30 - step.seconds, prev + 1));
   };
 
   const matches = useMemo(() => {
@@ -365,8 +394,8 @@ export default function StepSongless() {
         ...prev,
         {
           song,
-          clipLabel: step.label,
-          points: step.points,
+          clipLabel: fmtClipLen(clipLen),
+          points: currentPoints,
           correct: true,
         },
       ]);
@@ -382,7 +411,7 @@ export default function StepSongless() {
     stopAudio();
     setResults((prev) => [
       ...prev,
-      { song, clipLabel: step.label, points: 0, correct: false },
+      { song, clipLabel: fmtClipLen(clipLen), points: 0, correct: false },
     ]);
     setPhase('reveal');
   };
@@ -392,6 +421,7 @@ export default function StepSongless() {
     setQuery('');
     setWrongIds([]);
     setStepIdx(0);
+    setExtraSec(0);
     setPlayhead(0);
     if (roundIdx >= runSongs.length - 1) {
       setPhase('summary');
@@ -409,6 +439,7 @@ export default function StepSongless() {
     setWrongTotal(0);
     setWrongIds([]);
     setStepIdx(0);
+    setExtraSec(0);
     setQuery('');
     setPlayhead(0);
     setSubmitted(false);
@@ -416,6 +447,8 @@ export default function StepSongless() {
   };
 
   const handleStart = () => {
+    setPlayPressed(true);
+    window.setTimeout(() => setPlayPressed(false), 420);
     // Scores need an account owner from the first song —
     // the same invisible guest session the sort mints on its
     // first edit. One attempt per page load, silent on failure.
@@ -470,73 +503,112 @@ export default function StepSongless() {
         }}
       >
         <div className="mx-auto w-full max-w-xl space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {/* Header */}
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              aria-label="Back"
-              onClick={exit}
-              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
-            >
-              ✕
-            </button>
-            <h1 className="text-xl font-black tracking-wide text-[#0C1220]">
-              Name That Intro
-            </h1>
-            <div className="shrink-0 rounded-full bg-[#0C1220] px-3.5 py-1.5 text-sm font-black tabular-nums text-white">
-              {score.toLocaleString()}
+          {/* Header — the start screen carries the branded
+              lockup with the 5 ROUNDS pill; in-game phases
+              keep the plain title and the score pill. */}
+          {phase === 'start' ? (
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Back"
+                onClick={exit}
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
+              >
+                ✕
+              </button>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#0072CE] text-xl font-black text-white">
+                W
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-base font-black tracking-wide text-[#0C1220]">
+                  MY NAME IS…
+                </span>
+                <span className="mt-0.5 block text-[9px] font-black uppercase tracking-[0.18em] text-[#3D4A63]">
+                  The Weezer Challenge
+                </span>
+              </span>
+              <span className="shrink-0 rounded-full bg-slate-200 px-3 py-1.5 text-[11px] font-black text-[#0C1220]">
+                5 ROUNDS
+              </span>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                aria-label="Back"
+                onClick={exit}
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
+              >
+                ✕
+              </button>
+              <h1 className="text-xl font-black tracking-wide text-[#0C1220]">
+                My Name Is…
+              </h1>
+              <div className="shrink-0 rounded-full bg-[#0C1220] px-3.5 py-1.5 text-sm font-black tabular-nums text-white">
+                {score.toLocaleString()}
+              </div>
+            </div>
+          )}
 
           {phase === 'start' && (
             <div className="space-y-4">
               <div
                 className={`rounded-2xl bg-[#0C1220] p-5 ${CARD_SHADOW}`}
               >
-                {/* W wave: the bars trace the Flying W — peaks at
-                    both edges and the center, valleys at the
-                    quarters — with audio-style jitter. */}
+                <p className="text-center text-[13px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
+                  How well do you know Weezer?
+                </p>
+                <h2 className="mt-2 text-center text-[34px] font-black leading-tight text-white">
+                  Name that song.
+                </h2>
+                <p className="mt-1.5 text-center text-[15px] font-bold text-[#94B2CD]">
+                  From the tiniest intro imaginable.
+                </p>
+                {/* The wave panel: dense gradient bars whose
+                    heights trace the Flying W. They grow in on
+                    mount; the panel pulses when Play is hit. */}
                 <div
-                  className="flex h-16 items-end gap-[3px]"
+                  className={`mt-5 flex h-28 items-center gap-[2px] rounded-[14px] bg-[#131830] px-4 transition-transform duration-300 ${
+                    playPressed ? 'scale-[1.03]' : ''
+                  }`}
                   aria-hidden
                 >
-                  {WAVE_BARS.map((bar, i) => (
+                  {GRADIENT_BARS.map((h, i) => (
                     <span
                       key={i}
-                      className={`flex-1 rounded-full ${
-                        bar.gold ? 'bg-[#FFC72C]' : 'bg-[#0072CE]'
-                      }`}
-                      style={{ height: `${bar.h}px` }}
+                      className="songless-wave-bar flex-1 rounded-full"
+                      style={{
+                        height: `${h}px`,
+                        background:
+                          'linear-gradient(to top, #FFAA28, #35B6FF)',
+                        animationDelay: `${i * 12}ms`,
+                      }}
                     />
                   ))}
                 </div>
-                <div className="mt-3 border-t border-white/10" />
-                <h2 className="mt-5 text-center text-[26px] font-black leading-tight text-white">
-                  Name the song from
-                  <br />
-                  just 0.1 seconds.
-                </h2>
-                <p className="mt-2.5 text-center text-sm font-bold leading-snug text-[#94B2CD]">
-                  Five songs a play. The less you hear,
-                  <br />
-                  the more it&rsquo;s worth.
+                <div className="mt-5 text-center text-[29px] font-black leading-none text-white">
+                  0.1 SECONDS
+                </div>
+                <p className="mt-1.5 text-center text-[15px] font-bold text-[#94B2CD]">
+                  That&rsquo;s all you get to start.
                 </p>
                 {ownScore !== null && ownScore.bestScore > 0 && (
-                  <div className="mt-5 flex items-end justify-between border-t border-white/10 pt-4">
+                  <div className="mt-5 flex items-start justify-between border-t border-white/10 pt-4">
                     <div>
                       <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
-                        Your best
+                        Personal best
                       </div>
-                      <div className="mt-0.5 text-[26px] font-black leading-none tabular-nums text-white">
+                      <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
                         {ownScore.bestScore.toLocaleString()}
-                        <span className="ml-1.5 text-[13px] font-black text-[#94B2CD]">
-                          / {MAX_SCORE.toLocaleString()}
-                        </span>
                       </div>
                     </div>
-                    <div className="pb-0.5 text-[13px] font-bold tabular-nums text-[#94B2CD]">
-                      {ownScore.runs}{' '}
-                      {ownScore.runs === 1 ? 'play' : 'plays'}
+                    <div className="text-right">
+                      <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
+                        Games played
+                      </div>
+                      <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
+                        {ownScore.runs}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -544,16 +616,42 @@ export default function StepSongless() {
               <button
                 type="button"
                 onClick={handleStart}
-                className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
               >
-                Play
+                LET&rsquo;S PLAY →
               </button>
               <button
                 type="button"
                 onClick={() => openBoard('start')}
-                className="w-full cursor-pointer rounded-xl bg-slate-100 py-3 text-sm font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+                className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-white p-4 text-left ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
               >
-                Leaderboard
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-black text-[#0C1220]">
+                    THE WEEZER ELITE
+                  </span>
+                  <span className="mt-0.5 block text-[13px] font-bold text-[#3D4A63]">
+                    Check out the leaderboard
+                  </span>
+                </span>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-7 w-7 shrink-0"
+                  aria-hidden
+                >
+                  <path
+                    d="M7 4h10v4.5a5 5 0 0 1-10 0V4Z"
+                    fill="#FFC72C"
+                  />
+                  <path
+                    d="M7 5.5H4.5a2.75 2.75 0 0 0 2.6 3.9M17 5.5h2.5a2.75 2.75 0 0 1-2.6 3.9"
+                    fill="none"
+                    stroke="#FFC72C"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <rect x="11" y="13.5" width="2" height="3" fill="#FFC72C" />
+                  <rect x="8" y="17" width="8" height="2" rx="1" fill="#FFC72C" />
+                </svg>
               </button>
             </div>
           )}
@@ -585,15 +683,19 @@ export default function StepSongless() {
                 <div
                   className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
                 >
-                  {/* Play + clip bar */}
-                  <div className="flex items-center gap-4">
+                  {/* Play row: a wide pill that names the clip
+                      length, plus the +1s extension (Mark, Dec
+                      20, 2026, from the Songless layout). */}
+                  <div className="flex items-stretch gap-2.5">
                     <button
                       type="button"
                       onClick={togglePlay}
                       aria-label={
-                        isPlaying ? 'Pause clip' : `Play ${step.label} clip`
+                        isPlaying
+                          ? 'Pause clip'
+                          : `Play ${fmtClipLen(clipLen)} clip`
                       }
-                      className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all active:scale-[0.95] ${
+                      className={`flex h-14 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-full text-lg font-black transition-all active:scale-[0.98] ${
                         isPlaying
                           ? 'bg-[#FFC72C] text-[#0C1220]'
                           : 'bg-[#0072CE] text-white'
@@ -612,39 +714,49 @@ export default function StepSongless() {
                       ) : (
                         <svg
                           viewBox="0 0 24 24"
-                          className="h-6 w-6 translate-x-[2px]"
+                          className="h-6 w-6"
                           fill="currentColor"
                           aria-hidden
                         >
                           <path d="M8 5.5v13l11-6.5-11-6.5Z" />
                         </svg>
                       )}
+                      {isPlaying ? 'Playing' : `Play ${fmtClipLen(clipLen)}`}
                     </button>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[26px] font-black leading-none tabular-nums text-[#0C1220]">
-                        {step.points.toLocaleString()}
-                        <span className="ml-1.5 text-sm font-black text-[#3D4A63]">
-                          pts
-                        </span>
-                      </div>
-                      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200">
-                        <div
-                          className="h-full rounded-full bg-[#0072CE] transition-[width] duration-100"
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              (Math.max(0, playhead - clipStart) / 30) *
-                                100
-                            )}%`,
-                          }}
-                        />
-                      </div>
-                      <div className="mt-1 flex justify-between text-[11px] font-bold tabular-nums text-[#3D4A63]">
-                        <span>
-                          {Math.max(0, playhead - clipStart).toFixed(1)}s
-                        </span>
-                        <span>30s</span>
-                      </div>
+                    <button
+                      type="button"
+                      onClick={extendClip}
+                      disabled={clipLen >= 30}
+                      aria-label="Hear one more second"
+                      className="h-14 shrink-0 cursor-pointer rounded-full border-2 border-slate-200 px-5 text-base font-black text-[#0C1220] transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
+                    >
+                      + 1s
+                    </button>
+                  </div>
+                  <div>
+                    <div className="text-[26px] font-black leading-none tabular-nums text-[#0C1220]">
+                      {currentPoints.toLocaleString()}
+                      <span className="ml-1.5 text-sm font-black text-[#3D4A63]">
+                        pts
+                      </span>
+                    </div>
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-[#0072CE] transition-[width] duration-100"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            (Math.max(0, playhead - clipStart) / 30) *
+                              100
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1 flex justify-between text-[11px] font-bold tabular-nums text-[#3D4A63]">
+                      <span>
+                        {Math.max(0, playhead - clipStart).toFixed(1)}s
+                      </span>
+                      <span>30s</span>
                     </div>
                   </div>
 
@@ -915,61 +1027,174 @@ export default function StepSongless() {
           )}
 
           {phase === 'board' && (
-            <div
-              className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-4`}
-            >
-              <h2 className="text-lg font-black text-[#0C1220]">
-                Leaderboard
+            <div className="space-y-4">
+              <h2 className="px-1 text-2xl font-black text-[#0C1220]">
+                THE WEEZER ELITE
               </h2>
               {boardRows === null ? (
-                <p className="text-sm font-bold text-[#3D4A63]">
-                  Loading…
-                </p>
-              ) : boardRows.length === 0 ? (
-                <p className="text-sm font-medium text-[#3D4A63]">
-                  No scores on the board yet.
-                </p>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {boardRows.map((row, i) => {
-                    const isYou =
-                      ownUsername !== null &&
-                      row.username === ownUsername;
-                    return (
-                      <div
-                        key={row.username}
-                        className={`py-2.5 ${
-                          isYou ? '-mx-5 bg-[#E0F2FE] px-5' : ''
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="w-7 shrink-0 text-sm font-black tabular-nums text-[#3D4A63]">
-                            {i + 1}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0C1220]">
-                            @{row.username}
-                            {isYou ? ' · you' : ''}
-                          </span>
-                          <span className="shrink-0 text-sm font-black tabular-nums text-[#0072CE]">
-                            {row.bestScore.toLocaleString()}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 pl-10 text-xs font-bold tabular-nums text-[#3D4A63]">
-                          Low {row.lowScore?.toLocaleString() ?? '—'} ·
-                          Avg {row.avgScore.toLocaleString()} ·{' '}
-                          {row.runs} {row.runs === 1 ? 'play' : 'plays'}
-                        </p>
-                      </div>
-                    );
-                  })}
+                <div
+                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                >
+                  <p className="text-sm font-bold text-[#3D4A63]">
+                    Loading…
+                  </p>
                 </div>
+              ) : boardRows.length === 0 ? (
+                <div
+                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                >
+                  <p className="text-sm font-medium text-[#3D4A63]">
+                    No scores on the board yet.
+                  </p>
+                </div>
+              ) : (
+                (() => {
+                  const ownIdx =
+                    ownUsername !== null
+                      ? boardRows.findIndex(
+                          (r) => r.username === ownUsername
+                        )
+                      : -1;
+                  const ownRow = ownIdx >= 0 ? boardRows[ownIdx] : null;
+                  const hero = ownIdx === 0;
+                  const listRows = hero
+                    ? boardRows.slice(1)
+                    : boardRows;
+                  return (
+                    <>
+                      {hero && ownRow && (
+                        <div
+                          className={`rounded-2xl bg-[#0C1220] p-5 text-center ${CARD_SHADOW}`}
+                        >
+                          <div className="text-5xl" aria-hidden>
+                            🥇
+                          </div>
+                          <div className="mt-2 text-[15px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
+                            You&rsquo;re #1
+                          </div>
+                          <div className="mt-1 text-2xl font-black text-white">
+                            @{ownRow.username}
+                          </div>
+                          <span className="mt-3 inline-block rounded-full border-[1.5px] border-[#FFC72C] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFC72C]">
+                            You · Weezer Elite
+                          </span>
+                          <div className="mt-4 text-5xl font-black tabular-nums text-white">
+                            {ownRow.bestScore.toLocaleString()}
+                          </div>
+                          <div className="mt-1 text-[10px] font-black uppercase tracking-widest text-[#94B2CD]">
+                            Best score
+                          </div>
+                          <div className="mt-4 grid grid-cols-3 border-t border-white/10 pt-4">
+                            <div>
+                              <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
+                                Lowest
+                              </div>
+                              <div className="mt-1 text-base font-black tabular-nums text-white">
+                                {ownRow.lowScore?.toLocaleString() ??
+                                  '—'}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
+                                Average
+                              </div>
+                              <div className="mt-1 text-base font-black tabular-nums text-white">
+                                {ownRow.avgScore.toLocaleString()}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
+                                Plays
+                              </div>
+                              <div className="mt-1 text-base font-black tabular-nums text-white">
+                                {ownRow.runs}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {listRows.length > 0 && (
+                        <div
+                          className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                        >
+                          <div className="divide-y divide-slate-100">
+                            {listRows.map((row, i) => {
+                              const rank = i + (hero ? 2 : 1);
+                              const isYou =
+                                ownUsername !== null &&
+                                row.username === ownUsername;
+                              const medal =
+                                rank === 1
+                                  ? '🥇'
+                                  : rank === 2
+                                    ? '🥈'
+                                    : rank === 3
+                                      ? '🥉'
+                                      : null;
+                              return (
+                                <div
+                                  key={row.username}
+                                  className={`py-2.5 ${
+                                    isYou
+                                      ? '-mx-5 bg-[#E0F2FE] px-5'
+                                      : ''
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <span className="w-7 shrink-0 text-center text-sm font-black tabular-nums text-[#3D4A63]">
+                                      {medal ?? rank}
+                                    </span>
+                                    <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0C1220]">
+                                      @{row.username}
+                                      {isYou ? ' · you' : ''}
+                                    </span>
+                                    <span className="shrink-0 text-sm font-black tabular-nums text-[#0072CE]">
+                                      {row.bestScore.toLocaleString()}
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 pl-10 text-xs font-bold tabular-nums text-[#3D4A63]">
+                                    Low{' '}
+                                    {row.lowScore?.toLocaleString() ??
+                                      '—'}{' '}
+                                    · Avg{' '}
+                                    {row.avgScore.toLocaleString()} ·{' '}
+                                    {row.runs}{' '}
+                                    {row.runs === 1 ? 'play' : 'plays'}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      {ownRow && (
+                        <>
+                          <p className="pt-1 text-center text-[15px] font-bold text-[#3D4A63]">
+                            {hero
+                              ? 'Top spot is yours. Defend it.'
+                              : 'Think you can take the top spot?'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={handleStart}
+                            className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                          >
+                            {boardReturn === 'summary'
+                              ? 'Play Again'
+                              : 'LET’S PLAY'}
+                          </button>
+                        </>
+                      )}
+                    </>
+                  );
+                })()
               )}
               <button
                 type="button"
                 onClick={() => setPhase(boardReturn)}
-                className="w-full cursor-pointer rounded-xl bg-slate-100 py-3 text-sm font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+                className="w-full cursor-pointer py-1 text-sm font-black text-[#3D4A63] transition hover:text-[#0C1220]"
               >
-                Back
+                Back to Game
               </button>
             </div>
           )}

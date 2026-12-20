@@ -29,6 +29,7 @@ import {
   writeShellClaim,
   type ShellClaim,
 } from '../lib/shellClaim';
+import { localSonglessRuns } from '../lib/songlessScores';
 import {
   parseLeaderboardRows,
   rankLeaderboard,
@@ -89,7 +90,12 @@ export default function ShellClaimCard() {
   }, [wantsBoard, shellNameForBoard]);
 
   const plan = planShellClaim({ userId, isShell, stored });
-  const hasFinishedGame = fanhoodGamesPlayed(record) > 0;
+  // A finished run of either game earns the claim (Mark,
+  // Dec 20, 2026): the trivia rounds on the device fanhood
+  // record, or Name That Intro runs on the device marker.
+  const [songlessRuns] = useState<number>(() => localSonglessRuns());
+  const hasFinishedGame =
+    fanhoodGamesPlayed(record) > 0 || songlessRuns > 0;
 
   if (plan === 'signed-in') return null;
 
@@ -157,7 +163,7 @@ export default function ShellClaimCard() {
     );
   }
 
-  // can-claim: the form appears only once a round is finished —
+  // can-claim: the form appears only once a game is finished —
   // the claim is earned at the glory moment, not at the door.
   if (!hasFinishedGame) return null;
 

@@ -27,6 +27,36 @@
 
 import { supabase } from '../../utils/supabase';
 
+/**
+ * Device-local count of finished runs. The claim card's
+ * "finished a game" gate reads the device fanhood record for
+ * trivia; this is the songless equivalent (Mark, Dec 20,
+ * 2026: the claim counts Name That Intro runs too). It lives
+ * on the device because the gate is about THIS device's
+ * glory moment — and it works before the migration lands,
+ * when the account row doesn't exist yet.
+ */
+const LOCAL_RUNS_KEY = 'weezer-songless-runs';
+
+export function noteLocalSonglessRun(): void {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_RUNS_KEY);
+    const n = raw ? parseInt(raw, 10) || 0 : 0;
+    window.localStorage.setItem(LOCAL_RUNS_KEY, String(n + 1));
+  } catch {
+    /* private mode — the claim gate just stays trivia-only */
+  }
+}
+
+export function localSonglessRuns(): number {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_RUNS_KEY);
+    return raw ? parseInt(raw, 10) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export interface SonglessBoardRow {
   username: string;
   bestScore: number;

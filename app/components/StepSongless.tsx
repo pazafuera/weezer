@@ -58,6 +58,25 @@ const CLIP_STEPS: { seconds: number; label: string; points: number }[] = [
 const WRONG_GUESS_COST = 500;
 const MAX_SCORE = 50000;
 
+/** Start-screen wave: 37 bars whose heights trace the Flying W
+ *  (peaks at both edges and the center, valleys at the
+ *  quarters) with deterministic audio-style jitter. The three
+ *  peak bars are gold. */
+const WAVE_BARS: { h: number; gold: boolean }[] = (() => {
+  const N = 37;
+  const frac = (v: number) => v - Math.floor(v);
+  return Array.from({ length: N }, (_, i) => {
+    const t = i / (N - 1);
+    const dp = Math.min(Math.abs(t), Math.abs(t - 0.5), Math.abs(t - 1));
+    const env = 1 - Math.min(1, dp / 0.25) * 0.62;
+    const jitter = 0.78 + 0.22 * frac(Math.sin(i * 78.233) * 43758.5453);
+    return {
+      h: Math.max(5, Math.round(64 * env * jitter)),
+      gold: i === 0 || i === (N - 1) / 2 || i === N - 1,
+    };
+  });
+})();
+
 /** Album pools per round, by the catalog's own album names
  *  (a B-side's album AS STORED is 'B-Sides & Rarities', so
  *  the B-sides sit in round 5 with the EPs and DTFM). The
@@ -472,56 +491,52 @@ export default function StepSongless() {
           {phase === 'start' && (
             <div className="space-y-4">
               <div
-                className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                className={`rounded-2xl bg-[#0C1220] p-5 ${CARD_SHADOW}`}
               >
-                {/* Cover fan */}
-                <div className="flex items-start justify-center pt-1">
-                  {[
-                    { src: '/albums/blue.jpg', alt: 'Blue Album' },
-                    { src: '/albums/pinkerton.jpg', alt: 'Pinkerton' },
-                    { src: '/albums/green.jpg', alt: 'Green Album' },
-                    { src: '/albums/red.jpg', alt: 'Red Album' },
-                    { src: '/albums/white.jpg', alt: 'White Album' },
-                  ].map((c, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={c.src}
-                      src={c.src}
-                      alt={c.alt}
-                      className={`h-20 w-20 rounded-xl object-cover shadow-[0_10px_20px_rgba(12,18,32,0.18)] ${
-                        i === 0 ? '' : '-ml-7'
-                      } ${i === 2 ? 'z-10 -translate-y-2' : ''}`}
-                      style={{ zIndex: i === 2 ? 10 : i }}
-                      draggable={false}
+                {/* W wave: the bars trace the Flying W — peaks at
+                    both edges and the center, valleys at the
+                    quarters — with audio-style jitter. */}
+                <div
+                  className="flex h-16 items-end gap-[3px]"
+                  aria-hidden
+                >
+                  {WAVE_BARS.map((bar, i) => (
+                    <span
+                      key={i}
+                      className={`flex-1 rounded-full ${
+                        bar.gold ? 'bg-[#FFC72C]' : 'bg-[#0072CE]'
+                      }`}
+                      style={{ height: `${bar.h}px` }}
                     />
                   ))}
                 </div>
-                <h2 className="mt-5 text-center text-[26px] font-black leading-tight text-[#0C1220]">
+                <div className="mt-3 border-t border-white/10" />
+                <h2 className="mt-5 text-center text-[26px] font-black leading-tight text-white">
                   Name the song from
                   <br />
                   just 0.1 seconds.
                 </h2>
-                <p className="mt-2.5 text-center text-sm font-bold leading-snug text-[#3D4A63]">
-                  Five songs a run. The less you hear,
+                <p className="mt-2.5 text-center text-sm font-bold leading-snug text-[#94B2CD]">
+                  Five songs a play. The less you hear,
                   <br />
                   the more it&rsquo;s worth.
                 </p>
                 {ownScore !== null && ownScore.bestScore > 0 && (
-                  <div className="mt-5 flex items-end justify-between border-t border-slate-200 pt-4">
+                  <div className="mt-5 flex items-end justify-between border-t border-white/10 pt-4">
                     <div>
-                      <div className="text-[11px] font-black uppercase tracking-widest text-[#3D4A63]">
+                      <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
                         Your best
                       </div>
-                      <div className="mt-0.5 text-[26px] font-black leading-none tabular-nums text-[#0C1220]">
+                      <div className="mt-0.5 text-[26px] font-black leading-none tabular-nums text-white">
                         {ownScore.bestScore.toLocaleString()}
-                        <span className="ml-1.5 text-[13px] font-black text-[#3D4A63]">
+                        <span className="ml-1.5 text-[13px] font-black text-[#94B2CD]">
                           / {MAX_SCORE.toLocaleString()}
                         </span>
                       </div>
                     </div>
-                    <div className="pb-0.5 text-[13px] font-bold tabular-nums text-[#3D4A63]">
+                    <div className="pb-0.5 text-[13px] font-bold tabular-nums text-[#94B2CD]">
                       {ownScore.runs}{' '}
-                      {ownScore.runs === 1 ? 'run' : 'runs'}
+                      {ownScore.runs === 1 ? 'play' : 'plays'}
                     </div>
                   </div>
                 )}
@@ -942,7 +957,7 @@ export default function StepSongless() {
                         <p className="mt-0.5 pl-10 text-xs font-bold tabular-nums text-[#3D4A63]">
                           Low {row.lowScore?.toLocaleString() ?? '—'} ·
                           Avg {row.avgScore.toLocaleString()} ·{' '}
-                          {row.runs} {row.runs === 1 ? 'run' : 'runs'}
+                          {row.runs} {row.runs === 1 ? 'play' : 'plays'}
                         </p>
                       </div>
                     );

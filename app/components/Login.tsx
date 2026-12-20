@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/utils/supabase';
 import { FlyingWIcon } from '@/app/components/SharedUI';
 import { useWeezer } from '../context/WeezerContext';
+import {
+  friendlyAuthError,
+  userFacingAuthError,
+} from '../lib/authErrors';
 
 const US_STATES = [
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
@@ -263,10 +267,9 @@ export default function Login() {
         text: 'If an account exists for that email, a password reset link is on its way. Check your inbox.',
       });
     } catch (error: unknown) {
-      const err = error as { error_description?: string; message?: string } | null;
       setMessage({
         type: 'error',
-        text: err?.error_description || err?.message || 'Could not send the reset email.',
+        text: friendlyAuthError(error),
       });
     } finally {
       setResetSending(false);
@@ -314,7 +317,9 @@ export default function Login() {
         // Validate Username
         const cleanUsername = username.toLowerCase().trim().replace(/[^a-z0-9_]/g, '');
         if (cleanUsername.length < 3) {
-          throw new Error('Username must be at least 3 characters long.');
+          throw userFacingAuthError(
+            'Username must be at least 3 characters long.'
+          );
         }
 
         // Check if handle is already taken
@@ -325,7 +330,9 @@ export default function Login() {
           .maybeSingle();
 
         if (existingUser) {
-          throw new Error('That username is already taken. Please pick another.');
+          throw userFacingAuthError(
+            'That username is already taken. Please pick another.'
+          );
         }
 
         // Register Auth User with Metadata for Database Trigger
@@ -366,10 +373,9 @@ export default function Login() {
         }
       }
     } catch (error: unknown) {
-      const err = error as { error_description?: string; message?: string } | null;
       setMessage({
         type: 'error',
-        text: err?.error_description || err?.message || 'An error occurred.',
+        text: friendlyAuthError(error),
       });
     } finally {
       setLoading(false);

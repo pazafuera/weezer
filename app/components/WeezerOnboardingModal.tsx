@@ -170,6 +170,10 @@ export const COUNTRY_OPTIONS = [
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabase';
+import {
+  friendlyAuthError,
+  userFacingAuthError,
+} from '../lib/authErrors';
 
 interface WeezerOnboardingModalProps {
   isOpen: boolean;
@@ -265,7 +269,7 @@ export default function WeezerOnboardingModal({
       if (error) throw error;
       setMagicSent(true);
     } catch (err: unknown) {
-      setErrorMsg((err instanceof Error && err.message ? err.message : 'Failed to send login link.'));
+      setErrorMsg(friendlyAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -330,7 +334,7 @@ export default function WeezerOnboardingModal({
       }
 
       if (!activeUserId) {
-        throw new Error('Could not establish user session.');
+        throw userFacingAuthError('Could not establish user session.');
       }
 
       // 3. Upsert Profile Details immediately
@@ -361,7 +365,7 @@ export default function WeezerOnboardingModal({
 
       onClose();
     } catch (err: unknown) {
-      setErrorMsg((err instanceof Error && err.message ? err.message : 'Failed to complete signup.'));
+      setErrorMsg(friendlyAuthError(err));
     } finally {
       setLoading(false);
     }

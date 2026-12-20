@@ -5,6 +5,10 @@ import { supabase } from '@/utils/supabase';
 import { useWeezer } from '../context/WeezerContext';
 import { saveIndicatorCopy, formatTimeOfDay } from '../lib/saveStatus';
 import { isOwnerUser } from '../lib/owner';
+import {
+  friendlyAuthError,
+  userFacingAuthError,
+} from '../lib/authErrors';
 import { COUNTRY_OPTIONS, US_STATES } from './WeezerOnboardingModal';
 import Link from 'next/link';
 
@@ -233,11 +237,7 @@ export default function WeezerAccountDrawer({
       if (error) throw error;
       setUpgradeSent(true);
     } catch (err) {
-      setUpgradeError(
-        err instanceof Error
-          ? err.message
-          : 'That didn\u2019t go through — try again.'
-      );
+      setUpgradeError(friendlyAuthError(err));
     } finally {
       setUpgradeBusy(false);
     }
@@ -548,7 +548,9 @@ export default function WeezerAccountDrawer({
       if (userError) throw userError;
       const email = user?.email;
       if (!email) {
-        throw new Error('No email address is associated with this account.');
+        throw userFacingAuthError(
+          'No email address is associated with this account.'
+        );
       }
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo:
@@ -558,7 +560,7 @@ export default function WeezerAccountDrawer({
       // Neutral confirmation — does not reveal whether an account exists.
       setResetSent(true);
     } catch (err: unknown) {
-      setResetError(getErrorMessage(err));
+      setResetError(friendlyAuthError(err));
     } finally {
       setResetSending(false);
     }

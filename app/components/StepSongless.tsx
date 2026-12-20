@@ -1,0 +1,593 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useWeezer } from '../context/WeezerContext';
+import {
+  FULL_SONG_POOL,
+  getAlbumTheme,
+  type Song,
+} from '../data/constants';
+import { PREVIEW_MAP } from '../data/previewMap';
+import { coverFor } from './SharedUI';
+
+/**
+ * Name That Intro (Dec 2026): a Weezer-only take on the
+ * Songless format. A run is five songs; each clip opens at
+ * 0.1 seconds and the fan unlocks more of it step by step —
+ * the less they hear before naming the song, the more it's
+ * worth. Wrong guesses cost 500 and never end the song.
+ * Rounds escalate by album pool, from the Blue/Pinkerton
+ * canon down to the SZNZ EPs, Death to False Metal and the
+ * B-sides. Self-contained: local state only, no saves, no
+ * leaderboard, no analytics.
+ */
+
+const CLIP_STEPS: { seconds: number; label: string; points: number }[] = [
+  { seconds: 0.1, label: '0.1s', points: 10000 },
+  { seconds: 0.5, label: '0.5s', points: 7388 },
+  { seconds: 1, label: '1s', points: 6417 },
+  { seconds: 3, label: '3s', points: 5093 },
+  { seconds: 10, label: '10s', points: 4006 },
+  { seconds: 30, label: '30s', points: 3500 },
+];
+
+const WRONG_GUESS_COST = 500;
+const MAX_SCORE = 50000;
+
+/** Album pools per round, by the catalog's own album names
+ *  (a B-side's album AS STORED is 'B-Sides & Rarities', so
+ *  the B-sides sit in round 5 with the EPs and DTFM). The
+ *  Gold Album belongs to no pool and never deals. */
+const ROUND_POOLS: string[][] = [
+  ['The Blue Album', 'Pinkerton'],
+  ['Green Album', 'Red Album', 'Maladroit'],
+  ['EWBAITE', 'White Album', 'Van Weezer'],
+  [
+    'Make Believe',
+    'Hurley',
+    'Raditude',
+    'Pacific Daydream',
+    'OK Human',
+    'Black Album',
+  ],
+  [
+    'SZNZ: Spring',
+    'SZNZ: Summer',
+    'SZNZ: Autumn',
+    'SZNZ: Winter',
+    'Death to False Metal',
+    'B-Sides & Rarities',
+  ],
+];
+
+function buildRun(): Song[] {
+  const used = new Set<string>();
+  return ROUND_POOLS.map((pool) => {
+    const candidates = FULL_SONG_POOL.filter(
+      (s) => pool.includes(s.album) && PREVIEW_MAP[s.id] && !used.has(s.id)
+    );
+    const pick =
+      candidates[Math.floor(Math.random() * candidates.length)];
+    if (pick) used.add(pick.id);
+    return pick;
+  }).filter((s): s is Song => !!s);
+}
+
+interface RoundResult {
+  song: Song;
+  clipLabel: string;
+  points: number;
+  correct: boolean;
+}
+
+const CARD_SHADOW = 'shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
+
+export default function StepSongless() {
+  const { navigateTo } = useWeezer();
+
+  const [runSongs, setRunSongs] = useState<Song[]>(() => buildRun());
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [phase, setPhase] = useState<'guess' | 'reveal' | 'summary'>('guess');
+  const [stepIdx, setStepIdx] = useState(0);
+  const [wrongIds, setWrongIds] = useState<string[]>([]);
+  const [wrongTotal, setWrongTotal] = useState(0);
+  const [results, setResults] = useState<RoundResult[]>([]);
+  const [query, setQuery] = useState('');
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playhead, setPlayhead] = useState(0);
+
+  const song = runSongs[roundIdx] as Song | undefined;
+  const step = CLIP_STEPS[stepIdx];
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const capRef = useRef(step.seconds);
+  capRef.current = step.seconds;
+
+  const score = Math.max(
+    0,
+    results.reduce((sum, r) => sum + r.points, 0) -
+      WRONG_GUESS_COST * wrongTotal
+  );
+
+  const stopAudio = () => {
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+    }
+    setIsPlaying(false);
+  };
+
+  // The global kill switch: another preview starting anywhere
+  // in the app stops this one (and this game's play stops
+  // every other preview first, per the app convention).
+  useEffect(() => {
+    const handleKillAudio = () => stopAudio();
+    window.addEventListener('kill-all-audio', handleKillAudio);
+    return () => window.removeEventListener('kill-all-audio', handleKillAudio);
+  }, []);
+
+  // Unmount cleanup.
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  // While playing, hold the playhead and stop the clip at the
+  // unlocked cap. The cap is read from a ref, so unlocking
+  // more mid-play extends the same play instead of cutting it.
+  useEffect(() => {
+    if (!isPlaying) return;
+    const timer = window.setInterval(() => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      setPlayhead(audio.currentTime);
+      if (audio.currentTime >= capRef.current) {
+        audio.pause();
+        setPlayhead(capRef.current);
+        setIsPlaying(false);
+      }
+    }, 40);
+    return () => window.clearInterval(timer);
+  }, [isPlaying]);
+
+  const togglePlay = async () => {
+    if (!song) return;
+    if (isPlaying) {
+      stopAudio();
+      return;
+    }
+    const url = PREVIEW_MAP[song.id]?.previewUrl;
+    if (!url) return;
+    window.dispatchEvent(new Event('kill-all-audio'));
+    try {
+      if (!audioRef.current || audioUrlRef.current !== url) {
+        audioRef.current = new Audio(url);
+        audioUrlRef.current = url;
+        audioRef.current.onended = () => setIsPlaying(false);
+      }
+      audioRef.current.currentTime = 0;
+      setPlayhead(0);
+      await audioRef.current.play();
+      setIsPlaying(true);
+    } catch {
+      /* preview failed to load — stay silent */
+    }
+  };
+
+  const unlockStep = (idx: number) => {
+    if (idx <= stepIdx) return;
+    setStepIdx(idx);
+  };
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return FULL_SONG_POOL.filter((s) =>
+      s.title.toLowerCase().includes(q)
+    )
+      .sort((a, b) => a.title.localeCompare(b.title))
+      .slice(0, 10);
+  }, [query]);
+
+  const handleGuess = (guess: Song) => {
+    if (!song || phase !== 'guess') return;
+    if (wrongIds.includes(guess.id)) return;
+    if (guess.id === song.id) {
+      stopAudio();
+      setResults((prev) => [
+        ...prev,
+        {
+          song,
+          clipLabel: step.label,
+          points: step.points,
+          correct: true,
+        },
+      ]);
+      setPhase('reveal');
+    } else {
+      setWrongIds((prev) => [...prev, guess.id]);
+      setWrongTotal((prev) => prev + 1);
+    }
+  };
+
+  const handleSkip = () => {
+    if (!song || phase !== 'guess') return;
+    stopAudio();
+    setResults((prev) => [
+      ...prev,
+      { song, clipLabel: step.label, points: 0, correct: false },
+    ]);
+    setPhase('reveal');
+  };
+
+  const handleNext = () => {
+    stopAudio();
+    setQuery('');
+    setWrongIds([]);
+    setStepIdx(0);
+    setPlayhead(0);
+    if (roundIdx >= runSongs.length - 1) {
+      setPhase('summary');
+    } else {
+      setRoundIdx((prev) => prev + 1);
+      setPhase('guess');
+    }
+  };
+
+  const handlePlayAgain = () => {
+    stopAudio();
+    setRunSongs(buildRun());
+    setRoundIdx(0);
+    setResults([]);
+    setWrongTotal(0);
+    setWrongIds([]);
+    setStepIdx(0);
+    setQuery('');
+    setPlayhead(0);
+    setPhase('guess');
+  };
+
+  const exit = () => {
+    stopAudio();
+    navigateTo('dashboard');
+  };
+
+  const lastResult = results[results.length - 1];
+
+  return (
+    <div className="-mx-4 -my-4 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8">
+      <div
+        className="min-h-full px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"
+        style={{
+          backgroundColor: '#E9F4FC',
+          backgroundImage:
+            'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',
+          backgroundSize: '22px 22px',
+        }}
+      >
+        <div className="mx-auto w-full max-w-xl space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {/* Header */}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={exit}
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
+            >
+              ✕
+            </button>
+            <h1 className="text-xl font-black tracking-wide text-[#0C1220]">
+              Name That Intro
+            </h1>
+            <div className="shrink-0 rounded-full bg-[#0C1220] px-3.5 py-1.5 text-sm font-black tabular-nums text-white">
+              {score.toLocaleString()}
+            </div>
+          </div>
+
+          {phase !== 'summary' && song && (
+            <>
+              {/* Round progress */}
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
+                  Song {roundIdx + 1} of {runSongs.length}
+                </span>
+                <span className="flex gap-1.5">
+                  {runSongs.map((s, i) => (
+                    <span
+                      key={s.id}
+                      className={`h-2 w-6 rounded-full ${
+                        i < roundIdx
+                          ? 'bg-[#0072CE]'
+                          : i === roundIdx
+                            ? 'bg-[#FFC72C]'
+                            : 'bg-slate-300'
+                      }`}
+                    />
+                  ))}
+                </span>
+              </div>
+
+              {phase === 'guess' && (
+                <div
+                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
+                >
+                  {/* Play + clip bar */}
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={togglePlay}
+                      aria-label={
+                        isPlaying ? 'Pause clip' : `Play ${step.label} clip`
+                      }
+                      className={`flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all active:scale-[0.95] ${
+                        isPlaying
+                          ? 'bg-[#FFC72C] text-[#0C1220]'
+                          : 'bg-[#0072CE] text-white'
+                      } ${CARD_SHADOW}`}
+                    >
+                      {isPlaying ? (
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-6 w-6"
+                          fill="currentColor"
+                          aria-hidden
+                        >
+                          <rect x="6" y="5" width="4" height="14" rx="1" />
+                          <rect x="14" y="5" width="4" height="14" rx="1" />
+                        </svg>
+                      ) : (
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-6 w-6 translate-x-[2px]"
+                          fill="currentColor"
+                          aria-hidden
+                        >
+                          <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                        </svg>
+                      )}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[26px] font-black leading-none tabular-nums text-[#0C1220]">
+                        {step.points.toLocaleString()}
+                        <span className="ml-1.5 text-sm font-black text-[#3D4A63]">
+                          pts
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className="h-full rounded-full bg-[#0072CE] transition-[width] duration-100"
+                          style={{
+                            width: `${Math.min(100, (playhead / 30) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <div className="mt-1 flex justify-between text-[11px] font-bold tabular-nums text-[#3D4A63]">
+                        <span>{playhead.toFixed(1)}s</span>
+                        <span>30s</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Unlock steps */}
+                  <div className="grid grid-cols-6 gap-1.5">
+                    {CLIP_STEPS.map((s, i) => {
+                      const unlocked = i <= stepIdx;
+                      const current = i === stepIdx;
+                      return (
+                        <button
+                          key={s.label}
+                          type="button"
+                          onClick={() => unlockStep(i)}
+                          disabled={unlocked}
+                          className={`rounded-xl px-1 py-2 text-center transition-all ${
+                            current
+                              ? 'bg-[#0072CE] text-white'
+                              : unlocked
+                                ? 'bg-[#E9F4FC] text-[#0072CE]'
+                                : 'cursor-pointer bg-slate-100 text-[#3D4A63] hover:bg-slate-200 active:scale-[0.98]'
+                          }`}
+                        >
+                          <span className="block text-[13px] font-black tabular-nums leading-tight">
+                            {s.label}
+                          </span>
+                          <span
+                            className={`block text-[10px] font-bold tabular-nums leading-tight ${
+                              current ? 'text-[#D6EBFA]' : 'text-[#3D4A63]'
+                            }`}
+                          >
+                            {s.points.toLocaleString()}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Guess search */}
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Search the song title…"
+                      aria-label="Search the song title"
+                      className="w-full rounded-xl bg-slate-100 px-4 py-3 text-[15px] font-semibold text-[#0C1220] outline-none placeholder:text-[#3D4A63]/60 focus:ring-2 focus:ring-[#0072CE]"
+                    />
+                    {matches.length > 0 && (
+                      <div className="overflow-hidden rounded-xl border border-black/5">
+                        {matches.map((m) => {
+                          const wrong = wrongIds.includes(m.id);
+                          return (
+                            <button
+                              key={m.id}
+                              type="button"
+                              disabled={wrong}
+                              onClick={() => handleGuess(m)}
+                              className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] font-semibold transition ${
+                                wrong
+                                  ? 'bg-rose-50 text-rose-400 line-through'
+                                  : 'cursor-pointer bg-white text-[#0C1220] hover:bg-[#E9F4FC] active:bg-[#E9F4FC]'
+                              }`}
+                            >
+                              <span className="min-w-0">{m.title}</span>
+                              <span className="shrink-0 text-xs font-bold text-[#3D4A63]">
+                                {m.album}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {wrongTotal > 0 && (
+                      <div className="text-right text-xs font-black tabular-nums text-rose-500">
+                        Wrong guesses −
+                        {(WRONG_GUESS_COST * wrongIds.length).toLocaleString()}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    className="w-full cursor-pointer rounded-xl bg-slate-100 py-3 text-sm font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+                  >
+                    Skip
+                  </button>
+                </div>
+              )}
+
+              {phase === 'reveal' && lastResult && (
+                <div
+                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-4`}
+                >
+                  <div className="flex items-center gap-4">
+                    {coverFor(lastResult.song) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={coverFor(lastResult.song) ?? ''}
+                        alt=""
+                        className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-[0_14px_30px_rgba(12,18,32,0.08)]"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-lg font-black leading-tight text-[#0C1220]">
+                        {lastResult.song.title}
+                      </div>
+                      <span
+                        className="mt-1.5 inline-block rounded-full px-2.5 py-1 text-[11px] font-black"
+                        style={{
+                          backgroundColor: getAlbumTheme(lastResult.song).bg,
+                          color: getAlbumTheme(lastResult.song).text,
+                        }}
+                      >
+                        {lastResult.song.album}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-black tabular-nums text-[#3D4A63]">
+                      {lastResult.correct
+                        ? `${lastResult.clipLabel} clip`
+                        : 'Skipped'}
+                    </span>
+                    <span
+                      className={`text-[22px] font-black tabular-nums ${
+                        lastResult.correct
+                          ? 'text-[#0072CE]'
+                          : 'text-[#3D4A63]'
+                      }`}
+                    >
+                      {lastResult.correct
+                        ? `+${lastResult.points.toLocaleString()}`
+                        : '0'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3 text-base font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                  >
+                    {roundIdx >= runSongs.length - 1
+                      ? 'See results'
+                      : 'Next song →'}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {phase === 'summary' && (
+            <div
+              className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
+            >
+              <div className="text-center">
+                <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
+                  Final score
+                </div>
+                <div className="mt-1 text-[40px] font-black leading-none tabular-nums text-[#0C1220]">
+                  {score.toLocaleString()}
+                  <span className="ml-2 text-base font-black text-[#3D4A63]">
+                    / {MAX_SCORE.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {results.map((r) => (
+                  <div
+                    key={r.song.id}
+                    className="flex items-center gap-3 py-2.5"
+                  >
+                    {coverFor(r.song) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={coverFor(r.song) ?? ''}
+                        alt=""
+                        className="h-10 w-10 shrink-0 rounded-lg object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[15px] font-bold text-[#0C1220]">
+                        {r.song.title}
+                      </div>
+                      <div className="text-xs font-semibold text-[#3D4A63]">
+                        {r.song.album}
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="text-sm font-black tabular-nums text-[#0C1220]">
+                        {r.correct ? r.points.toLocaleString() : '0'}
+                      </div>
+                      <div className="text-[11px] font-bold tabular-nums text-[#3D4A63]">
+                        {r.correct ? `${r.clipLabel} clip` : 'Skipped'}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {wrongTotal > 0 && (
+                <div className="flex items-center justify-between text-sm font-black tabular-nums">
+                  <span className="text-[#3D4A63]">
+                    Wrong guesses × {wrongTotal}
+                  </span>
+                  <span className="text-rose-500">
+                    −{(WRONG_GUESS_COST * wrongTotal).toLocaleString()}
+                  </span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handlePlayAgain}
+                className="w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-3 text-base font-black text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+              >
+                Play again
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

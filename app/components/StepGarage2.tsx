@@ -988,6 +988,16 @@ const DESTINATION_STYLES: Record<
       </>
     ),
   },
+  'Name That Intro': {
+    color: '#0F7668',
+    icon: (
+      <>
+        <path d="M9 18V6l10-2v11" />
+        <circle cx="6.5" cy="18" r="2.5" />
+        <circle cx="16.5" cy="15" r="2.5" />
+      </>
+    ),
+  },
   Weezerverse: {
     color: '#E4572E',
     icon: <path d="M4 20V10M10 20V4M16 20v-8M22 20H2" />,
@@ -1052,6 +1062,11 @@ function DestinationsGrid() {
       label: 'The Game',
       caption: 'Back to the Shack',
       action: () => navigateTo('lore'),
+    },
+    {
+      label: 'Name That Intro',
+      caption: 'Name it from 0.1 seconds',
+      action: () => navigateTo('songless'),
     },
     {
       label: 'Weezerverse',

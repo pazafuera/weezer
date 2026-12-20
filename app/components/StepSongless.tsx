@@ -16,7 +16,7 @@ import {
   submitSonglessRun,
   type SonglessBoardRow,
 } from '../lib/songlessScores';
-import { coverFor, RankChip } from './SharedUI';
+import { CARD_GRAY, GhostCover, coverFor } from './SharedUI';
 import ShellClaimCard from './ShellClaimCard';
 import { getRankedSongs } from '../../utils/rankingUtils';
 
@@ -694,27 +694,41 @@ export default function StepSongless() {
                         : '0'}
                     </span>
                   </div>
-                  {revealRank?.ranked ? (
-                    <div className="flex items-center gap-2.5">
-                      <RankChip rank={revealRank.position} size="sm" />
-                      <span className="text-sm font-bold text-[#3D4A63]">
-                        on your list ·{' '}
-                        {BUCKET_SHORT_LABEL[revealRank.bucket] ??
-                          revealRank.bucket}
-                      </span>
-                    </div>
-                  ) : revealRank ? (
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-bold text-[#3D4A63]">
-                        Not on your list yet.
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => navigateTo('triage')}
-                        className="shrink-0 cursor-pointer text-sm font-black text-[#0072CE] active:scale-[0.98]"
-                      >
-                        Rank your songs →
-                      </button>
+                  {revealRank ? (
+                    <div
+                      className="relative overflow-hidden rounded-2xl"
+                      style={{ backgroundColor: CARD_GRAY }}
+                    >
+                      <GhostCover cover={coverFor(lastResult.song)} />
+                      {revealRank.ranked ? (
+                        <div className="relative flex items-center gap-4 px-5 py-4">
+                          <span className="text-[56px] font-black leading-none text-white">
+                            #{revealRank.position}
+                          </span>
+                          <div>
+                            <div className="text-lg font-black leading-tight text-white">
+                              on your list
+                            </div>
+                            <span className="mt-1.5 inline-block rounded-full bg-[#FFC72C] px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-[#0C1220]">
+                              {BUCKET_SHORT_LABEL[revealRank.bucket] ??
+                                revealRank.bucket}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="relative flex items-center justify-between gap-3 px-5 py-5">
+                          <span className="text-lg font-black leading-tight text-white">
+                            Not on your list yet.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => navigateTo('triage')}
+                            className="shrink-0 cursor-pointer rounded-full bg-[#FFC72C] px-4 py-2.5 text-sm font-black text-[#0C1220] transition active:scale-[0.98]"
+                          >
+                            Rank your songs →
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ) : null}
                   <button

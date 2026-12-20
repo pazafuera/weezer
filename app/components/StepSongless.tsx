@@ -12,6 +12,7 @@ import { PREVIEW_MAP } from '../data/previewMap';
 import {
   fetchOwnSonglessBest,
   fetchSonglessBoard,
+  noteLocalSonglessRun,
   submitSonglessRun,
   type SonglessBoardRow,
 } from '../lib/songlessScores';
@@ -183,6 +184,10 @@ export default function StepSongless() {
   useEffect(() => {
     if (phase !== 'summary' || submitted) return;
     setSubmitted(true);
+    // The device marker the claim card's gate reads — a
+    // finished run counts toward the claim even when there
+    // is no session to submit the score to.
+    noteLocalSonglessRun();
     void (async () => {
       let uid = userId;
       if (!uid) {

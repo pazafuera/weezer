@@ -30,6 +30,7 @@ import FanStats from './components/FanStats';
 import WeezerFriends from './components/WeezerFriends';
 import Login from './components/Login';
 import StepLore from './components/StepLore';
+import StepSongless from './components/StepSongless';
 import SiteStats from './components/SiteStats';
 
 const LOWER_PLURALS: Record<string, string> = {
@@ -389,6 +390,8 @@ export default function WeezerRankerPage() {
       {step === 'friends' && <WeezerFriends />}
 
       {step === 'lore' && <StepLore />}
+
+      {step === 'songless' && <StepSongless />}
 
       {/* The owner's stats page (Nov 7): renders only for his
           account — SiteStats bounces anyone else to the

@@ -120,6 +120,7 @@ export type AppStep =
   | 'login'
   | 'shareables'
   | 'lore'
+  | 'songless'
   | 'owner_stats';
 export type AuthModeType = 'signup' | 'login' | 'magic';
 
@@ -154,6 +155,7 @@ const KNOWN_APP_STEPS: readonly AppStep[] = [
   'login',
   'shareables',
   'lore',
+  'songless',
   'owner_stats',
 ];
 

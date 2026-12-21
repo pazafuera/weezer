@@ -37,7 +37,7 @@ import ShellClaimCard from './ShellClaimCard';
 import { getRankedSongs } from '../../utils/rankingUtils';
 
 /**
- * My Name Is… (Dec 2026): a Weezer-only take on the
+ * My Name Is ___ (Dec 2026): a Weezer-only take on the
  * Songless format. A run is five songs; each clip opens at
  * 0.1 seconds and the fan unlocks more of it step by step —
  * the less they hear before naming the song, the more it's
@@ -99,6 +99,10 @@ const MAX_SCORE = 50000;
  *  trace the Flying W (peaks at both edges and the center,
  *  valleys at the quarters) with deterministic audio-style
  *  jitter; each bar paints a blue-to-gold gradient. */
+const HEADER_BARS: number[] = [
+  8, 13, 19, 24, 27, 21, 15, 10, 14, 20, 25, 28, 22, 16, 11, 15, 20, 13,
+];
+
 const GRADIENT_BARS: number[] = (() => {
   const N = 64;
   const frac = (v: number) => v - Math.floor(v);
@@ -1416,65 +1420,83 @@ export default function StepSongless() {
           backgroundSize: '22px 22px',
         }}
       >
-        <div className="mx-auto w-full max-w-xl space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {/* Header — the start screen carries the branded
-              lockup with the 5 ROUNDS pill; in-game phases
-              keep the plain title and the score pill. */}
-          {phase === 'start' ? (
-            <></>
-          ) : phase === 'guess' || phase === 'reveal' ? (
-            <div className="relative">
-              <button
-                type="button"
-                aria-label="Back"
-                onClick={exitToStart}
-                className="absolute left-0 top-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
-              >
-                ✕
-              </button>
-              <h1 className="text-center text-[40px] font-black leading-none tracking-tight text-[#0C1220]">
-                My Name Is…
-              </h1>
-              <div className="mt-3 flex justify-center">
-                <span
-                  className={`rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest ${
-                    mode === 'daily'
-                      ? 'bg-[#FFC72C] text-[#0C1220]'
-                      : mode === 'challenge'
-                        ? 'bg-[#0072CE] text-white'
-                        : 'bg-white text-[#3D4A63] shadow-[0_2px_8px_rgba(12,18,32,0.08)]'
-                  }`}
-                >
-                  {mode === 'daily'
-                    ? 'Daily Challenge'
-                    : mode === 'challenge'
-                      ? 'Challenge'
-                      : 'Free Play'}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-3">
+        {/* Game masthead (Mark, Dec 21, 2026 — picked from
+            stills): a delineated ink band on every game
+            screen. The back chevron lives inside it; the
+            start screen is the game's home, so no chevron
+            there. The name renders with the blank filled —
+            Jonas, in gold, underlined. */}
+        <div className="-mx-6 -mt-4 mb-4 bg-[#0C1220] sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
+          <div className="flex items-center gap-3 px-6 py-3 sm:px-6 lg:px-8">
+            {phase !== 'start' && (
               <button
                 type="button"
                 aria-label="Back"
                 onClick={
                   phase === 'board' ? leaveBoard : exitToStart
                 }
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-[0.98]"
               >
-                ✕
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                  aria-hidden
+                >
+                  <path d="M14.5 5.5 8 12l6.5 6.5" />
+                </svg>
               </button>
-              <h1 className="text-xl font-black tracking-wide text-[#0C1220]">
-                My Name Is…
-              </h1>
-              {/* Score pill removed (Mark, Dec 20, 2026): an
-                  unlabeled number in the corner — it was the
-                  run's running total, but nothing said so, and
-                  the score already lands on every reveal and
-                  the summary. The spacer keeps the title
-                  centered against the ✕. */}
-              <div className="h-9 w-9 shrink-0" aria-hidden />
+            )}
+            <p className="text-[21px] font-black leading-none tracking-tight text-white">
+              My Name Is{' '}
+              <span className="relative inline-block pb-[6px] text-[#FFC72C]">
+                Jonas
+                <span
+                  className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#FFC72C]"
+                  aria-hidden
+                />
+              </span>
+            </p>
+            <div
+              className="ml-auto flex h-7 items-end gap-[2px]"
+              aria-hidden
+            >
+              {HEADER_BARS.map((h, i) => (
+                <span
+                  key={i}
+                  className="w-[3px] rounded-full"
+                  style={{
+                    height: `${h}px`,
+                    background:
+                      'linear-gradient(to top, #FFAA28, #35B6FF)',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="mx-auto w-full max-w-xl space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {(phase === 'guess' || phase === 'reveal') && (
+            <div className="flex justify-center">
+              <span
+                className={`rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest ${
+                  mode === 'daily'
+                    ? 'bg-[#FFC72C] text-[#0C1220]'
+                    : mode === 'challenge'
+                      ? 'bg-[#0072CE] text-white'
+                      : 'bg-white text-[#3D4A63] shadow-[0_2px_8px_rgba(12,18,32,0.08)]'
+                }`}
+              >
+                {mode === 'daily'
+                  ? 'Daily Challenge'
+                  : mode === 'challenge'
+                    ? 'Challenge'
+                    : 'Free Play'}
+              </span>
             </div>
           )}
 
@@ -1486,10 +1508,7 @@ export default function StepSongless() {
                 <p className="text-center text-[13px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
                   How well do you know Weezer?
                 </p>
-                <h2 className="mt-2 text-center text-[34px] font-black leading-tight text-white">
-                  My Name Is…
-                </h2>
-                <p className="mt-1.5 text-center text-[15px] font-bold text-[#94B2CD]">
+                <p className="mt-2 text-center text-[15px] font-bold text-[#94B2CD]">
                   Five songs a play. The less you hear, the more
                   it&rsquo;s worth.
                 </p>
@@ -1662,8 +1681,8 @@ export default function StepSongless() {
                       'daily',
                       'songless_daily',
                       ownDaily !== null
-                        ? `I scored ${ownDaily.toLocaleString()} on Daily Challenge #${dailyEdition(localDay())} · ${dailyDateLabel(localDay())} of My Name Is…. Think you can beat it?`
-                        : `Daily Challenge #${dailyEdition(localDay())} · ${dailyDateLabel(localDay())} is up on My Name Is… — same five songs for everyone. How many can you name?`
+                        ? `I scored ${ownDaily.toLocaleString()} on Daily Challenge #${dailyEdition(localDay())} · ${dailyDateLabel(localDay())} of My Name Is ___. Think you can beat it?`
+                        : `Daily Challenge #${dailyEdition(localDay())} · ${dailyDateLabel(localDay())} is up on My Name Is ___ — same five songs for everyone. How many can you name?`
                     )
                   }
                   className="shrink-0 cursor-pointer whitespace-nowrap py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
@@ -2211,8 +2230,8 @@ export default function StepSongless() {
                     'score',
                     'songless_score',
                     mode === 'daily'
-                      ? `I scored ${score.toLocaleString()} on Daily Challenge #${dailyEdition(runDay)} · ${dailyDateLabel(runDay)} of My Name Is…. Think you can beat it?`
-                      : `I scored ${score.toLocaleString()} out of ${MAX_SCORE.toLocaleString()} on My Name Is…. Think you can beat it?`
+                      ? `I scored ${score.toLocaleString()} on Daily Challenge #${dailyEdition(runDay)} · ${dailyDateLabel(runDay)} of My Name Is ___. Think you can beat it?`
+                      : `I scored ${score.toLocaleString()} out of ${MAX_SCORE.toLocaleString()} on My Name Is ___. Think you can beat it?`
                   )
                 }
                 className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3 text-base font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
@@ -2238,7 +2257,7 @@ export default function StepSongless() {
                     void shareOut(
                       'run',
                       'songless_challenge',
-                      `I scored ${score.toLocaleString()} on My Name Is… — same five songs, same order. Beat it.`,
+                      `I scored ${score.toLocaleString()} on My Name Is ___ — same five songs, same order. Beat it.`,
                       link
                     );
                   }}

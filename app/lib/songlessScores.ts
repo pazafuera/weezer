@@ -327,3 +327,101 @@ export async function fetchOwnSonglessBest(
     return null;
   }
 }
+
+export interface DailyWinnerDay {
+  day: string;
+  winners: { username: string; score: number }[];
+}
+
+/** Past daily winners (Mark, Dec 21, 2026): for each completed
+ *  day before `today`, the named player(s) at the day's top
+ *  score — ties share the day. Most recent first, capped by
+ *  the function's day limit. [] on any failure, including the
+ *  function not existing yet. */
+export async function fetchDailyWinners(
+  today: string
+): Promise<DailyWinnerDay[]> {
+  try {
+    const { data, error } = await supabase.rpc(
+      'get_songless_daily_winners',
+      { p_today: today, p_limit: 30 }
+    );
+    if (error || !Array.isArray(data)) return [];
+    const out: DailyWinnerDay[] = [];
+    for (const raw of data as Record<string, unknown>[]) {
+      const day = raw?.day;
+      const username = raw?.username;
+      const score = raw?.score;
+      if (
+        typeof day !== 'string' ||
+        typeof username !== 'string' ||
+        typeof score !== 'number'
+      ) {
+        continue;
+      }
+      const last = out[out.length - 1];
+      if (last && last.day === day) {
+        last.winners.push({ username, score });
+      } else {
+        out.push({ day, winners: [{ username, score }] });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export interface DailyMine {
+  days: string[];
+  wins: number;
+}
+
+/** The signed-in player's daily footprint: every day they
+ *  have a daily score, and how many completed days they won.
+ *  null on any failure (including the function not existing
+ *  yet, or a guest session the function can't see). */
+export async function fetchDailyMine(
+  userId: string,
+  today: string
+): Promise<DailyMine | null> {
+  if (!userId) return null;
+  try {
+    const { data, error } = await supabase.rpc(
+      'get_songless_daily_mine',
+      { p_today: today }
+    );
+    if (error || !Array.isArray(data) || data.length === 0) {
+      return null;
+    }
+    const row = data[0] as Record<string, unknown>;
+    const days = Array.isArray(row?.played_days)
+      ? (row.played_days as unknown[]).filter(
+          (d): d is string => typeof d === 'string'
+        )
+      : [];
+    const wins = typeof row?.wins === 'number' ? row.wins : 0;
+    return { days, wins };
+  } catch {
+    return null;
+  }
+}
+
+/** Current daily streak: consecutive played days ending
+ *  today — or yesterday, when today hasn't been played yet
+ *  (the streak is still alive). 0 when neither is played. */
+export function dailyStreak(days: string[], today: string): number {
+  const played = new Set(days);
+  const cursor = new Date(`${today}T00:00:00Z`);
+  if (!played.has(today)) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  let streak = 0;
+  for (;;) {
+    const key = cursor.toISOString().slice(0, 10);
+    if (!played.has(key)) break;
+    streak += 1;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return streak;
+}

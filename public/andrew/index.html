@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Name That Intro — Andrew McMahon</title>
+<style>
+  :root{
+    --ink:#0C1220; --teal:#0E7C7B; --teal-bright:#35C4B5; --gold:#FFC72C;
+    --mist:#A7C4C0; --body:#3D4A63; --field:#EAF3F2; --rose:#FB7185;
+  }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0; background:var(--field);
+    background-image:radial-gradient(circle, #C9E4E1 1.2px, transparent 1.3px);
+    background-size:22px 22px;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color:var(--ink);
+  }
+  .wrap{ max-width:430px; margin:0 auto; padding:0 24px calc(40px + env(safe-area-inset-bottom)); }
+  button{ font-family:inherit; cursor:pointer; }
+  button:active{ transform:scale(.98); }
+
+  /* header */
+  .topbar{ display:flex; align-items:center; gap:10px; padding:16px 0 4px; }
+  .tile{ width:34px; height:34px; border-radius:9px; background:var(--teal);
+    display:flex; align-items:center; justify-content:center; flex:none; }
+  .tile span{ width:0; height:0; border-left:11px solid #fff; border-top:7px solid transparent;
+    border-bottom:7px solid transparent; margin-left:2px; }
+  .topbar .name{ font-size:17px; font-weight:900; letter-spacing:-.01em; }
+  .foot{ text-align:center; font-size:11px; color:#7A8AA0; font-weight:600; padding:26px 0 4px; }
+
+  .card{ background:#fff; border-radius:16px; box-shadow:0 14px 30px rgba(12,18,32,.08); }
+  .shadow{ box-shadow:0 14px 30px rgba(12,18,32,.08); }
+
+  /* hero */
+  .hero{ background:var(--ink); border-radius:16px; padding:22px 20px 20px; color:#fff;
+    box-shadow:0 14px 30px rgba(12,18,32,.08); }
+  .eyebrow{ font-size:11px; font-weight:900; letter-spacing:.16em; color:var(--gold);
+    text-transform:uppercase; text-align:center; }
+  .hero h1{ margin:8px 0 0; font-size:34px; font-weight:900; text-align:center; letter-spacing:-.01em; }
+  .acts{ margin-top:8px; text-align:center; font-size:12.5px; font-weight:700; color:var(--mist); }
+  .subline{ margin-top:10px; text-align:center; font-size:14.5px; font-weight:600; color:#D7E3E1; }
+  .wave{ margin-top:16px; background:#141B2E; border-radius:12px; height:92px;
+    display:flex; align-items:flex-end; gap:2px; padding:12px 12px; overflow:hidden; }
+  .wave i{ flex:1; border-radius:2px 2px 0 0; transform-origin:bottom;
+    background:linear-gradient(to top, var(--gold), var(--teal-bright));
+    animation:wavelive 2.6s ease-in-out infinite; }
+  @keyframes wavelive{ 0%,100%{ transform:scaleY(.82);} 50%{ transform:scaleY(1.07);} }
+  .stats{ display:flex; margin-top:16px; border-top:1px solid rgba(255,255,255,.12); padding-top:14px; }
+  .stats div{ flex:1; text-align:center; }
+  .stats .k{ font-size:9.5px; font-weight:900; letter-spacing:.14em; color:var(--mist); text-transform:uppercase; }
+  .stats .v{ margin-top:3px; font-size:19px; font-weight:900; font-variant-numeric:tabular-nums; }
+
+  /* start screen blocks */
+  .stack{ display:flex; flex-direction:column; gap:14px; margin-top:16px; }
+  .daily-eyebrow{ text-align:center; font-size:11px; font-weight:900; letter-spacing:.18em;
+    color:var(--body); text-transform:uppercase; }
+  .btn-gold{ width:100%; border:none; border-radius:999px; background:var(--gold); color:var(--ink);
+    font-size:20px; font-weight:900; padding:16px 24px; white-space:nowrap;
+    box-shadow:0 14px 30px rgba(12,18,32,.08); }
+  .btn-white{ border:none; border-radius:999px; background:#fff; color:var(--ink);
+    font-size:16px; font-weight:900; padding:14px 56px; box-shadow:0 14px 30px rgba(12,18,32,.08); }
+  .btn-teal{ width:100%; border:none; border-radius:999px; background:var(--teal); color:#fff;
+    font-size:16px; font-weight:900; padding:13px 24px; }
+  .btn-ink{ width:100%; border:none; border-radius:999px; background:var(--ink); color:#fff;
+    font-size:16px; font-weight:900; padding:14px 24px; }
+  .center{ display:flex; justify-content:center; }
+  .done-card{ padding:16px; }
+  .done-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .done-left{ display:flex; align-items:center; gap:10px; }
+  .check{ width:28px; height:28px; border-radius:50%; background:var(--teal); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; flex:none; }
+  .done-title{ font-size:17px; font-weight:900; }
+  .done-score{ font-size:17px; font-weight:900; color:var(--teal); font-variant-numeric:tabular-nums; }
+  .done-sub{ margin:6px 0 0 38px; font-size:13px; font-weight:600; color:var(--body); }
+  .share-link{ background:none; border:none; color:var(--teal); font-size:13px; font-weight:900; padding:4px 0; }
+  .challenge-card{ padding:16px; }
+  .challenge-card .who{ font-size:16px; font-weight:900; }
+  .challenge-card .what{ margin-top:4px; font-size:13px; font-weight:600; color:var(--body); }
+  .challenge-card button{ margin-top:12px; }
+
+  /* game header */
+  .game-head{ position:relative; text-align:center; padding-top:10px; }
+  .exit{ position:absolute; left:0; top:6px; width:38px; height:38px; border-radius:50%;
+    border:none; background:#fff; color:var(--body); font-size:19px; line-height:1;
+    box-shadow:0 4px 14px rgba(12,18,32,.08); }
+  .game-head h2{ margin:0; font-size:30px; font-weight:900; }
+  .song-n{ margin-top:12px; font-size:11px; font-weight:900; letter-spacing:.18em; color:var(--body); }
+  .segs{ display:flex; gap:6px; margin-top:8px; }
+  .segs i{ flex:1; height:12px; border-radius:999px; background:#CBD5E1; }
+  .segs i.done{ background:var(--teal); }
+  .segs i.now{ background:var(--gold); }
+  .pill-row{ display:flex; justify-content:center; margin-top:12px; }
+  .pill{ font-size:10px; font-weight:900; letter-spacing:.14em; text-transform:uppercase;
+    padding:5px 12px; border-radius:999px; }
+  .pill.daily{ background:var(--gold); color:var(--ink); }
+  .pill.free{ background:#fff; color:var(--body); box-shadow:0 2px 8px rgba(12,18,32,.08); }
+  .pill.challenge{ background:var(--teal); color:#fff; }
+  .score-row{ display:flex; justify-content:space-between; align-items:baseline; margin-top:12px;
+    font-size:13.5px; font-weight:600; color:var(--body); }
+  .score-row b{ color:var(--ink); font-weight:900; font-variant-numeric:tabular-nums; }
+
+  /* play card */
+  .playcard{ margin-top:12px; background:var(--ink); border-radius:16px; padding:20px;
+    color:#fff; box-shadow:0 14px 30px rgba(12,18,32,.08); }
+  .points{ text-align:center; font-size:44px; font-weight:900; font-variant-numeric:tabular-nums; line-height:1; }
+  .points small{ font-size:16px; font-weight:700; color:var(--mist); }
+  .track{ margin-top:14px; height:8px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden; }
+  .track i{ display:block; height:100%; width:0%; border-radius:999px;
+    background:linear-gradient(to right, var(--gold), var(--teal-bright)); }
+  .playrow{ display:flex; gap:10px; margin-top:16px; }
+  .btn-play{ flex:1; border:none; border-radius:999px; background:var(--teal); color:#fff;
+    font-size:17px; font-weight:900; padding:14px 10px; }
+  .btn-play.playing{ background:var(--gold); color:var(--ink); }
+  .btn-plus{ flex:none; border-radius:999px; border:1.5px solid rgba(255,255,255,.25);
+    background:transparent; color:#fff; font-size:15px; font-weight:900; padding:14px 18px; }
+  .btn-plus:disabled{ opacity:.35; }
+  .chips{ display:flex; gap:6px; margin-top:14px; }
+  .chip{ flex:1; border:none; border-radius:999px; padding:8px 0; font-size:12.5px; font-weight:800;
+    background:rgba(255,255,255,.06); color:var(--mist); font-variant-numeric:tabular-nums; }
+  .chip.unlocked{ background:rgba(255,255,255,.16); color:#fff; }
+  .chip.now{ background:var(--teal); color:#fff; }
+  .searchwrap{ position:relative; margin-top:16px; }
+  .search{ width:100%; box-sizing:border-box; border:none; border-radius:12px;
+    background:rgba(255,255,255,.1); color:#fff; font-size:16px; font-weight:600;
+    padding:13px 14px; outline:none; }
+  .search::placeholder{ color:var(--mist); }
+  .matches{ position:absolute; left:0; right:0; bottom:calc(100% + 8px); z-index:30;
+    background:#131830; border:1px solid rgba(255,255,255,.12); border-radius:12px;
+    max-height:224px; overflow-y:auto; box-shadow:0 18px 40px rgba(12,18,32,.35); }
+  .matches button{ display:block; width:100%; text-align:left; background:none; border:none;
+    border-bottom:1px solid rgba(255,255,255,.07); color:#fff; font-size:15px; font-weight:700;
+    padding:12px 14px; }
+  .matches button:last-child{ border-bottom:none; }
+  .matches button.wrong{ color:#64748B; text-decoration:line-through; }
+  .matches .alb{ display:block; font-size:11.5px; font-weight:600; color:var(--mist); margin-top:1px; }
+  .playfoot{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+  .wrongtally{ font-size:12.5px; font-weight:800; color:var(--rose); min-height:16px; }
+  .btn-skip{ border:none; border-radius:999px; background:rgba(255,255,255,.06); color:var(--mist);
+    font-size:13.5px; font-weight:800; padding:9px 20px; }
+
+  /* reveal */
+  .reveal{ margin-top:14px; padding:20px; }
+  .reveal .coverwrap{ position:relative; }
+  .reveal img.cover{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px; display:block;
+    box-shadow:0 10px 24px rgba(12,18,32,.18); }
+  .reveal-play{ position:absolute; right:12px; bottom:12px; width:52px; height:52px; border-radius:50%;
+    border:none; background:var(--teal); color:#fff; font-size:18px; font-weight:900;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(12,18,32,.3); }
+  .reveal-play.playing{ background:var(--gold); color:var(--ink); }
+  .verdict{ margin-top:16px; font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
+  .verdict.good{ color:var(--teal); } .verdict.miss{ color:var(--body); }
+  .reveal h3{ margin:5px 0 0; font-size:26px; font-weight:900; line-height:1.15; }
+  .chiprow{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .achip{ font-size:11px; font-weight:800; padding:5px 10px; border-radius:999px;
+    background:var(--ink); color:#fff; }
+  .tchip{ font-size:11px; font-weight:800; padding:5px 10px; border-radius:999px;
+    background:#E6F4F3; color:var(--teal); }
+  .reveal-meta{ display:flex; justify-content:space-between; align-items:flex-end;
+    border-top:1px solid #EEF2F5; margin-top:16px; padding-top:14px; }
+  .reveal-meta .clip{ font-size:13.5px; font-weight:600; color:var(--body); }
+  .reveal-meta .pts{ font-size:32px; font-weight:900; color:var(--teal); font-variant-numeric:tabular-nums; line-height:1; }
+  .reveal-meta .pts.zero{ color:var(--body); }
+  .btn-next{ width:100%; margin-top:16px; border:none; border-radius:999px; background:var(--gold);
+    color:var(--ink); font-size:17px; font-weight:900; padding:15px 24px; }
+
+  /* summary */
+  .summary{ margin-top:14px; padding:20px; }
+  .sum-chip-row{ text-align:center; }
+  .sum-chip{ display:inline-block; font-size:10px; font-weight:900; letter-spacing:.14em;
+    text-transform:uppercase; background:#E6F4F3; color:var(--teal); padding:5px 12px; border-radius:999px; }
+  .sum-label{ text-align:center; margin-top:10px; font-size:12px; font-weight:900;
+    letter-spacing:.16em; color:var(--body); text-transform:uppercase; }
+  .sum-total{ text-align:center; font-size:46px; font-weight:900; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .sum-total small{ font-size:19px; color:var(--body); font-weight:800; }
+  .h2h{ text-align:center; margin-top:6px; font-size:14px; font-weight:700; color:var(--body); }
+  .sum-rows{ margin-top:16px; border-top:1px solid #EEF2F5; }
+  .sum-row{ display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid #EEF2F5; }
+  .sum-row img{ width:44px; height:44px; border-radius:8px; object-fit:cover; flex:none; }
+  .sum-row .t{ flex:1; min-width:0; font-size:15px; font-weight:800; }
+  .sum-row .t small{ display:block; font-size:12px; font-weight:600; color:var(--body); }
+  .sum-row .p{ text-align:right; }
+  .sum-row .p .a{ font-size:15px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .sum-row .p .b{ font-size:11.5px; font-weight:600; color:var(--body); }
+  .deduct{ display:flex; justify-content:space-between; padding:11px 0 2px; font-size:14px; font-weight:700; color:var(--body); }
+  .deduct b{ color:#E11D48; font-variant-numeric:tabular-nums; }
+  .sum-btns{ display:flex; flex-direction:column; gap:10px; margin-top:18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="tile"><span></span></div>
+    <div class="name">Name That Intro</div>
+  </div>
+  <main id="screen"></main>
+  <div class="foot">Fan project. Not affiliated with Andrew McMahon, Something Corporate, or Jack&rsquo;s Mannequin.</div>
+</div>
+<script>
+"use strict";
+const SONGS = [{"i":"sc001","t":"I Want to Save You","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/04/15/79/04157986-b09f-8ab4-0ef6-9ffe7ed0d493/mzaf_15175836998255833742.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc002","t":"Punk Rock Princess","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/96/6e/26/966e269f-7f52-2286-df46-66b74da4a404/mzaf_267652054949668415.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc003","t":"I Woke up in a Car","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/18/88/89/1888893c-bc10-e98b-abd9-710a216cbad9/mzaf_14450741209620468655.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc004","t":"If You C Jordan","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/64/c2/1e/64c21e26-19af-cb68-178c-adcbb3fe24bd/mzaf_4179284073417962718.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc005","t":"The Astronaut","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/72/6d/10/726d1075-fe63-f0c5-86f5-840f254f0f90/mzaf_11369561058811189077.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc006","t":"Hurricane","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a2/dc/6d/a2dc6dc2-e74f-b9c1-e22b-8b8a91d5c9ed/mzaf_9165092885733350829.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc007","t":"Cavanaugh Park","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/25/60/58/2560588d-a2c7-fb63-39c1-a7930c4abd39/mzaf_3824486472290046475.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc008","t":"Fall","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/77/43/4e/77434e77-610d-a3ec-6b4f-c8d77fe19c7e/mzaf_13853855009375633077.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc009","t":"Straw Dog","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/66/91/1a/66911a38-b427-7fbc-a10c-3be935ebc392/mzaf_3237781892295867686.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc010","t":"Good News","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ee/ea/68/eeea686a-c6d8-3655-fde1-db3d7da3d17a/mzaf_9188557117210479008.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc011","t":"Drunk Girl","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/28/b0/11/28b011db-6cbf-f3e2-65b3-51dbebef2ed1/mzaf_5422853352052872563.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc012","t":"Not What It Seems","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/06/bc/0d/06bc0da5-7e87-8406-633d-3befcd43a0c3/mzaf_953360959775998350.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc013","t":"You're Gone","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/d8/5d/1ad85d64-0471-3623-0f98-55067f59b3ce/mzaf_13807626690748249512.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc014","t":"Globes & Maps","a":"Leaving Through the Window","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b1/cf/b0/b1cfb040-21a4-d7da-44a6-36d1d2c12e31/mzaf_396330511786820383.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/09/6e/a0/096ea091-5405-75d7-7bae-30b4e87c722e/06UMGIM21532.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc015","t":"(Hurricane) The Formal Weather Pattern","a":"Audioboxer EP","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/13/34/65133400-5c48-5eac-2ad1-e90f84768b94/mzaf_187179939856674444.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/53/f8/94/53f894d4-ca99-d9b2-c654-c469c4a73550/06UMGIM06987.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc016","t":"Bad Days","a":"Audioboxer EP","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/73/05/ad/7305ad6c-cf88-8254-4da8-5ca7958c8402/mzaf_9176220267212890609.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/53/f8/94/53f894d4-ca99-d9b2-c654-c469c4a73550/06UMGIM06987.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc017","t":"Little","a":"Audioboxer EP","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/12/9d/fa/129dfa7e-128f-2664-e306-c58a683ad2b1/mzaf_153254250750800976.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/53/f8/94/53f894d4-ca99-d9b2-c654-c469c4a73550/06UMGIM06987.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc018","t":"Walking By","a":"Audioboxer EP","c":"Something Corporate","p":1,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/80/33/ef/8033efb9-d252-6fcd-368c-b971b954f5ef/mzaf_14630761968815175762.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/53/f8/94/53f894d4-ca99-d9b2-c654-c469c4a73550/06UMGIM06987.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc019","t":"As You Sleep","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/35/47/8f/35478fb6-0b44-61c6-955e-268e2a68b4a1/mzaf_10598488591448190266.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc020","t":"Space","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d8/2f/aa/d82faa98-7a52-7760-0286-35183e83ac2f/mzaf_9028822315168629881.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc021","t":"Down","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/19/3d/0f/193d0ff8-cdd4-1aa2-ea6f-c2ff7083db46/mzaf_11597184565096132121.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc022","t":"Only Ashes","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1c/5a/2c/1c5a2c0e-d814-fe9d-dcce-a860ca147437/mzaf_1740256452595260464.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc023","t":"Me and the Moon","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/27/d8/2a/27d82ac9-6797-56d9-179d-4bad860817b9/mzaf_6424206119253483783.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc024","t":"The Runaway","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f3/6e/37/f36e3710-ed20-3cf7-b28d-41fc0d1634d4/mzaf_11308797311197777289.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc025","t":"Ruthless","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/31/47/69/314769bd-6c47-d186-efca-12475520463c/mzaf_1894392404601943295.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc026","t":"She Paints Me Blue","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/79/37/81/79378119-99be-bd78-3315-2ed094d4eec4/mzaf_5894841412328331896.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc027","t":"Break Myself","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/cd/0b/86cd0bdd-1a49-8991-9173-93a7a16aa1ad/mzaf_1141162664228501120.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc028","t":"I Won't Make You","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d3/1e/85/d31e85d5-87b4-e34f-d980-2bf6be1cc69d/mzaf_17522508574946639640.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc029","t":"21 And Invincible","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8d/e9/64/8de964de-8692-db33-8e57-0b548a4e21ed/mzaf_16578921989289040670.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc030","t":"Miss America","a":"North","c":"Something Corporate","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8e/38/ef/8e38efa3-689a-5eeb-29c6-cfa673189baa/mzaf_2344213493412939714.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/0c/4a/1c/0c4a1cea-2a9f-b61b-70a0-79b677357ac0/00602547483805.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"jm001","t":"Holiday from Real","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5d/7e/e6/5d7ee602-347d-1e23-b5c5-fb3f7d0c7083/mzaf_9544713880399380849.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm002","t":"The Mixed Tape","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5e/fc/83/5efc83fa-67e5-8457-f115-ce374802a88e/mzaf_11161184070434388838.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm003","t":"Bruised","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/64/85/c3/6485c3a4-4545-f9b1-22a4-38fce48550ad/mzaf_7975064766865689029.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm004","t":"I'm Ready","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/39/b6/11/39b6110f-ac43-8a41-c0c2-76103b1dbaa5/mzaf_230913642560648072.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm005","t":"La La Lie","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/74/86/35/748635e4-7955-ccb3-2430-2d68b055152e/mzaf_16918605523238935086.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm006","t":"Dark Blue","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e2/e3/ad/e2e3ad8c-edd1-d866-642d-7c23cd65d522/mzaf_13768599861636614700.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm007","t":"Miss Delaney","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ab/d3/80/abd380f8-41e7-ef61-48de-5b879d50cef6/mzaf_11705926699967308931.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm008","t":"Kill the Messenger","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/aa/7a/d3/aa7ad309-95fd-858f-8f6d-db7e63b08323/mzaf_13212349727024036098.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm009","t":"Rescued","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0e/05/89/0e0589ff-1f4c-7317-86bb-e7c6cdeb36cf/mzaf_10669245667604873256.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm010","t":"MFEO - Pt. 1: Made for Each Other, Pt. 2: You Can Breathe","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/82/24/86822421-b8d3-1f03-de2b-da38c309399c/mzaf_4928055688540334314.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm011","t":"Into the Airwaves","a":"Everything in Transit","c":"Jack's Mannequin","p":2,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/54/48/22/5448222f-e584-9499-98c9-a2676a803d5a/mzaf_17763380968558799665.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d3/54/09/d354096d-0ad3-2d52-9e8b-4091fef36a42/603497885381.jpg/600x600bb.jpg","o":0.0},{"i":"jm012","t":"Crashin'","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9e/55/6b/9e556b3c-9d5a-53fb-3669-d796685f7156/mzaf_7088545912239177659.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm013","t":"Spinning","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2a/a1/b1/2aa1b1b2-d718-4b23-745b-1e6bf4e18fed/mzaf_7301991745554788351.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm014","t":"Swim","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/36/5d/91/365d91c8-5b50-2a11-13b0-fbff048ae03d/mzaf_13565405932194535728.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm015","t":"American Love","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ea/82/ff/ea82ff8b-cfd6-ecaa-4033-7b2728f24949/mzaf_4252818493450290771.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm016","t":"What Gets You Off","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/d9/92/18d99241-835e-c389-7920-1ca00cb250cb/mzaf_760887773162014736.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm017","t":"Suicide Blonde","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2a/86/b2/2a86b200-2056-abf0-09dc-c819784b885c/mzaf_11847686715509018131.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm018","t":"Annie Use Your Telescope","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f1/c8/82/f1c8822b-b794-62e4-0885-c1683db7ebc1/mzaf_12080819950521179031.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm019","t":"Bloodshot","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d6/a6/7f/d6a67fae-359b-9874-7e7c-0ccc7fed7426/mzaf_4154826198511722924.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm020","t":"Drop Out - The So Unknown","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/af/66/9b/af669b38-0e80-daa5-d795-c70c42c575c1/mzaf_2223578337682952603.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm021","t":"Hammers and Strings (A Lullaby)","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/92/15/dd/9215dd94-9196-1a6e-7b5a-2e9bed5e5cba/mzaf_14298861707308073038.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm022","t":"The Resolution","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6b/04/e4/6b04e4ce-a063-5dfc-d4fe-e600dc578565/mzaf_16437300982780065055.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm023","t":"Orphans","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/81/fc/f9/81fcf905-9270-968c-cfcf-327b7dbfc7ed/mzaf_15614300455761867723.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm024","t":"Caves","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/79/da/44/79da44d8-2cc1-dec1-b0dc-a5084737a258/mzaf_431989726356307051.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm025","t":"Miss California","a":"The Glass Passenger","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/63/1f/08/631f0832-8de9-71fe-639b-096b9be987a3/mzaf_8528952975133990703.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e0/a4/a0/e0a4a0f4-9526-daa1-6b92-a3ac32704280/mzi.wfhrrjdz.jpg/600x600bb.jpg","o":0.0},{"i":"jm026","t":"My Racing Thoughts","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/53/46/e3/5346e3ba-d072-5f10-f95a-37716bad55e8/mzaf_611155863568646465.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm027","t":"Release Me","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/1d/3c/de/1d3cdeb4-bbc0-4b1e-d9ab-572ba0914055/mzaf_15581954747132846196.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm028","t":"Television","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/7a/c6/93/7ac693e3-64ce-ebf8-ead1-78f12a6a95ee/mzaf_1842617257931340640.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm029","t":"Amy, I","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/0a/3d/99/0a3d991d-5d39-9e67-0f53-65ccb8b2314a/mzaf_11493996466984910077.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm030","t":"Hey Hey Hey (We're All Gonna Die)","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/29/c1/0a/29c10a86-0398-8969-6c55-278c1fd0c8cf/mzaf_13665528627180116877.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm031","t":"People, Running","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/73/b4/bf/73b4bfbc-a5a1-7823-2b12-202f54c7e8f7/mzaf_1708532725899065878.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm032","t":"Amelia Jean","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/66/74/97/66749750-4521-107e-f5dc-9c6774935062/mzaf_9823807280592018076.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm033","t":"Platform Fire","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/e6/1c/6c/e61c6c01-1f03-14f8-d2b1-f880d93e12de/mzaf_15074336816930055734.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm034","t":"Hostage","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/fd/f3/ad/fdf3adc3-0305-c883-8a6b-8f08c730e594/mzaf_6609611429471484457.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm035","t":"Restless Dream","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/0b/29/32/0b29328d-8fd4-d57a-8366-fed2b4b9d326/mzaf_17719064620014556169.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm036","t":"Casting Lines","a":"People and Things","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/1d/fe/8f/1dfe8fb3-537c-fa3d-bee9-80b3d580ca55/mzaf_2688856100967033720.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/09/80/b5/mzi.bzhyofll.jpg/600x600bb.jpg","o":0.0},{"i":"jm037","t":"Dear Jack","a":"The Dear Jack EP","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e5/05/3f/e5053fce-0bde-4931-f123-720403dc26bb/mzaf_6289931749543230175.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/75/c1/ae/mzi.ufewhjnt.jpg/600x600bb.jpg","o":0.0},{"i":"jm038","t":"Diane, the Skyscraper","a":"The Dear Jack EP","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4e/eb/ee/4eebee02-63a8-5313-d0a6-05e66a563402/mzaf_2985233241668936988.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/75/c1/ae/mzi.ufewhjnt.jpg/600x600bb.jpg","o":0.0},{"i":"jm039","t":"There, There Katie","a":"The Dear Jack EP","c":"Jack's Mannequin","p":3,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1d/b5/cf/1db5cf32-6d33-7ded-480a-800c9aefb841/mzaf_8941239502688107426.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music/75/c1/ae/mzi.ufewhjnt.jpg/600x600bb.jpg","o":0.0},{"i":"amw001","t":"Canyon Moon","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/56/5a/3e/565a3ebe-cf41-76cc-3803-babae018d4e9/mzaf_6328654399015263487.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw002","t":"Cecilia and the Satellite","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fd/ed/fd/fdedfd6e-2f63-db88-4819-91a352d015dd/mzaf_13429083388762982582.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw003","t":"High Dive","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4c/72/46/4c72464b-93c5-6ffd-261e-00bc9096861d/mzaf_10154267263326156260.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw004","t":"All Our Lives","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/07/7e/46/077e4664-1263-6f9e-7e63-8d1cc1ae3363/mzaf_2125599481031966074.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw005","t":"See Her On the Weekend","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/91/f5/7691f55d-b21a-3b56-01eb-e566017c14f4/mzaf_3962040675615056701.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw006","t":"Black and White Movies","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/a8/27/b7a82746-73b2-21e5-8530-e05f68079c7b/mzaf_8100625478571788510.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw007","t":"Driving Through a Dream","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/22/c7/fe/22c7feed-50df-c531-3e50-3a9596405822/mzaf_15771241390245947376.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw008","t":"Halls","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9e/c7/c6/9ec7c637-b6d7-752c-438c-d36043c1bcd6/mzaf_2118649935565160538.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw009","t":"Rainy Girl","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/63/d1/b9/63d1b92a-34db-cc99-9283-2b144c369628/mzaf_18235226535459425296.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw010","t":"Maps for the Getaway","a":"Andrew McMahon in the Wilderness","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e8/4c/bc/e84cbc24-6462-9a08-cdf0-781de4eb7930/mzaf_13109024562846763292.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0e/08/11/0e081156-848d-4fb0-fb84-2188788ca619/00015707843058.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw012","t":"Brooklyn, You're Killing Me","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/75/4c/25/754c2561-003c-3c26-0de2-df56e923400c/mzaf_3079154489212031125.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw013","t":"So Close","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c9/07/8e/c9078e28-fd2c-fa47-63ae-325645eaa3cd/mzaf_10378376198580139735.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw014","t":"Don't Speak for Me (True)","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/77/f0/0f77f034-e6b7-9571-8e24-ccee68317167/mzaf_13752388597547303602.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw015","t":"Fire Escape","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f2/2f/7a/f22f7ae3-7f85-b320-1366-0a35e57297ad/mzaf_2622111934677223075.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw016","t":"Dead Man's Dollar","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b8/e0/75/b8e075f0-26ac-79ec-1e63-e6f8e9828e4e/mzaf_13784544361426358897.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw017","t":"Shot out of a Cannon","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6b/1f/0c/6b1f0ca5-1808-e37a-6b26-2baedf640f08/mzaf_10907660443927185602.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw018","t":"Walking in My Sleep","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/30/67/52/306752e1-bc56-ce10-69c1-8060d50a8620/mzaf_6210476578838337012.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw019","t":"Island Radio","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c8/b2/df/c8b2df5c-b6d2-08e3-d4e6-3e1a0b08d5a6/mzaf_10877333840894974293.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw020","t":"Love and Great Buildings","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/de/7b/c8/de7bc837-b44c-bf18-f65d-8eaadf0f6670/mzaf_4930533766343706587.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw021","t":"Birthday Song","a":"Zombies on Broadway","c":"Andrew McMahon in the Wilderness","p":4,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c9/f2/fe/c9f2fe2e-3c6e-c4c8-d370-6b0ab8d35032/mzaf_13948336472575229568.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/3e/d2/32/3ed23278-55bb-b527-503e-b86717a97a3c/00888072007062.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw022","t":"Teenage Rockstars","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d7/c9/8e/d7c98e54-60e9-f7ed-dfcd-e301ba7694f1/mzaf_18133162565209010365.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw023","t":"Ohio","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/37/bb/8c/37bb8c35-eb60-a450-e93a-c6b4b9522642/mzaf_7934559948930893324.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw024","t":"Blue Vacation","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/de/7f/a2/de7fa24b-e428-a9a3-b8c0-0f9699f0928d/mzaf_1304394731178936591.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw025","t":"Monday Flowers","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f8/7b/a9/f87ba9f3-0908-b42f-f694-08c0424baa45/mzaf_9065942817208503629.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw026","t":"Paper Rain","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/53/4d/91534d6c-393f-8188-1f6a-63d3fa476a44/mzaf_11731279640518915663.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw027","t":"This Wild Ride","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/27/d8/ba/27d8ba00-8afc-2320-ec64-7123a5576eab/mzaf_11725899797821673464.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw028","t":"Goodnight, Rock and Roll","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/33/de/45/33de4585-83d0-e961-4c95-979cedb719be/mzaf_9553751196585751816.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw029","t":"House in the Trees","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/ec/ff/0aecffc7-5efe-abe9-4c8d-ff9cfca25e67/mzaf_9786118671851175211.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw030","t":"Penelope","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/06/4f/c9/064fc935-6555-40e5-db12-6a8b644d8a00/mzaf_13201287592991506627.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw031","t":"Careless","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dd/32/f7/dd32f7b9-87e6-001e-d624-0513ca510769/mzaf_15293410091073282602.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw032","t":"Everything Must Go","a":"Upside Down Flowers","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ce/fe/cf/cefecf42-d597-8202-a4f4-04923e54f12d/mzaf_11401142770876083228.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d1/b1/e2/d1b1e2fe-71e6-664e-1832-7caf72e849ec/00888072074279.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw033","t":"Lying on the Hood of Your Car","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/be/5a/6a/be5a6aed-e972-0799-27ee-3e60a15e6ec2/mzaf_3943772347521359978.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw034","t":"Skywriting","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3d/08/33/3d083376-0f3c-8bde-101f-6303afdd94fc/mzaf_14070731610823515242.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw035","t":"Stars","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ed/59/47/ed59476e-e053-c4ed-23aa-624e6b8c32f7/mzaf_14989122331030548505.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw036","t":"Submarine","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8a/8d/fc/8a8dfc9c-a1fd-6afb-29d2-c0260cf86f2b/mzaf_14024897666901496972.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw037","t":"Built to Last","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5e/7c/9d/5e7c9d5c-f9c7-5010-dc3a-5e012c41c385/mzaf_18146405264633817630.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw038","t":"New Friends","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/98/74/b8/9874b8b8-d164-fdf9-76d9-11b04d70a5ff/mzaf_15264835134703872179.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw039","t":"Little Disaster","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/60/41/61/60416123-5fcb-9470-3d88-554e13d07cd9/mzaf_12227554575377264205.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw040","t":"Last Rites","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4a/d2/c3/4ad2c396-6d38-1f68-a545-fdbd51d626ea/mzaf_13862679440926419839.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw041","t":"VHS","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/ce/e9/ebcee992-557f-1279-6e94-094e6f7b1d84/mzaf_504468740395489442.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw042","t":"Nobody Tells You When You\u2019re Young","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a0/2d/c4/a02dc444-7482-e4dd-8d0f-4fe0acafb248/mzaf_17417068036841460924.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw043","t":"Smoke & Ribbons","a":"Tilt at the Wind No More","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f0/38/98/f0389847-cb43-8324-99fe-2df757c08f7a/mzaf_11097118802825429376.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/01/fb/4f/01fb4ff7-b7f4-a22b-7eb9-56411a8ea08f/067003135757.png/600x600bb.jpg","o":0.0},{"i":"amw044","t":"New Year Song","a":"Three Pianos","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/2c/d0/cf/2cd0cfb7-831a-b7ec-4131-9c588b6c85b3/mzaf_8651404376300478794.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/61/f2/02/61f202a6-4dfa-afd4-15bc-d399622d6510/067003181167.png/600x600bb.jpg","o":0.0},{"i":"amw045","t":"Get On My Wave","a":"Three Pianos","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cf/e1/8b/cfe18b28-01e6-0a67-3b41-ce8b9823867f/mzaf_11136310996534448907.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0d/04/d8/0d04d82a-c987-db5e-f004-30ac401f2e3f/859798171269_cover.jpg/600x600bb.jpg","o":0.0},{"i":"amw046","t":"Slow Burn","a":"Three Pianos","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/40/c8/86/40c88695-b1f3-7f4f-86c1-e5b6bb348c22/mzaf_3276263880658253715.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/59/b6/42/59b64225-4964-7800-adc0-e3e600ee46ae/20CRGIM22488.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"amw047","t":"Synesthesia","a":"The Pop Underground EP","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3d/0a/a7/3d0aa720-3b93-be32-c19b-2ed3fe9bf6ff/mzaf_17695933098778066636.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music18/v4/88/ca/84/88ca8467-becd-d55b-c691-829f01dee66f/dj.oxalldbf.jpg/600x600bb.jpg","o":0.17},{"i":"amw048","t":"Catching Cold","a":"The Pop Underground EP","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8a/ab/02/8aab0244-2110-295e-913d-055cbbd12582/mzaf_1700504746770227799.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music18/v4/88/ca/84/88ca8467-becd-d55b-c691-829f01dee66f/dj.oxalldbf.jpg/600x600bb.jpg","o":0.31},{"i":"amw049","t":"Learn to Dance","a":"The Pop Underground EP","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ac/97/72/ac9772ff-d918-752a-e43f-de69f9948577/mzaf_9516214701952487110.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music18/v4/88/ca/84/88ca8467-becd-d55b-c691-829f01dee66f/dj.oxalldbf.jpg/600x600bb.jpg","o":0.34},{"i":"amw050","t":"After the Fire","a":"The Pop Underground EP","c":"Andrew McMahon in the Wilderness","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d8/af/9b/d8af9bb7-e4e1-8148-84ba-281c6054a113/mzaf_10458395280092844870.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music18/v4/88/ca/84/88ca8467-becd-d55b-c691-829f01dee66f/dj.oxalldbf.jpg/600x600bb.jpg","o":0.28},{"i":"jm040","t":"Cell Phone","a":"In Valleys EP","c":"Jack's Mannequin","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/01/c2/1f/01c21f0f-6501-c324-47b9-59aa6de4d906/mzaf_6345399403512629105.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/31/0f/ff/310fff9c-4754-42b1-4160-f2068f7eedda/mzi.rtxzdunr.jpg/600x600bb.jpg","o":0.0},{"i":"jm041","t":"Sleazy Wednesday","a":"In Valleys EP","c":"Jack's Mannequin","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/61/01/7b/61017b9f-7318-d093-dc02-a90e5c42a5ae/mzaf_3169225333783137078.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/31/0f/ff/310fff9c-4754-42b1-4160-f2068f7eedda/mzi.rtxzdunr.jpg/600x600bb.jpg","o":0.0},{"i":"jm042","t":"At Full Speed","a":"In Valleys EP","c":"Jack's Mannequin","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/c9/bd/98/c9bd98a9-47c2-ecaa-1513-9cf5b8daf966/mzaf_3138860829842733902.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/31/0f/ff/310fff9c-4754-42b1-4160-f2068f7eedda/mzi.rtxzdunr.jpg/600x600bb.jpg","o":0.0},{"i":"sc031","t":"Watch The Sky","a":"Played in Space: The Best of Something Corporate","c":"Something Corporate","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4b/59/16/4b59162d-739c-b399-79b8-3fafbbde271f/mzaf_3102999533584744357.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/da/b1/83/dab1830f-fb33-e2c9-187a-6c042911e4f7/10UMGIM08376.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc032","t":"Forget December","a":"Played in Space: The Best of Something Corporate","c":"Something Corporate","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/66/aa/8e/66aa8ea8-396a-a209-deec-2143276cfcd7/mzaf_7934455865542326420.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/da/b1/83/dab1830f-fb33-e2c9-187a-6c042911e4f7/10UMGIM08376.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc033","t":"Letters To Noelle","a":"Played in Space: The Best of Something Corporate","c":"Something Corporate","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0b/3c/87/0b3c87c6-ca80-8f6c-07c7-220e7b7449c1/mzaf_9399625420721831629.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/da/b1/83/dab1830f-fb33-e2c9-187a-6c042911e4f7/10UMGIM08376.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc034","t":"Wait","a":"Played in Space: The Best of Something Corporate","c":"Something Corporate","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/88/da/3d/88da3d7a-0b85-d696-a582-85b630924929/mzaf_213786171799276535.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/da/b1/83/dab1830f-fb33-e2c9-187a-6c042911e4f7/10UMGIM08376.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc035","t":"Death Grip","a":"Death Grip (Single)","c":"Something Corporate","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b6/fd/2d/b6fd2d74-785e-e6cf-67af-c81e3cca4142/mzaf_3005439414239531438.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e2/09/a8/e209a86d-334d-b07f-a164-77a465f6de8c/24UMGIM64191.rgb.jpg/600x600bb.jpg","o":0.0},{"i":"sc036","t":"Happy","a":"Happy (Single)","c":"Something Corporate","p":5,"u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ac/63/df/ac63df45-8fb9-1b9c-0e29-22f2ca5e7148/mzaf_8168125087707563048.plus.aac.p.m4a","g":"https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/f4/49/91/f449911c-a202-395b-3720-170b2a1fa4ff/24UMGIM70201.rgb.jpg/600x600bb.jpg","o":0.0}];
+/* Name That Intro — Andrew McMahon edition.
+   Mechanics mirror the Weezer "My Name Is..." game:
+   5 songs a run, clips open at 0.1s of real audio, the
+   unlock ladder prices shorter clips higher, +1s extends
+   with log-interpolated points, wrong guesses cost 500.
+   Local-only: stats, daily score and daily progress live
+   in localStorage on this device. */
+
+const CLIP_STEPS = [
+  { seconds: 0.1, label: "0.1s", points: 10000 },
+  { seconds: 0.5, label: "0.5s", points: 7388 },
+  { seconds: 1, label: "1s", points: 6417 },
+  { seconds: 3, label: "3s", points: 5093 },
+  { seconds: 10, label: "10s", points: 4006 },
+  { seconds: 30, label: "30s", points: 3500 },
+];
+
+function pointsForClip(sec) {
+  if (sec <= CLIP_STEPS[0].seconds) return CLIP_STEPS[0].points;
+  for (let i = 1; i < CLIP_STEPS.length; i++) {
+    if (sec <= CLIP_STEPS[i].seconds) {
+      const a = CLIP_STEPS[i - 1], b = CLIP_STEPS[i];
+      const f = Math.log(sec / a.seconds) / Math.log(b.seconds / a.seconds);
+      return Math.round(a.points + (b.points - a.points) * f);
+    }
+  }
+  return CLIP_STEPS[CLIP_STEPS.length - 1].points;
+}
+
+function fmtClipLen(sec) {
+  const v = Math.round(sec * 10) / 10;
+  return (Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)) + "s";
+}
+const fmt = (n) => n.toLocaleString("en-US");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const WRONG_COST = 500;
+const MAX_SCORE = 50000;
+const BY_ID = {};
+SONGS.forEach((s) => { BY_ID[s.i] = s; });
+const POOLS = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+SONGS.forEach((s) => POOLS[s.p].push(s));
+
+/* ---------- daily seed (same approach as the Weezer game) ---------- */
+function localDay() {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return d.getFullYear() + "-" + mm + "-" + dd;
+}
+const DAILY_EPOCH = "2026-12-20"; /* launch day = edition #1 */
+function dailyEdition(day) {
+  const [y, m, d] = day.split("-").map(Number);
+  const [ey, em, ed] = DAILY_EPOCH.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ey, em - 1, ed)) / 86400000) + 1;
+}
+const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dailyDateLabel(day) {
+  const [, m, d] = day.split("-").map(Number);
+  return MONTH_SHORT[m - 1] + " " + d;
+}
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function dealRun(rand) {
+  const used = new Set();
+  const out = [];
+  for (let p = 1; p <= 5; p++) {
+    const cands = POOLS[p].filter((s) => !used.has(s.i));
+    const pick = cands[Math.floor(rand() * cands.length)];
+    if (pick) { used.add(pick.i); out.push(pick); }
+  }
+  return out;
+}
+function buildRun() { return dealRun(Math.random); }
+function buildDailyRun(day) { return dealRun(mulberry32(hashSeed("mcmahon-daily-" + day))); }
+
+/* ---------- challenge links ---------- */
+function encodeRunChallenge(c) {
+  const json = JSON.stringify({ s: c.songs, sc: c.score, n: c.name });
+  const bytes = new TextEncoder().encode(json);
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeRunChallenge(raw) {
+  try {
+    const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    const o = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(o.s) || o.s.length !== 5) return null;
+    const ids = o.s.map((x) => String(x));
+    if (!ids.every((id) => BY_ID[id])) return null;
+    return { songs: ids, score: Math.max(0, Math.floor(Number(o.sc) || 0)),
+             name: String(o.n || "A friend").slice(0, 40) };
+  } catch { return null; }
+}
+
+/* ---------- local storage ---------- */
+const LS = {
+  get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const stats = () => LS.get("mcmahon-stats", { best: 0, runs: 0 });
+const ownDaily = () => {
+  const d = LS.get("mcmahon-daily", null);
+  return d && d.day === localDay() && typeof d.score === "number" ? d.score : null;
+};
+const loadProgress = () => {
+  const p = LS.get("mcmahon-daily-progress", null);
+  return p && p.day === localDay() && Array.isArray(p.results) ? p : null;
+};
+
+/* ---------- state ---------- */
+const S = {
+  phase: "start", mode: "free",
+  songs: [], idx: 0, results: [],
+  stepIdx: 0, extraSec: 0,
+  wrongIds: [], wrongTotal: 0,
+  incoming: null, target: null, counted: false,
+  copied: "",
+};
+const song = () => S.songs[S.idx];
+const clipLen = () => CLIP_STEPS[S.stepIdx].seconds + S.extraSec;
+const gross = () => S.results.reduce((a, r) => a + r.points, 0);
+const total = () => Math.max(0, gross() - S.wrongTotal);
+
+/* ---------- audio: guess clip ---------- */
+let audio = null, playSeq = 0, capTimer = null, playInt = null;
+let isPlaying = false, clipStart = 0;
+function stopAudio() {
+  playSeq++;
+  if (capTimer) { clearTimeout(capTimer); capTimer = null; }
+  if (playInt) { clearInterval(playInt); playInt = null; }
+  if (audio) { try { audio.pause(); } catch {} }
+  isPlaying = false;
+}
+function setPlayUI() {
+  const b = document.getElementById("playBtn");
+  if (b) {
+    b.textContent = isPlaying ? "❚❚  Pause" : "▶  Play " + fmtClipLen(clipLen());
+    b.classList.toggle("playing", isPlaying);
+  }
+  const bar = document.getElementById("trackFill");
+  if (bar && audio && !audio.paused) {
+    const f = Math.min(1, Math.max(0, (audio.currentTime - clipStart) / clipLen()));
+    bar.style.width = (f * 100).toFixed(1) + "%";
+  } else if (bar && !isPlaying) {
+    /* leave the fill where the clip stopped */
+  }
+}
+async function togglePlay() {
+  const s = song();
+  if (!s) return;
+  if (isPlaying) { stopAudio(); setPlayUI(); return; }
+  stopReveal();
+  if (audio) { try { audio.pause(); } catch {} }
+  const a = new Audio(s.u);
+  audio = a;
+  const seq = ++playSeq;
+  const startAt = Math.max(0, (s.o || 0) - 0.02);
+  clipStart = startAt;
+  const seek = () => { try { a.currentTime = startAt; } catch {} };
+  a.addEventListener("loadedmetadata", seek, { once: true });
+  seek();
+  a.onended = () => { if (audio === a) { isPlaying = false; setPlayUI(); } };
+  try {
+    await a.play();
+    if (playSeq !== seq || audio !== a) return;
+    isPlaying = true;
+    setPlayUI();
+    /* Precise cap stop, anchored to the audio clock and
+       re-checking the CURRENT cap when it fires, so unlocking
+       more mid-play extends instead of cutting. The 40ms
+       interval below is only the progress-bar backstop. */
+    const tick = () => {
+      if (audio !== a || a.paused) return;
+      const capAt = clipStart + clipLen();
+      const rem = (capAt - a.currentTime) * 1000;
+      if (rem <= 4) {
+        a.pause(); isPlaying = false; capTimer = null;
+        const bar = document.getElementById("trackFill");
+        if (bar) bar.style.width = "100%";
+        setPlayUI();
+      } else {
+        capTimer = setTimeout(tick, rem);
+      }
+    };
+    if (capTimer) clearTimeout(capTimer);
+    capTimer = setTimeout(tick, Math.max(0, (clipStart + clipLen() - a.currentTime) * 1000));
+    if (playInt) clearInterval(playInt);
+    playInt = setInterval(() => {
+      if (audio !== a) { clearInterval(playInt); return; }
+      if (a.currentTime < clipStart - 0.05) seek();
+      setPlayUI();
+    }, 40);
+  } catch { /* preview failed to load — stay silent */ }
+}
+
+/* ---------- audio: reveal playback ---------- */
+let rAudio = null, rSeq = 0, rPlaying = false;
+function stopReveal() {
+  rSeq++;
+  if (rAudio) { try { rAudio.pause(); } catch {} }
+  rPlaying = false;
+}
+function setRevealUI() {
+  const b = document.getElementById("revealBtn");
+  if (b) { b.textContent = rPlaying ? "❚❚" : "▶"; b.classList.toggle("playing", rPlaying); }
+}
+function playReveal() {
+  const s = song();
+  if (!s) return;
+  stopAudio(); setPlayUI();
+  if (rAudio) { try { rAudio.pause(); } catch {} }
+  const a = new Audio(s.u);
+  rAudio = a;
+  const seq = ++rSeq;
+  const startAt = Math.max(0, (s.o || 0) - 0.02);
+  const seek = () => { try { a.currentTime = startAt; } catch {} };
+  a.addEventListener("loadedmetadata", seek, { once: true });
+  seek();
+  a.onended = () => { if (rAudio === a) { rPlaying = false; setRevealUI(); } };
+  a.play().then(() => {
+    if (rSeq === seq && rAudio === a) { rPlaying = true; setRevealUI(); }
+  }).catch(() => {});
+}
+function toggleReveal() {
+  if (rPlaying) { stopReveal(); setRevealUI(); } else { playReveal(); }
+}
+
+/* ---------- run flow ---------- */
+function resetRun() {
+  stopAudio(); stopReveal();
+  S.idx = 0; S.results = []; S.stepIdx = 0; S.extraSec = 0;
+  S.wrongIds = []; S.wrongTotal = 0; S.counted = false;
+}
+function startRun(mode, songs, target) {
+  resetRun();
+  S.mode = mode; S.songs = songs; S.target = target || null;
+  S.phase = "guess";
+  render();
+  window.scrollTo(0, 0);
+}
+function startFree() { startRun("free", buildRun()); }
+function startDaily() {
+  const day = localDay();
+  const songs = buildDailyRun(day);
+  const saved = loadProgress();
+  startRun("daily", songs);
+  if (saved) {
+    S.idx = saved.roundIdx;
+    S.results = saved.results.map((r) => ({
+      song: BY_ID[r.songId], clipLabel: r.clipLabel, points: r.points, correct: r.correct,
+    })).filter((r) => r.song);
+    S.wrongTotal = saved.wrongTotal || 0;
+    S.wrongIds = saved.wrongIds || [];
+    S.stepIdx = saved.stepIdx || 0;
+    S.extraSec = saved.extraSec || 0;
+    S.phase = saved.phase === "reveal" ? "reveal" : "guess";
+    render();
+    if (S.phase === "reveal") playReveal();
+  }
+}
+function startChallenge() {
+  if (!S.incoming) return;
+  startRun("challenge", S.incoming.songs.map((id) => BY_ID[id]),
+           { name: S.incoming.name, score: S.incoming.score });
+}
+function saveProgress() {
+  if (S.mode !== "daily") return;
+  if (S.phase !== "guess" && S.phase !== "reveal") return;
+  LS.set("mcmahon-daily-progress", {
+    day: localDay(), roundIdx: S.idx,
+    results: S.results.map((r) => ({ songId: r.song.i, clipLabel: r.clipLabel, points: r.points, correct: r.correct })),
+    wrongTotal: S.wrongTotal, wrongIds: S.wrongIds,
+    stepIdx: S.stepIdx, extraSec: S.extraSec, phase: S.phase,
+  });
+}
+function exitToStart() {
+  stopAudio(); stopReveal();
+  S.phase = "start";
+  render();
+  window.scrollTo(0, 0);
+}
+function unlockStep(i) {
+  if (i <= S.stepIdx) return;
+  S.stepIdx = i; S.extraSec = 0;
+  saveProgress(); renderGuessBits();
+}
+function extendClip() {
+  const step = CLIP_STEPS[S.stepIdx];
+  S.extraSec = Math.min(30 - step.seconds, S.extraSec + 1);
+  saveProgress(); renderGuessBits();
+}
+function guess(id) {
+  const s = song();
+  if (!s || S.phase !== "guess") return;
+  if (id === s.i) {
+    stopAudio();
+    S.results.push({ song: s, clipLabel: fmtClipLen(clipLen()), points: pointsForClip(clipLen()), correct: true });
+    S.phase = "reveal";
+    saveProgress(); render(); playReveal();
+  } else {
+    if (S.wrongIds.includes(id)) return;
+    S.wrongIds.push(id);
+    S.wrongTotal += WRONG_COST;
+    saveProgress(); renderGuessBits();
+  }
+}
+function skip() {
+  const s = song();
+  if (!s || S.phase !== "guess") return;
+  stopAudio();
+  S.results.push({ song: s, clipLabel: fmtClipLen(clipLen()), points: 0, correct: false });
+  S.phase = "reveal";
+  saveProgress(); render(); playReveal();
+}
+function next() {
+  stopReveal();
+  if (S.idx >= S.songs.length - 1) {
+    S.phase = "summary";
+    finishRun();
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  S.idx++; S.stepIdx = 0; S.extraSec = 0; S.wrongIds = [];
+  S.phase = "guess";
+  saveProgress(); render();
+  window.scrollTo(0, 0);
+}
+function finishRun() {
+  if (S.counted) return;
+  S.counted = true;
+  const t = total();
+  const st = stats();
+  st.runs += 1;
+  if (t > st.best) st.best = t;
+  LS.set("mcmahon-stats", st);
+  if (S.mode === "daily") {
+    LS.set("mcmahon-daily", { day: localDay(), score: t });
+    LS.del("mcmahon-daily-progress");
+  }
+}
+
+/* ---------- sharing ---------- */
+async function shareOut(text, url, btn) {
+  const full = url ? text + " " + url : text;
+  if (navigator.share) {
+    try { await navigator.share(url ? { text, url } : { text }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(full);
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = "Link copied";
+      setTimeout(() => { btn.textContent = old; }, 2500);
+    }
+  } catch {}
+}
+function baseUrl() { return location.href.split("?")[0].split("#")[0]; }
+function shareScore(btn) {
+  const day = localDay();
+  const text = S.mode === "daily"
+    ? "I scored " + fmt(total()) + " on Daily Challenge #" + dailyEdition(day) + " of Name That Intro. Think you can beat it?"
+    : "I scored " + fmt(total()) + " out of 50,000 on Name That Intro. Think you can beat it?";
+  shareOut(text, baseUrl(), btn);
+}
+function shareDaily(btn) {
+  const day = localDay();
+  const mine = ownDaily();
+  const text = mine !== null
+    ? "I scored " + fmt(mine) + " on Daily Challenge #" + dailyEdition(day) + " of Name That Intro. Think you can beat it?"
+    : "Daily Challenge #" + dailyEdition(day) + " is up on Name That Intro — same five songs for everyone. How many can you name?";
+  shareOut(text, baseUrl(), btn);
+}
+function shareChallenge(btn) {
+  let name = LS.get("mcmahon-name", "");
+  if (!name) {
+    name = (window.prompt("Your name for the challenge:", "") || "A friend").slice(0, 40);
+    LS.set("mcmahon-name", name);
+  }
+  const link = baseUrl() + "?challenge=" + encodeRunChallenge({
+    songs: S.songs.map((s) => s.i), score: total(), name,
+  });
+  shareOut(name + " scored " + fmt(total()) + " on Name That Intro. Same five songs — beat that.", link, btn);
+}
+
+/* ---------- rendering ---------- */
+const screen = document.getElementById("screen");
+function waveBars() {
+  const N = 64, frac = (v) => v - Math.floor(v);
+  let out = "";
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    const dp = Math.min(Math.abs(t - 0.15), Math.abs(t - 0.5), Math.abs(t - 0.85));
+    const env = 1 - Math.min(1, dp / 0.22) * 0.55;
+    const jitter = 0.8 + 0.2 * frac(Math.sin(i * 78.233) * 43758.5453);
+    const h = Math.max(8, Math.round(92 * env * jitter));
+    const dur = (2.2 + frac(Math.sin(i * 12.9898) * 43758.5453) * 1.6).toFixed(2);
+    const delay = (-frac(Math.sin(i * 39.425) * 24634.6345) * 2.6).toFixed(2);
+    out += '<i style="height:' + h + "%;animation-duration:" + dur + "s;animation-delay:" + delay + 's"></i>';
+  }
+  return out;
+}
+function render() {
+  if (S.phase === "start") renderStart();
+  else if (S.phase === "guess") renderGuess();
+  else if (S.phase === "reveal") renderReveal();
+  else if (S.phase === "summary") renderSummary();
+}
+function renderStart() {
+  const st = stats();
+  const day = localDay();
+  const mine = ownDaily();
+  const resumable = !!loadProgress();
+  let h = "";
+  h += '<div class="hero"><div class="eyebrow">How well do you know Andrew McMahon?</div>'
+     + "<h1>Name That Intro</h1>"
+     + '<div class="acts">Something Corporate &middot; Jack&rsquo;s Mannequin &middot; The Wilderness</div>'
+     + '<div class="subline">Five songs a play. The less you hear, the more it&rsquo;s worth.</div>'
+     + '<div class="wave">' + waveBars() + "</div>";
+  if (st.best > 0) {
+    h += '<div class="stats"><div><div class="k">Personal best</div><div class="v">' + fmt(st.best) + "</div></div>"
+       + '<div><div class="k">Games played</div><div class="v">' + st.runs + "</div></div></div>";
+  }
+  h += "</div>";
+  h += '<div class="stack">';
+  if (S.incoming) {
+    h += '<div class="card challenge-card"><div class="who">' + esc(S.incoming.name) + " challenged you</div>"
+       + '<div class="what">They scored <b>' + fmt(S.incoming.score) + "</b>. The same five songs they played. Beat their score.</div>"
+       + '<button class="btn-teal" onclick="startChallenge()">Play the challenge</button></div>';
+  }
+  h += '<div class="daily-eyebrow">Daily Challenge #' + dailyEdition(day) + " &middot; " + dailyDateLabel(day) + "</div>";
+  if (mine === null) {
+    h += '<button class="btn-gold" onclick="startDaily()">' + (resumable ? "RESUME DAILY CHALLENGE" : "PLAY DAILY CHALLENGE") + "</button>";
+  } else {
+    h += '<div class="card done-card"><div class="done-row"><div class="done-left">'
+       + '<span class="check">✓</span><span class="done-title">Daily Challenge</span></div>'
+       + '<span class="done-score">' + fmt(mine) + "</span></div>"
+       + '<p class="done-sub">Done for today.</p></div>';
+  }
+  h += '<div style="display:flex;justify-content:flex-end;padding:0 4px;">'
+     + '<button class="share-link" onclick="shareDaily(this)">Challenge a friend &rarr;</button></div>';
+  h += '<div class="center"><button class="btn-white" onclick="startFree()">Play a Random Game</button></div>';
+  h += "</div>";
+  screen.innerHTML = h;
+}
+function gameHead() {
+  const segs = S.songs.map((_, i) =>
+    '<i class="' + (i < S.idx || S.phase !== "guess" ? "done" : i === S.idx ? "now" : "") + '"></i>').join("");
+  const pill = S.mode === "daily"
+    ? '<span class="pill daily">Daily Challenge</span>'
+    : S.mode === "challenge"
+      ? '<span class="pill challenge">Challenge</span>'
+      : '<span class="pill free">Free Play</span>';
+  const right = S.mode === "challenge" && S.target
+    ? "<span>To beat &middot; <b>" + fmt(S.target.score) + "</b></span>" : "<span></span>";
+  return '<div class="game-head"><button class="exit" onclick="exitToStart()" aria-label="Exit">&times;</button>'
+    + "<h2>Name That Intro</h2>"
+    + '<div class="song-n">SONG ' + (S.idx + 1) + " OF " + S.songs.length + "</div>"
+    + '<div class="segs">' + segs + "</div>"
+    + '<div class="pill-row">' + pill + "</div>"
+    + '<div class="score-row"><span>Your score &middot; <b>' + fmt(total()) + "</b></span>" + right + "</div></div>";
+}
+function renderGuess() {
+  const s = song();
+  const cap = clipLen();
+  const chips = CLIP_STEPS.map((st, i) =>
+    '<button class="chip' + (i === S.stepIdx ? " now" : i < S.stepIdx ? " unlocked" : "")
+    + '" onclick="unlockStep(' + i + ')">' + st.label + "</button>").join("");
+  const wrongLine = S.wrongIds.length
+    ? S.wrongIds.length + " wrong &middot; &minus;" + fmt(S.wrongIds.length * WRONG_COST)
+    : "";
+  screen.innerHTML = gameHead()
+    + '<div class="playcard">'
+    + '<div class="points"><span id="ptsNow">' + fmt(pointsForClip(cap)) + '</span> <small>pts</small></div>'
+    + '<div class="track"><i id="trackFill"></i></div>'
+    + '<div class="playrow"><button class="btn-play" id="playBtn" onclick="togglePlay()">▶  Play ' + fmtClipLen(cap) + "</button>"
+    + '<button class="btn-plus" id="plusBtn" onclick="extendClip()"'
+    + (cap >= 30 ? " disabled" : "") + ">+ 1s</button></div>"
+    + '<div class="chips">' + chips + "</div>"
+    + '<div class="searchwrap"><div class="matches" id="matches" style="display:none"></div>'
+    + '<input class="search" id="guessInput" type="text" placeholder="Type a song title&hellip;" autocomplete="off"></div>'
+    + '<div class="playfoot"><span class="wrongtally" id="wrongTally">' + wrongLine + "</span>"
+    + '<button class="btn-skip" onclick="skip()">Skip</button></div>'
+    + "</div>";
+  const input = document.getElementById("guessInput");
+  input.addEventListener("input", renderMatches);
+  input.addEventListener("focus", () => {
+    setTimeout(() => input.scrollIntoView({ block: "end" }), 350);
+    setTimeout(() => input.scrollIntoView({ block: "end" }), 750);
+  });
+}
+/* Re-render just the guess-phase bits that change on unlock /
+   extend / wrong guess, without losing the input or focus. */
+function renderGuessBits() {
+  if (S.phase !== "guess") { render(); return; }
+  const cap = clipLen();
+  const pts = document.getElementById("ptsNow");
+  if (pts) pts.textContent = fmt(pointsForClip(cap));
+  document.querySelectorAll(".chip").forEach((el, i) => {
+    el.className = "chip" + (i === S.stepIdx ? " now" : i < S.stepIdx ? " unlocked" : "");
+  });
+  const plus = document.getElementById("plusBtn");
+  if (plus) plus.disabled = cap >= 30;
+  const wt = document.getElementById("wrongTally");
+  if (wt) wt.innerHTML = S.wrongIds.length
+    ? S.wrongIds.length + " wrong &middot; &minus;" + fmt(S.wrongIds.length * WRONG_COST) : "";
+  const sc = document.querySelector(".score-row b");
+  if (sc) sc.textContent = fmt(total());
+  if (!isPlaying) setPlayUI();
+  renderMatches();
+}
+function renderMatches() {
+  const input = document.getElementById("guessInput");
+  const box = document.getElementById("matches");
+  if (!input || !box) return;
+  const q = input.value.trim().toLowerCase();
+  if (!q) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const hits = SONGS.filter((x) => x.t.toLowerCase().includes(q))
+    .sort((a, b) => a.t.localeCompare(b.t)).slice(0, 10);
+  if (!hits.length) { box.style.display = "none"; box.innerHTML = ""; return; }
+  box.innerHTML = hits.map((x) => {
+    const wrong = S.wrongIds.includes(x.i);
+    return '<button ' + (wrong ? "disabled " : "") + 'class="' + (wrong ? "wrong" : "")
+      + '" onclick="guess(\'' + x.i + "')\">" + esc(x.t)
+      + '<span class="alb">' + esc(x.a) + " &middot; " + esc(x.c) + "</span></button>";
+  }).join("");
+  box.style.display = "block";
+}
+function renderReveal() {
+  const s = song();
+  const r = S.results[S.results.length - 1];
+  const last = S.idx >= S.songs.length - 1;
+  screen.innerHTML = gameHead()
+    + '<div class="card reveal"><div class="coverwrap">'
+    + '<img class="cover" src="' + esc(s.g) + '" alt="">'
+    + '<button class="reveal-play" id="revealBtn" onclick="toggleReveal()">▶</button></div>'
+    + '<div class="verdict ' + (r.correct ? "good" : "miss") + '">' + (r.correct ? "You got it" : "Skipped") + "</div>"
+    + "<h3>" + esc(s.t) + "</h3>"
+    + '<div class="chiprow"><span class="achip">' + esc(s.a) + '</span><span class="tchip">' + esc(s.c) + "</span></div>"
+    + '<div class="reveal-meta"><span class="clip">' + (r.correct ? r.clipLabel + " clip" : "No points") + "</span>"
+    + '<span class="pts' + (r.points ? "" : " zero") + '">' + (r.points ? "+" + fmt(r.points) : "0") + "</span></div>"
+    + '<button class="btn-next" onclick="next()">' + (last ? "See results" : "Next") + "</button></div>";
+}
+function renderSummary() {
+  const t = total();
+  const day = localDay();
+  let chip = "";
+  if (S.mode === "daily") chip = '<span class="sum-chip">Daily Challenge #' + dailyEdition(day) + "</span>";
+  if (S.mode === "challenge") chip = '<span class="sum-chip">Challenge</span>';
+  let h2h = "";
+  if (S.mode === "challenge" && S.target) {
+    const d = t - S.target.score;
+    h2h = '<div class="h2h">' + esc(S.target.name) + " scored " + fmt(S.target.score) + " — "
+      + (d > 0 ? "you win by " + fmt(d) + "." : d < 0 ? "they hold on by " + fmt(-d) + "." : "dead even.") + "</div>";
+  }
+  const rows = S.results.map((r) =>
+    '<div class="sum-row"><img src="' + esc(r.song.g) + '" alt=""><div class="t">' + esc(r.song.t)
+    + "<small>" + esc(r.song.a) + '</small></div><div class="p"><div class="a">'
+    + (r.points ? fmt(r.points) : "—") + '</div><div class="b">' + (r.correct ? r.clipLabel + " clip" : "skipped") + "</div></div></div>"
+  ).join("");
+  const deduct = S.wrongTotal
+    ? '<div class="deduct"><span>Wrong guesses</span><b>&minus;' + fmt(S.wrongTotal) + "</b></div>" : "";
+  screen.innerHTML = '<div class="card summary">'
+    + (chip ? '<div class="sum-chip-row">' + chip + "</div>" : "")
+    + '<div class="sum-label">Final score</div>'
+    + '<div class="sum-total">' + fmt(t) + " <small>/ " + fmt(MAX_SCORE) + "</small></div>"
+    + h2h
+    + '<div class="sum-rows">' + rows + "</div>" + deduct
+    + '<div class="sum-btns">'
+    + '<button class="btn-gold" style="font-size:17px;padding:15px 24px;" onclick="shareScore(this)">Share your score</button>'
+    + (S.mode !== "daily"
+        ? '<button class="btn-ink" onclick="shareChallenge(this)">Challenge a friend to this run</button>' : "")
+    + '<button class="btn-white shadow" style="align-self:center;" onclick="startFree()">Play a Random Game</button>'
+    + '<button class="share-link" style="align-self:center;" onclick="exitToStart()">Back to start</button>'
+    + "</div></div>";
+}
+
+/* ---------- boot ---------- */
+(function boot() {
+  const raw = new URLSearchParams(location.search).get("challenge");
+  if (raw) {
+    const decoded = decodeRunChallenge(raw);
+    if (decoded) S.incoming = decoded;
+  }
+  render();
+})();
+
+</script>
+</body>
+</html>

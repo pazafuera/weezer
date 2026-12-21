@@ -1019,25 +1019,36 @@ export default function StepSongless() {
                 </button>
               ) : (
                 <div
-                  className={`flex w-full items-center justify-between rounded-full bg-white px-6 py-4 ${CARD_SHADOW}`}
+                  className={`w-full rounded-2xl bg-white p-4 ${CARD_SHADOW}`}
                 >
-                  <span className="text-base font-black text-[#0C1220]">
-                    <span className="mr-1.5 text-[#0072CE]">✓</span>
-                    Today&rsquo;s Challenge
-                  </span>
-                  <span className="text-base font-black tabular-nums text-[#0072CE]">
-                    {ownDaily.toLocaleString()}
-                  </span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2.5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0072CE] text-[15px] font-black text-white">
+                        ✓
+                      </span>
+                      <span className="text-[17px] font-black text-[#0C1220]">
+                        Today&rsquo;s Challenge
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[17px] font-black tabular-nums text-[#0072CE]">
+                      {ownDaily.toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 pl-[38px] text-[13px] font-medium text-[#3D4A63]">
+                    Done for today.
+                  </p>
                 </div>
               )}
               <div className="flex items-baseline justify-between gap-3 px-1">
-                {dailyTop ? (
-                  <p className="min-w-0 truncate text-[13px] font-bold text-[#3D4A63]">
+                {dailyTop &&
+                !(
+                  ownDaily !== null && ownDaily >= dailyTop.score
+                ) ? (
+                  <p className="min-w-0 truncate text-[13px] font-medium text-[#3D4A63]">
                     Today&rsquo;s high score:{' '}
                     <span className="font-black tabular-nums text-[#0C1220]">
                       {dailyTop.score.toLocaleString()}
-                    </span>{' '}
-                    · @{dailyTop.username}
+                    </span>
                   </p>
                 ) : (
                   <span aria-hidden />
@@ -1060,17 +1071,25 @@ export default function StepSongless() {
                     : 'Challenge a friend →'}
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={handleStart}
-                className={
-                  ownDaily === null
-                    ? `mx-auto w-full max-w-[230px] cursor-pointer rounded-full bg-white px-6 py-3.5 text-base font-black text-[#0C1220] ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`
-                    : 'w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0'
-                }
-              >
-                {ownDaily === null ? 'Free Play' : 'LET’S PLAY'}
-              </button>
+              {ownDaily === null ? (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={handleStart}
+                    className={`cursor-pointer rounded-full bg-white px-14 py-3.5 text-base font-black text-[#0C1220] ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
+                  >
+                    Free Play
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleStart}
+                  className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  KEEP PLAYING
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => openBoard('start')}
@@ -1078,9 +1097,9 @@ export default function StepSongless() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-[17px] font-black text-[#0C1220]">
-                    THE WEEZER ELITE
+                    Leaderboard
                   </span>
-                  <span className="mt-0.5 block text-[13px] font-bold text-[#3D4A63]">
+                  <span className="mt-0.5 block text-[13px] font-medium text-[#3D4A63]">
                     Check out the leaderboard
                   </span>
                   {eliteTop.length > 0 && (
@@ -1091,18 +1110,14 @@ export default function StepSongless() {
                           className="flex items-center justify-between gap-3 pt-2.5"
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="w-6 shrink-0 text-center text-[15px]">
-                              {i === 0
-                                ? '🥇'
-                                : i === 1
-                                  ? '🥈'
-                                  : '🥉'}
+                            <span className="w-6 shrink-0 text-center text-[15px] font-bold tabular-nums text-[#3D4A63]">
+                              {i + 1}
                             </span>
-                            <span className="truncate text-[15px] font-black text-[#0C1220]">
+                            <span className="truncate text-[15px] font-semibold text-[#0C1220]">
                               @{row.username}
                             </span>
                           </span>
-                          <span className="shrink-0 text-[15px] font-black tabular-nums text-[#0C1220]">
+                          <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#0C1220]">
                             {row.best.toLocaleString()}
                           </span>
                         </span>
@@ -1110,25 +1125,6 @@ export default function StepSongless() {
                     </span>
                   )}
                 </span>
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-7 w-7 shrink-0"
-                  aria-hidden
-                >
-                  <path
-                    d="M7 4h10v4.5a5 5 0 0 1-10 0V4Z"
-                    fill="#FFC72C"
-                  />
-                  <path
-                    d="M7 5.5H4.5a2.75 2.75 0 0 0 2.6 3.9M17 5.5h2.5a2.75 2.75 0 0 1-2.6 3.9"
-                    fill="none"
-                    stroke="#FFC72C"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                  <rect x="11" y="13.5" width="2" height="3" fill="#FFC72C" />
-                  <rect x="8" y="17" width="8" height="2" rx="1" fill="#FFC72C" />
-                </svg>
               </button>
             </div>
           )}
@@ -1582,7 +1578,7 @@ export default function StepSongless() {
           {phase === 'board' && (
             <div className="space-y-4">
               <h2 className="px-1 text-2xl font-black text-[#0C1220]">
-                THE WEEZER ELITE
+                Leaderboard
               </h2>
               <div className="flex rounded-full bg-slate-200/70 p-1">
                 {(['today', 'alltime'] as const).map((v) => (
@@ -1645,10 +1641,7 @@ export default function StepSongless() {
                         <div
                           className={`rounded-2xl bg-[#0C1220] p-5 text-center ${CARD_SHADOW}`}
                         >
-                          <div className="text-5xl" aria-hidden>
-                            🥇
-                          </div>
-                          <div className="mt-2 text-[15px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
+                          <div className="text-[15px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
                             You&rsquo;re #1
                           </div>
                           <div className="mt-1 text-2xl font-black text-white">
@@ -1657,7 +1650,7 @@ export default function StepSongless() {
                           <span className="mt-3 inline-block rounded-full border-[1.5px] border-[#FFC72C] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFC72C]">
                             {isToday
                               ? 'Today’s Challenge'
-                              : 'You · Weezer Elite'}
+                              : 'You · All-Time'}
                           </span>
                           <div className="mt-4 text-5xl font-black tabular-nums text-white">
                             {ownRow.bestScore.toLocaleString()}
@@ -1706,14 +1699,6 @@ export default function StepSongless() {
                               const isYou =
                                 ownUsername !== null &&
                                 row.username === ownUsername;
-                              const medal =
-                                rank === 1
-                                  ? '🥇'
-                                  : rank === 2
-                                    ? '🥈'
-                                    : rank === 3
-                                      ? '🥉'
-                                      : null;
                               return (
                                 <div
                                   key={row.username}
@@ -1725,18 +1710,18 @@ export default function StepSongless() {
                                 >
                                   <div className="flex items-center gap-3">
                                     <span className="w-7 shrink-0 text-center text-sm font-black tabular-nums text-[#3D4A63]">
-                                      {medal ?? rank}
+                                      {rank}
                                     </span>
                                     <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0C1220]">
                                       @{row.username}
                                       {isYou ? ' · you' : ''}
                                     </span>
-                                    <span className="shrink-0 text-sm font-black tabular-nums text-[#0072CE]">
+                                    <span className="shrink-0 text-sm font-bold tabular-nums text-[#0072CE]">
                                       {row.bestScore.toLocaleString()}
                                     </span>
                                   </div>
                                   {!isToday && (
-                                  <p className="mt-0.5 pl-10 text-xs font-bold tabular-nums text-[#3D4A63]">
+                                  <p className="mt-0.5 pl-10 text-xs font-medium tabular-nums text-[#3D4A63]">
                                     Low{' '}
                                     {row.lowScore?.toLocaleString() ??
                                       '—'}{' '}

@@ -12,9 +12,12 @@ import { PREVIEW_MAP } from '../data/previewMap';
 import { previewOnset } from '../data/previewOnsets';
 import {
   fetchDailyBoard,
+  fetchDailyMine,
+  fetchDailyWinners,
   fetchOwnDaily,
   fetchOwnSonglessBest,
   fetchSonglessBoard,
+  dailyStreak,
   localDaily,
   clearDailyProgress,
   loadDailyProgress,
@@ -23,6 +26,8 @@ import {
   noteLocalSonglessRun,
   submitDailyScore,
   submitSonglessRun,
+  type DailyMine,
+  type DailyWinnerDay,
   type OwnSonglessScore,
   type SonglessBoardRow,
 } from '../lib/songlessScores';
@@ -322,6 +327,16 @@ export default function StepSongless() {
   const [eliteTop, setEliteTop] = useState<
     { username: string; best: number }[]
   >([]);
+  // Daily history (Mark, Dec 21, 2026): past winners for the
+  // board, and the player's own days + win tally for the
+  // start-screen streak and wins stats. Both fail silent
+  // until the 20261221 migration runs.
+  const [pastWinners, setPastWinners] = useState<DailyWinnerDay[]>(
+    []
+  );
+  const [dailyMine, setDailyMine] = useState<DailyMine | null>(
+    null
+  );
   const [dailyRows, setDailyRows] = useState<SonglessBoardRow[] | null>(
     null
   );
@@ -507,11 +522,15 @@ export default function StepSongless() {
           }))
         );
       }
+      if (userId) {
+        const mine = await fetchDailyMine(userId, localDay());
+        if (!cancelled) setDailyMine(mine);
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [phase]);
+  }, [phase, userId]);
 
   // The board fetches fresh each time it opens — both views.
   useEffect(() => {
@@ -520,10 +539,12 @@ export default function StepSongless() {
     setBoardRows(null);
     setDailyRows(null);
     void (async () => {
-      const [rows, daily] = await Promise.all([
+      const [rows, daily, winners] = await Promise.all([
         fetchSonglessBoard(),
         fetchDailyBoard(localDay()),
+        fetchDailyWinners(localDay()),
       ]);
+      if (!cancelled) setPastWinners(winners);
       if (cancelled) return;
       setBoardRows(rows.slice(0, 20));
       setDailyRows(
@@ -1272,23 +1293,49 @@ export default function StepSongless() {
                   That&rsquo;s all you get to start.
                 </p>
                 {ownScore !== null && ownScore.bestScore > 0 && (
-                  <div className="mt-5 flex items-start justify-between border-t border-white/10 pt-4">
-                    <div>
-                      <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
-                        Personal best
+                  <div className="mt-5 border-t border-white/10 pt-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
+                          Personal best
+                        </div>
+                        <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
+                          {ownScore.bestScore.toLocaleString()}
+                        </div>
                       </div>
-                      <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
-                        {ownScore.bestScore.toLocaleString()}
+                      <div className="text-right">
+                        <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
+                          Games played
+                        </div>
+                        <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
+                          {ownScore.runs}
+                        </div>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
-                        Games played
-                      </div>
-                      <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
-                        {ownScore.runs}
-                      </div>
-                    </div>
+                    {dailyMine !== null &&
+                      dailyMine.days.length > 0 && (
+                        <div className="mt-4 flex items-start justify-between">
+                          <div>
+                            <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
+                              Daily wins
+                            </div>
+                            <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
+                              {dailyMine.wins}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
+                              Day streak
+                            </div>
+                            <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
+                              {dailyStreak(
+                                dailyMine.days,
+                                localDay()
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                   </div>
                 )}
               </div>
@@ -2220,6 +2267,39 @@ export default function StepSongless() {
                   );
                 }
               })()}
+              {boardView === 'today' && pastWinners.length > 0 && (
+                <div
+                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                >
+                  <div className="text-[11px] font-black uppercase tracking-widest text-[#3D4A63]">
+                    Past winners
+                  </div>
+                  <div className="mt-1">
+                    {pastWinners.map((w, i) => (
+                      <div
+                        key={w.day}
+                        className={`flex items-baseline justify-between gap-3 py-2 ${
+                          i > 0 ? 'border-t border-slate-100' : ''
+                        }`}
+                      >
+                        <span className="shrink-0 text-sm font-bold text-[#0C1220]">
+                          #{dailyEdition(w.day)} ·{' '}
+                          {dailyDateLabel(w.day)}
+                        </span>
+                        <span className="min-w-0 truncate text-right text-sm font-bold text-[#3D4A63]">
+                          {w.winners
+                            .map((x) => `@${x.username}`)
+                            .join(' + ')}{' '}
+                          ·{' '}
+                          <span className="font-black tabular-nums text-[#0072CE]">
+                            {w.winners[0].score.toLocaleString()}
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={leaveBoard}

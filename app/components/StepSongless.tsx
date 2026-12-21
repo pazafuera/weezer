@@ -2016,35 +2016,77 @@ export default function StepSongless() {
                         <div
                           className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
                         >
-                          <div className="divide-y divide-slate-100">
+                          <div>
                             {listRows.map((row, i) => {
                               const rank = i + (hero ? 2 : 1);
                               const isYou =
                                 ownUsername !== null &&
                                 row.username === ownUsername;
+                              // Board A (Mark's pick, Dec 20, 2026):
+                              // the leader's row is the reveal
+                              // card's ink strip — giant white
+                              // numeral, gold score. Other rows
+                              // get the bigger numerals; your row
+                              // keeps its pale highlight.
+                              const isLeader = rank === 1;
+                              const prev = i > 0 ? listRows[i - 1] : null;
+                              const prevRank = hero ? i + 1 : i;
+                              const prevSpecial =
+                                prev !== null &&
+                                (prevRank === 1 ||
+                                  (ownUsername !== null &&
+                                    prev.username === ownUsername));
+                              const hairline =
+                                i > 0 && !isLeader && !isYou && !prevSpecial;
                               return (
                                 <div
                                   key={row.username}
-                                  className={`py-2.5 ${
-                                    isYou
-                                      ? '-mx-5 bg-[#E0F2FE] px-5'
-                                      : ''
-                                  }`}
+                                  className={
+                                    isLeader
+                                      ? '-mx-2 rounded-xl bg-[#0C1220] px-4 py-3'
+                                      : isYou
+                                        ? '-mx-2 rounded-xl bg-[#DBEEFC] px-4 py-2.5'
+                                        : `px-1 py-2.5 ${hairline ? 'border-t border-slate-100' : ''}`
+                                  }
                                 >
                                   <div className="flex items-center gap-3">
-                                    <span className="w-7 shrink-0 text-center text-sm font-black tabular-nums text-[#3D4A63]">
+                                    <span
+                                      className={
+                                        isLeader
+                                          ? 'w-11 shrink-0 text-center text-[34px] font-black leading-none tabular-nums text-white'
+                                          : 'w-11 shrink-0 text-center text-[22px] font-black leading-none tabular-nums text-[#0C1220]'
+                                      }
+                                    >
                                       {rank}
                                     </span>
-                                    <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0C1220]">
+                                    <span
+                                      className={`min-w-0 flex-1 truncate text-[15px] font-bold ${
+                                        isLeader
+                                          ? 'text-white'
+                                          : 'text-[#0C1220]'
+                                      }`}
+                                    >
                                       @{row.username}
                                       {isYou ? ' · you' : ''}
                                     </span>
-                                    <span className="shrink-0 text-sm font-bold tabular-nums text-[#0072CE]">
+                                    <span
+                                      className={`shrink-0 tabular-nums ${
+                                        isLeader
+                                          ? 'text-base font-black text-[#FFC72C]'
+                                          : 'text-[15px] font-black text-[#0072CE]'
+                                      }`}
+                                    >
                                       {row.bestScore.toLocaleString()}
                                     </span>
                                   </div>
                                   {!isToday && (
-                                  <p className="mt-0.5 pl-10 text-xs font-medium tabular-nums text-[#3D4A63]">
+                                  <p
+                                    className={`mt-0.5 pl-14 text-xs font-medium tabular-nums ${
+                                      isLeader
+                                        ? 'text-[#94B2CD]'
+                                        : 'text-[#3D4A63]'
+                                    }`}
+                                  >
                                     Low{' '}
                                     {row.lowScore?.toLocaleString() ??
                                       '—'}{' '}

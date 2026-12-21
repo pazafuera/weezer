@@ -23,6 +23,7 @@ import {
   type OwnSonglessScore,
   type SonglessBoardRow,
 } from '../lib/songlessScores';
+import { trackAnalytics } from '../lib/analytics';
 import { CARD_GRAY, GhostCover, coverFor } from './SharedUI';
 import ShellClaimCard from './ShellClaimCard';
 import { getRankedSongs } from '../../utils/rankingUtils';
@@ -251,6 +252,8 @@ export default function StepSongless() {
   const [wrongTotal, setWrongTotal] = useState(0);
   const [results, setResults] = useState<RoundResult[]>([]);
   const [query, setQuery] = useState('');
+  const [copiedShare, setCopiedShare] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [revealPlaying, setRevealPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
@@ -692,6 +695,62 @@ export default function StepSongless() {
     navigateTo('dashboard');
   };
 
+  // The in-game ✕ goes back to the game's start screen, not
+  // out of the game (Mark, Dec 20, 2026). startRun resets
+  // every run state when a new game is pressed, so landing
+  // on 'start' is the whole reset.
+  const exitToStart = () => {
+    stopAudio();
+    setQuery('');
+    setPhase('start');
+  };
+
+  // Sharing (Mark, Dec 20, 2026): the game, today's
+  // challenge, and a finished score all share the game's
+  // deep link — the app's ?step= handling lands a visitor
+  // straight on the game. Native share sheet where the
+  // device offers one; clipboard with a "Link copied"
+  // confirmation everywhere else.
+  const shareOut = async (
+    key: string,
+    card: 'songless_game' | 'songless_daily' | 'songless_score',
+    text: string
+  ) => {
+    trackAnalytics('share_initiated', { card });
+    const url = 'https://rankingweezer.com/?step=songless';
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ text, url });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      setCopiedShare(key);
+      window.setTimeout(
+        () => setCopiedShare((c) => (c === key ? null : c)),
+        2500
+      );
+    } catch {
+      /* clipboard unavailable — nothing more to do */
+    }
+  };
+
+  // Keep the search field visible above the keyboard
+  // (Mark, Dec 20, 2026): once the keyboard's animation
+  // settles, center the field in what's left of the screen.
+  const handleSearchFocus = () => {
+    const center = () =>
+      searchRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    window.setTimeout(center, 350);
+    window.setTimeout(center, 750);
+  };
+
   const lastResult = results[results.length - 1];
 
   // The reveal card's reminder of the player's own ranking of
@@ -742,13 +801,48 @@ export default function StepSongless() {
                   MY NAME IS…
                 </span>
               </span>
+              <button
+                type="button"
+                aria-label="Share the game"
+                onClick={() =>
+                  void shareOut(
+                    'game',
+                    'songless_game',
+                    'My Name Is… — name the Weezer song from just 0.1 seconds.'
+                  )
+                }
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
+              >
+                {copiedShare === 'game' ? (
+                  <span className="text-base font-black text-[#0072CE]">✓</span>
+                ) : (
+                  <svg
+                  viewBox="0 0 24 24"
+                  className="h-[18px] w-[18px]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M12 15V4" />
+                  <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+                  <path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6" />
+                </svg>
+                )}
+              </button>
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
                 aria-label="Back"
-                onClick={exit}
+                onClick={
+                  phase === 'board'
+                    ? () => setPhase(boardReturn)
+                    : exitToStart
+                }
                 className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
               >
                 ✕
@@ -874,6 +968,21 @@ export default function StepSongless() {
               </button>
               <button
                 type="button"
+                onClick={() =>
+                  void shareOut(
+                    'daily',
+                    'songless_daily',
+                    'Today’s My Name Is… challenge is up — same five songs for everyone. How many can you name?'
+                  )
+                }
+                className="mx-auto block cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
+              >
+                {copiedShare === 'daily'
+                  ? 'Link copied'
+                  : 'Share today’s challenge'}
+              </button>
+              <button
+                type="button"
                 onClick={() => openBoard('start')}
                 className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-white p-4 text-left ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
               >
@@ -930,14 +1039,22 @@ export default function StepSongless() {
                   ))}
                 </span>
               </div>
-              {dailyTop && (
-                <div className="text-right text-xs font-bold text-[#3D4A63]">
-                  Today&rsquo;s high score ·{' '}
+              <div className="flex items-baseline justify-between text-xs font-bold text-[#3D4A63]">
+                <span>
+                  Your score ·{' '}
                   <span className="font-black tabular-nums text-[#0C1220]">
-                    {dailyTop.score.toLocaleString()}
+                    {score.toLocaleString()}
                   </span>
-                </div>
-              )}
+                </span>
+                {dailyTop && (
+                  <span>
+                    Today&rsquo;s high score ·{' '}
+                    <span className="font-black tabular-nums text-[#0C1220]">
+                      {dailyTop.score.toLocaleString()}
+                    </span>
+                  </span>
+                )}
+              </div>
 
               {phase === 'guess' && (
                 <div
@@ -1057,15 +1174,17 @@ export default function StepSongless() {
                   {/* Guess search */}
                   <div className="space-y-2">
                     <input
+                      ref={searchRef}
                       type="text"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
+                      onFocus={handleSearchFocus}
                       placeholder="Search the song title…"
                       aria-label="Search the song title"
-                      className="w-full rounded-xl bg-slate-100 px-4 py-3 text-[15px] font-semibold text-[#0C1220] outline-none placeholder:text-[#3D4A63]/60 focus:ring-2 focus:ring-[#0072CE]"
+                      className="w-full rounded-xl bg-slate-100 px-4 py-3 text-base font-semibold text-[#0C1220] outline-none placeholder:text-[#3D4A63]/60 focus:ring-2 focus:ring-[#0072CE]"
                     />
                     {matches.length > 0 && (
-                      <div className="overflow-hidden rounded-xl border border-black/5">
+                      <div className="max-h-56 overflow-y-auto rounded-xl border border-black/5">
                         {matches.map((m) => {
                           const wrong = wrongIds.includes(m.id);
                           return (
@@ -1304,6 +1423,23 @@ export default function StepSongless() {
                   </span>
                 </div>
               )}
+              <button
+                type="button"
+                onClick={() =>
+                  void shareOut(
+                    'score',
+                    'songless_score',
+                    mode === 'daily'
+                      ? `I scored ${score.toLocaleString()} on today’s My Name Is… challenge. Think you can beat it?`
+                      : `I scored ${score.toLocaleString()} out of ${MAX_SCORE.toLocaleString()} on My Name Is…. Think you can beat it?`
+                  )
+                }
+                className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3 text-base font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+              >
+                {copiedShare === 'score'
+                  ? 'Link copied'
+                  : 'Share your score'}
+              </button>
               <button
                 type="button"
                 onClick={handlePlayAgain}

@@ -156,6 +156,9 @@ const CARD_TYPES: ReadonlySet<string> = new Set([
   'fanhood',
   'thread',
   'blue_vs_pinkerton',
+  'songless_game',
+  'songless_daily',
+  'songless_score',
 ]);
 
 /**

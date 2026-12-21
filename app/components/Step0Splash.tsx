@@ -37,11 +37,11 @@ const ALBUM_PREVIEWS = [
  *  covers in a gentler fan — Pinkerton −9°, Green −5°, Blue
  *  upright and largest in the middle, Red +5°, White +9°. */
 const FAN_COVERS = [
-  { title: 'Pinkerton', cover: '/albums/pinkerton.jpg', deg: -9, z: 10, scale: 1 },
-  { title: 'Green Album', cover: '/albums/green.jpg', deg: -5, z: 20, scale: 1 },
-  { title: 'The Blue Album', cover: '/albums/blue.jpg', deg: 0, z: 30, scale: 1.12 },
-  { title: 'Red Album', cover: '/albums/red.jpg', deg: 5, z: 20, scale: 1 },
-  { title: 'White Album', cover: '/albums/white.jpg', deg: 9, z: 10, scale: 1 },
+  { title: 'Pinkerton', cover: '/albums/pinkerton.jpg', deg: -9, z: 1, scale: 1 },
+  { title: 'Green Album', cover: '/albums/green.jpg', deg: -5, z: 2, scale: 1 },
+  { title: 'The Blue Album', cover: '/albums/blue.jpg', deg: 0, z: 3, scale: 1.12 },
+  { title: 'Red Album', cover: '/albums/red.jpg', deg: 5, z: 2, scale: 1 },
+  { title: 'White Album', cover: '/albums/white.jpg', deg: 9, z: 1, scale: 1 },
 ];
 
 /** What's inside the Sweater Thread — the expansion list

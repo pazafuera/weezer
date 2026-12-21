@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Name That Intro — Jimmy Eat World</title>
+<style>
+  :root{
+    --ink:#0C1220; --accent:#D9481C; --gold:#FFC72C; --mist:#94B2CD;
+    --field:#FDF4EC; --card-shadow:0 14px 30px rgba(12,18,32,.08);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--field);
+    background-image:radial-gradient(rgba(217,72,28,.13) 1.2px, transparent 1.3px);
+    background-size:22px 22px;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  #app{max-width:430px; margin:0 auto; padding:20px 24px 48px;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none;}
+  .card{background:#fff; border-radius:16px; box-shadow:var(--card-shadow);}
+  .eyebrow{font-size:11px; font-weight:900; letter-spacing:.18em; text-transform:uppercase;}
+  /* ---------- start hero ---------- */
+  .hero{background:var(--ink); border-radius:16px; box-shadow:var(--card-shadow); padding:28px 24px; text-align:center; position:relative; overflow:hidden;}
+  .hero .eyebrow{color:var(--gold);}
+  .hero h1{color:#fff; font-size:40px; font-weight:900; margin:10px 0 6px; letter-spacing:-.01em;}
+  .hero .sub{color:#C9D6E4; font-size:15px; font-weight:500; margin:0;}
+  .wavepanel{background:#1B1220; background:linear-gradient(180deg,#191226,#131830); border-radius:12px; margin:20px 0 6px; padding:14px 12px 10px; height:104px; display:flex; align-items:flex-end; gap:2px; overflow:hidden;}
+  .wavepanel .bar{flex:1; border-radius:2px 2px 0 0; background:linear-gradient(to top,#D9481C,#FFC72C); transform-origin:bottom; animation:breathe 2.6s ease-in-out infinite alternate;}
+  @keyframes breathe{from{transform:scaleY(.72);} to{transform:scaleY(1.06);}}
+  .hero .big{color:#fff; font-size:26px; font-weight:900; letter-spacing:.06em; margin-top:12px;}
+  .hero .small{color:var(--mist); font-size:13px; font-weight:500; margin-top:2px;}
+  .herostats{display:flex; border-top:1px solid rgba(255,255,255,.12); margin-top:18px; padding-top:14px;}
+  .herostats div{flex:1;}
+  .herostats .k{font-size:9px; font-weight:900; letter-spacing:.14em; color:var(--mist); text-transform:uppercase;}
+  .herostats .v{font-size:20px; font-weight:900; color:#fff; margin-top:3px; font-variant-numeric:tabular-nums;}
+  /* ---------- buttons ---------- */
+  .btn-gold{display:block; width:100%; background:var(--gold); color:var(--ink); font-size:19px; font-weight:900; border-radius:999px; padding:15px 24px; box-shadow:var(--card-shadow); transition:transform .08s; white-space:nowrap;}
+  .btn-gold:active{transform:scale(.98);}
+  .btn-white{display:block; background:#fff; color:var(--ink); font-size:16px; font-weight:900; border-radius:999px; padding:13px 56px; box-shadow:var(--card-shadow); transition:transform .08s;}
+  .btn-white:active{transform:scale(.98);}
+  .btn-ink{display:block; width:100%; background:var(--ink); color:#fff; font-size:16px; font-weight:900; border-radius:999px; padding:14px 24px; transition:transform .08s;}
+  .btn-ink:active{transform:scale(.98);}
+  .btn-accent{display:block; width:100%; background:var(--accent); color:#fff; font-size:16px; font-weight:900; border-radius:999px; padding:13px 24px; transition:transform .08s;}
+  .btn-accent:active{transform:scale(.98);}
+  .daily-eyebrow{text-align:center; color:#3D4A63; margin:22px 0 8px;}
+  .done-card{padding:16px;}
+  .done-row{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .done-left{display:flex; align-items:center; gap:10px; font-size:17px; font-weight:900;}
+  .check{width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; flex-shrink:0;}
+  .done-score{font-size:17px; font-weight:900; color:var(--accent); font-variant-numeric:tabular-nums;}
+  .done-sub{margin:6px 0 0 38px; font-size:13px; font-weight:500; color:#3D4A63;}
+  .center-row{display:flex; justify-content:center; margin-top:14px;}
+  .footline{text-align:center; font-size:12px; color:#8A94A6; font-weight:500; margin-top:28px;}
+  .challenge-card{padding:16px; margin-top:16px;}
+  .challenge-card .who{font-size:15px; font-weight:900;}
+  .challenge-card .who span{color:var(--accent); font-variant-numeric:tabular-nums;}
+  .challenge-card p{margin:4px 0 0; font-size:13px; font-weight:500; color:#3D4A63;}
+  .challenge-card button{margin-top:12px;}
+  /* ---------- game header ---------- */
+  .g-head{position:relative; text-align:center; margin-top:2px;}
+  .g-head h1{font-size:32px; font-weight:900; margin:0;}
+  .x-btn{position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:#fff; box-shadow:var(--card-shadow); color:#3D4A63; font-size:18px; line-height:1;}
+  .song-n{margin-top:12px; font-size:11px; font-weight:900; letter-spacing:.18em; color:#3D4A63; text-transform:uppercase;}
+  .segments{display:flex; gap:6px; margin-top:8px;}
+  .segments i{flex:1; height:12px; border-radius:999px; background:#CBD5E1; display:block;}
+  .segments i.done{background:var(--accent);}
+  .segments i.now{background:var(--gold);}
+  .pill{display:inline-block; margin-top:12px; padding:5px 14px; border-radius:999px; font-size:10px; font-weight:900; letter-spacing:.14em; text-transform:uppercase;}
+  .pill.daily{background:var(--gold); color:var(--ink);}
+  .pill.free{background:#fff; color:#3D4A63; box-shadow:var(--card-shadow);}
+  .pill.chal{background:var(--accent); color:#fff;}
+  .score-row{display:flex; justify-content:space-between; align-items:baseline; margin-top:12px; font-size:14px;}
+  .score-row .lab{font-weight:500; color:#3D4A63;}
+  .score-row .num{font-weight:900; font-variant-numeric:tabular-nums;}
+  /* ---------- play card ---------- */
+  .playcard{background:var(--ink); border-radius:16px; box-shadow:var(--card-shadow); padding:20px; margin-top:12px;}
+  .points{text-align:center; color:#fff; font-size:44px; font-weight:900; font-variant-numeric:tabular-nums; line-height:1;}
+  .points small{font-size:16px; font-weight:700; color:var(--mist);}
+  .track{height:8px; border-radius:999px; background:rgba(255,255,255,.12); margin:16px 0 6px; overflow:hidden;}
+  .track i{display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,#FFC72C,#D9481C);}
+  .playrow{display:flex; align-items:center; gap:10px; margin-top:12px;}
+  .play-btn{flex:1; background:var(--accent); color:#fff; font-size:17px; font-weight:900; border-radius:999px; padding:13px 10px; transition:transform .08s;}
+  .play-btn.playing{background:var(--gold); color:var(--ink);}
+  .play-btn:active{transform:scale(.98);}
+  .plus1{border:1.5px solid rgba(255,255,255,.35); color:#fff; font-size:14px; font-weight:900; border-radius:999px; padding:11px 16px;}
+  .steps{display:flex; gap:6px; margin-top:14px; flex-wrap:wrap;}
+  .step{flex:1; min-width:52px; text-align:center; padding:8px 2px; border-radius:10px; font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; background:rgba(255,255,255,.06); color:#7d8ea8;}
+  .step.unlocked{background:rgba(255,255,255,.16); color:#fff; cursor:pointer;}
+  .step.now{background:var(--accent); color:#fff;}
+  .search-wrap{position:relative; margin-top:16px;}
+  .search{width:100%; background:rgba(255,255,255,.1); border:none; border-radius:12px; padding:13px 14px; font-size:16px; color:#fff; outline:none; font-family:inherit;}
+  .search::placeholder{color:var(--mist);}
+  .matches{position:absolute; left:0; right:0; bottom:calc(100% + 8px); background:#131830; border:1px solid rgba(255,255,255,.12); border-radius:12px; overflow:hidden auto; max-height:224px; box-shadow:0 18px 40px rgba(0,0,0,.4); z-index:30;}
+  .matches button{display:flex; width:100%; text-align:left; padding:12px 14px; color:#fff; font-size:15px; font-weight:700; border-bottom:1px solid rgba(255,255,255,.07); align-items:baseline; gap:8px;}
+  .matches button:last-child{border-bottom:none;}
+  .matches button small{color:var(--mist); font-weight:500; font-size:12px;}
+  .matches button.wronged{color:#64748B; text-decoration:line-through; cursor:default;}
+  .wrongline{margin-top:12px; font-size:13px; font-weight:700; color:#FB7185; min-height:18px;}
+  .skip-btn{width:100%; margin-top:6px; background:rgba(255,255,255,.06); color:var(--mist); font-size:15px; font-weight:800; border-radius:999px; padding:12px;}
+  /* ---------- reveal ---------- */
+  .reveal-card{padding:20px; margin-top:12px;}
+  .reveal-top{display:flex; gap:14px; align-items:center;}
+  .reveal-top img{width:84px; height:84px; border-radius:12px; box-shadow:0 8px 20px rgba(12,18,32,.18); flex-shrink:0;}
+  .reveal-title{font-size:21px; font-weight:900; line-height:1.15;}
+  .chip{display:inline-block; margin-top:6px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:800; color:#fff;}
+  .reveal-meta{display:flex; justify-content:space-between; align-items:baseline; margin-top:16px; border-top:1px solid #EEF2F7; padding-top:14px;}
+  .reveal-meta .clip{font-size:13px; font-weight:500; color:#3D4A63;}
+  .reveal-meta .pts{font-size:30px; font-weight:900; color:var(--accent); font-variant-numeric:tabular-nums;}
+  .reveal-meta .pts.zero{color:#94A3B8;}
+  .reveal-play{width:52px; height:52px; border-radius:50%; background:var(--accent); color:#fff; font-size:19px; flex-shrink:0; box-shadow:var(--card-shadow);}
+  .reveal-play.playing{background:var(--gold); color:var(--ink);}
+  .reveal-actions{display:flex; align-items:center; gap:14px; margin-top:16px;}
+  .reveal-actions .btn-gold{flex:1;}
+  /* ---------- summary ---------- */
+  .sum-card{padding:20px; margin-top:12px;}
+  .sum-chip{text-align:center;}
+  .sum-total{text-align:center; margin-top:6px;}
+  .sum-total .k{font-size:12px; font-weight:900; letter-spacing:.16em; color:#3D4A63; text-transform:uppercase;}
+  .sum-total .v{font-size:46px; font-weight:900; font-variant-numeric:tabular-nums; line-height:1.05;}
+  .sum-total .of{font-size:14px; font-weight:500; color:#3D4A63;}
+  .sum-rows{margin-top:16px; border-top:1px solid #EEF2F7;}
+  .sum-row{display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #EEF2F7;}
+  .sum-row img{width:44px; height:44px; border-radius:8px; flex-shrink:0;}
+  .sum-row .t{flex:1; min-width:0;}
+  .sum-row .t b{display:block; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sum-row .t span{font-size:12px; font-weight:500; color:#3D4A63;}
+  .sum-row .p{font-size:15px; font-weight:900; font-variant-numeric:tabular-nums;}
+  .sum-row .p.zero{color:#94A3B8;}
+  .deduct{display:flex; justify-content:space-between; padding:10px 0 2px; font-size:14px; font-weight:700; color:#E11D48;}
+  .h2h{text-align:center; font-size:14px; font-weight:700; color:#3D4A63; margin-top:12px;}
+  .stack{display:flex; flex-direction:column; gap:12px; margin-top:16px;}
+  .backlink{display:block; margin:16px auto 0; font-size:14px; font-weight:800; color:#3D4A63; padding:8px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ================= DATA ================= */
+const SONGS = [{"i":"sp_1","t":"Thinking, That's All","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/05/65/6d/05656de8-a900-f6a3-d777-d71a0a9b1313/mzaf_5991127865413015826.plus.aac.p.m4a","o":0.0},{"i":"sp_2","t":"Rockstar","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/71/0b/15/710b1500-1eae-f7ee-409d-5231f3a7fd58/mzaf_13254577620411405931.plus.aac.p.m4a","o":0.0},{"i":"sp_3","t":"Claire","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/39/f2/dd/39f2dd74-6f12-e6d2-78e9-3e51b139edf1/mzaf_7137448749309166631.plus.aac.p.m4a","o":0.0},{"i":"sp_4","t":"Call It In the Air","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/37/b8/f1/37b8f1ec-3aac-d646-3c95-dc8c65f93b29/mzaf_5436963286964021193.plus.aac.p.m4a","o":0.0},{"i":"sp_5","t":"Seventeen","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e7/65/e9/e765e955-6097-702a-c3b5-994c7197ccd4/mzaf_10344947248196586815.plus.aac.p.m4a","o":0.0},{"i":"sp_6","t":"Episode IV","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/57/5a/e9/575ae9d3-e886-706e-937c-37f1b5219ac5/mzaf_633413750953081195.plus.aac.p.m4a","o":0.0},{"i":"sp_7","t":"Digits","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e6/51/40/e65140fc-8eb9-6d8b-c333-30b18ab3c4e2/mzaf_8112934163553072933.plus.aac.p.m4a","o":0.0},{"i":"sp_8","t":"Caveman","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/04/10/ff/0410ffb0-b2b1-4303-8e7b-2ed87c79f9c8/mzaf_15851854877886883625.plus.aac.p.m4a","o":0.0},{"i":"sp_9","t":"World Is Static","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/60/5f/af605f56-63dc-eb72-4802-b3c819790b8a/mzaf_2894659169266595825.plus.aac.p.m4a","o":0.0},{"i":"sp_10","t":"In the Same Room","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cd/db/05/cddb0500-9773-46ac-3469-9bf4a1bd339b/mzaf_1213743277564951422.plus.aac.p.m4a","o":0.0},{"i":"sp_11","t":"Robot Factory","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/31/0b/3f/310b3fe6-c23d-bb6e-a0fa-10d41943fa7e/mzaf_15404572197808988450.plus.aac.p.m4a","o":0.0},{"i":"sp_12","t":"Anderson Mesa","a":"Static Prevails","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d2/9e/ab/d29eab65-0454-45ea-cc86-ed4b6befc89b/mzaf_15921498525597714833.plus.aac.p.m4a","o":0.0},{"i":"bs_1","t":"77 Satellites","a":"B-Sides & Rarities","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/24/86/46/2486463d-5437-743a-02be-e50eeaef0716/mzaf_7719598751109090155.plus.aac.p.m4a","o":0.0},{"i":"bs_2","t":"What Would I Say to You Now","a":"B-Sides & Rarities","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/95/23/c4/9523c4d9-5e40-8cd1-fabf-1099fede0608/00094639816859.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b8/f0/1c/b8f01ca5-b16b-b659-fb62-65474ab8edaa/mzaf_5634030225757778203.plus.aac.p.m4a","o":0.0},{"i":"cl_1","t":"Table for Glasses","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f0/bc/fa/f0bcfa30-d4a2-7702-563a-3918aa276396/mzaf_16528640913065334226.plus.aac.p.m4a","o":0.0},{"i":"cl_2","t":"Lucky Denver Mint","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bf/11/b0/bf11b090-c6d7-c9fe-74ef-2ba7527e34cb/mzaf_18413219751950023974.plus.aac.p.m4a","o":0.0},{"i":"cl_3","t":"Your New Aesthetic","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a5/94/70/a594704a-da21-8db3-c8eb-0f8ce771957f/mzaf_4891650810935576083.plus.aac.p.m4a","o":0.0},{"i":"cl_4","t":"Believe In What You Want","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/60/ae/4a/60ae4a08-37ab-9494-4df0-e204cea2f1a1/mzaf_5337774201775605182.plus.aac.p.m4a","o":0.0},{"i":"cl_5","t":"A Sunday","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/21/17/6821170e-574b-3277-49f9-23bfcc1f180c/mzaf_890623543718790019.plus.aac.p.m4a","o":0.0},{"i":"cl_6","t":"Crush","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/74/49/22/744922d6-d6ac-864d-5024-2f4e87120381/mzaf_7566202764048808938.plus.aac.p.m4a","o":0.0},{"i":"cl_7","t":"12.23.95","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d6/29/db/d629db23-5440-8d58-2f10-e3708419e5f7/mzaf_3794473079901431694.plus.aac.p.m4a","o":0.0},{"i":"cl_8","t":"Ten","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/11/b7/7c/11b77cee-15b9-2c03-d971-d6fb2e6fb0e1/mzaf_10684252572945206368.plus.aac.p.m4a","o":0.0},{"i":"cl_9","t":"Just Watch the Fireworks","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/08/6d/06/086d069f-402b-157a-6324-dab7c8c04eb0/mzaf_10710902803073345514.plus.aac.p.m4a","o":0.0},{"i":"cl_10","t":"For Me This Is Heaven","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/a0/b3/a7a0b3f0-1e63-ab48-1050-6c5b7679c47b/mzaf_12688030110358496879.plus.aac.p.m4a","o":0.0},{"i":"cl_11","t":"Blister","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/37/b0/c4/37b0c483-9d91-ceda-4abc-af259b81c054/mzaf_6403217237101199086.plus.aac.p.m4a","o":0.0},{"i":"cl_12","t":"Clarity","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3e/00/f6/3e00f6c3-42e6-2607-cdc5-49c3b70ddc21/mzaf_1732729584796058716.plus.aac.p.m4a","o":0.0},{"i":"cl_13","t":"Goodbye Sky Harbor","a":"Clarity","p":1,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f9/7a/a6/f97aa6a1-5682-38d7-9cc9-2e8e84acaa3f/mzaf_10705963632540921542.plus.aac.p.m4a","o":0.0},{"i":"bs_3","t":"Christmas Card","a":"B-Sides & Rarities","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/28/99/c2/2899c223-1f88-7a86-9edb-40cdd0396a3d/00094639816750.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/14/85/dc/1485dcd4-0eed-2680-54d4-81b972c7fbb4/mzaf_12183553346524782589.plus.aac.p.m4a","o":0.0},{"i":"ba_1","t":"Bleed American","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/bf/33/4fbf33d7-00eb-2be6-01ce-4b0a9778c760/mzaf_2345220661829367734.plus.aac.p.m4a","o":0.0},{"i":"ba_2","t":"A Praise Chorus (feat. Davey Vonbohlen)","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/33/74/fa/3374fa67-6bb6-b5c7-d071-7a2686293454/mzaf_4615571252663198258.plus.aac.p.m4a","o":0.0},{"i":"ba_3","t":"The Middle","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e8/5f/f4/e85ff4ea-5d1d-7a6e-02c8-273aef1ca5c6/mzaf_12404103951306051212.plus.aac.p.m4a","o":0.0},{"i":"ba_4","t":"Your House","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fe/ee/38/feee384c-4dff-c36d-d3ea-e6946e6f518d/mzaf_984510122407085201.plus.aac.p.m4a","o":0.0},{"i":"ba_5","t":"Sweetness","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e0/3c/2e/e03c2e73-d1b2-9113-00a1-07e8fd6ed66f/mzaf_4335799067153572089.plus.aac.p.m4a","o":0.0},{"i":"ba_6","t":"Hear You Me","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/58/d2/1d/58d21d01-5cc3-a3f9-fdcc-5a33a0d12040/mzaf_12441058112463527915.plus.aac.p.m4a","o":0.0},{"i":"ba_7","t":"If You Don't, Don't","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/41/1b/95/411b9521-edbc-e6e5-41a0-ab5a26421971/mzaf_6434492710274344270.plus.aac.p.m4a","o":0.0},{"i":"ba_8","t":"Get It Faster","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ec/c0/f5/ecc0f591-7e0c-fc34-151e-2c81109db723/mzaf_5733196621977316847.plus.aac.p.m4a","o":0.0},{"i":"ba_9","t":"Cautioners","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3d/e8/84/3de884ba-79c5-4894-04cd-61acc57dad6d/mzaf_14208550909125221332.plus.aac.p.m4a","o":0.0},{"i":"ba_10","t":"The Authority Song","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e7/e3/da/e7e3da2e-7d5c-4293-9dd0-b25d539ce92a/mzaf_11391581384854769383.plus.aac.p.m4a","o":0.0},{"i":"ba_11","t":"My Sundown","a":"Bleed American","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/8c/28/1b/8c281bbb-daad-c473-6adb-1b4ca33a5a44/00602577027420.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/58/ec/45/58ec4579-233c-4e5f-06b6-2b7da67185c3/mzaf_1001415831537094930.plus.aac.p.m4a","o":0.0},{"i":"fu_1","t":"Futures","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bb/a5/df/bba5df37-e3cd-531f-2f26-7b500998ba9f/mzaf_3546208790732375724.plus.aac.p.m4a","o":0.0},{"i":"fu_2","t":"Just Tonight...","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/74/90/40/74904074-f0c0-8875-10a8-37dc32ed9de4/mzaf_4151285532449591569.plus.aac.p.m4a","o":0.0},{"i":"fu_3","t":"Work","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/80/ca/77/80ca7732-122b-a310-790b-29f349f19350/mzaf_259199871493758509.plus.aac.p.m4a","o":0.0},{"i":"fu_4","t":"Kill","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1d/25/a0/1d25a0bc-6590-81ad-8027-35d03cc2758f/mzaf_17765034376919615157.plus.aac.p.m4a","o":0.0},{"i":"fu_5","t":"The World You Love","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/48/18/22/481822bd-4bda-af2d-d47d-e9b73684f0dd/mzaf_18171396586809634750.plus.aac.p.m4a","o":0.0},{"i":"fu_6","t":"Pain","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/29/96/99/29969954-dbd3-df14-9153-57c6a721bf00/mzaf_10440393088569586993.plus.aac.p.m4a","o":0.0},{"i":"fu_7","t":"Drugs or Me","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/46/e8/5346e86d-fe98-b8e8-5b7d-1b47fadb9d42/mzaf_13925057018741129663.plus.aac.p.m4a","o":0.0},{"i":"fu_8","t":"Polaris","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4b/03/e1/4b03e1b2-a6b6-620d-27c7-894635dc0faa/mzaf_15839240804879771275.plus.aac.p.m4a","o":0.0},{"i":"fu_9","t":"Nothingwrong","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bc/a7/07/bca707a6-2c25-2f17-e1dd-8c943efa74ff/mzaf_12420007826406312917.plus.aac.p.m4a","o":0.0},{"i":"fu_10","t":"Night Drive","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1d/ef/27/1def2760-868e-94d4-25b8-5beb361ba209/mzaf_12476971566752415997.plus.aac.p.m4a","o":0.0},{"i":"fu_11","t":"23","a":"Futures","p":2,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2f/46/4e/2f464ecc-a346-8ba3-775a-f53740f49461/00602577027444.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ff/39/2f/ff392f48-040a-2eed-ffb3-b598459289cf/mzaf_14241711829510948464.plus.aac.p.m4a","o":0.0},{"i":"ctl_1","t":"Big Casino","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ed/92/8b/ed928b03-0615-c0f9-3ffc-1d7901e0a411/mzaf_11148504169225835777.plus.aac.p.m4a","o":0.0},{"i":"ctl_2","t":"Let It Happen","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/22/34/07/22340791-51f9-ebb6-c245-9d20f4f8dda5/mzaf_14802887492394623890.plus.aac.p.m4a","o":0.0},{"i":"ctl_3","t":"Always Be","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2d/d4/50/2dd45043-75fd-f212-8281-1a2108d50582/mzaf_10056409756721878159.plus.aac.p.m4a","o":0.0},{"i":"ctl_4","t":"Carry You","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6d/ba/1d/6dba1dbf-9314-afe9-a04c-4d3bbe691b7c/mzaf_9003683239730549425.plus.aac.p.m4a","o":0.0},{"i":"ctl_5","t":"Electable (Give It Up)","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/43/7f/f3/437ff30d-5de5-205e-81c8-9d08422089d6/mzaf_10791094535379728231.plus.aac.p.m4a","o":0.0},{"i":"ctl_6","t":"Gotta Be Somebody's Blues","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f0/c3/2f/f0c32f8f-6ce4-bba0-d1e6-364c0c4d9aad/mzaf_8052474552265075463.plus.aac.p.m4a","o":0.0},{"i":"ctl_7","t":"Feeling Lucky","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f9/d7/8f/f9d78f18-24d8-b8ca-5734-280a02cd55bc/mzaf_7197996312134104944.plus.aac.p.m4a","o":0.0},{"i":"ctl_8","t":"Here It Goes","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b4/90/e7/b490e710-6d79-f7c0-d1c0-c791128fed83/mzaf_8858020457684964554.plus.aac.p.m4a","o":0.0},{"i":"ctl_9","t":"Chase This Light","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9f/ef/8d/9fef8db7-53bd-45e2-a6e0-fe91eb050d1d/mzaf_7567933075768927075.plus.aac.p.m4a","o":0.0},{"i":"ctl_10","t":"Firefight","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ad/fa/03/adfa037f-7473-4652-1887-b17aecfb17cb/mzaf_18000244528506532945.plus.aac.p.m4a","o":0.0},{"i":"ctl_11","t":"Dizzy","a":"Chase This Light","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b2/f6/aa/b2f6aaa2-e2ee-6bab-027b-f0b3cb6516a9/mzaf_1012589198936107262.plus.aac.p.m4a","o":0.0},{"i":"bs_4","t":"Be Sensible","a":"B-Sides & Rarities","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b1/a6/de/b1a6dec3-8eed-d0f2-aec9-b0468cd4aa65/mzaf_16267883431564815455.plus.aac.p.m4a","o":0.0},{"i":"bs_5","t":"Distraction","a":"B-Sides & Rarities","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/39/ba/f6/39baf6e5-6dbe-29cf-6d66-7b22e5c5a753/00602517475427.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/13/08/e0/1308e052-d920-9ab3-cbc3-4145539163a0/mzaf_17766135245394073688.plus.aac.p.m4a","o":0.0},{"i":"inv_1","t":"Heart Is Hard To Find","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/4c/9f/c8/4c9fc8e4-766a-b8c6-50e0-26df440122a9/mzaf_6884551718290939251.plus.aac.p.m4a","o":0.0},{"i":"inv_2","t":"My Best Theory","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/ae/e0/c7/aee0c7d6-2443-de31-201f-8a21a5428434/mzaf_4846439128088623216.plus.aac.p.m4a","o":0.0},{"i":"inv_3","t":"Evidence","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/a3/38/c7/a338c761-ec72-aace-d5a3-f8137863158b/mzaf_7891324649853574520.plus.aac.p.m4a","o":0.0},{"i":"inv_4","t":"Higher Devotion","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview128/v4/06/ff/d5/06ffd580-f5bd-6652-4390-da3b03b6ce54/mzaf_732826287311960427.plus.aac.p.m4a","o":0.0},{"i":"inv_5","t":"Movielike","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/40/f3/35/40f33503-c7e2-e018-ceb7-253038510c4d/mzaf_8185926633699427284.plus.aac.p.m4a","o":0.0},{"i":"inv_6","t":"Coffee And Cigarettes","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview128/v4/b7/28/27/b7282798-4296-3007-a9a9-af92a4d38217/mzaf_3901218049990448200.plus.aac.p.m4a","o":0.0},{"i":"inv_7","t":"Stop","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/01/f6/f2/01f6f2c1-0c9f-775b-3142-feed918121ff/mzaf_4893553168302606586.plus.aac.p.m4a","o":0.0},{"i":"inv_8","t":"Littlething","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/74/be/ef/74beef95-bc4f-f8cf-4982-88acbe0e95f8/mzaf_7202404569348829504.plus.aac.p.m4a","o":0.0},{"i":"inv_9","t":"Cut","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/39/29/55/392955c4-667a-a208-9fde-c508b300e98f/mzaf_3929054428837122149.plus.aac.p.m4a","o":0.0},{"i":"inv_10","t":"Action Needs An Audience","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview118/v4/da/5a/2a/da5a2a0e-c6e8-c8b9-32d3-533ccd9e8db8/mzaf_5665952828706868120.plus.aac.p.m4a","o":0.0},{"i":"inv_11","t":"Invented","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview128/v4/8b/a7/63/8ba763ac-d3b5-bcb7-dd1a-8c6e1b3166bf/mzaf_8583146757433780247.plus.aac.p.m4a","o":0.0},{"i":"inv_12","t":"Mixtape","a":"Invented","p":3,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview128/v4/03/82/07/03820789-03b9-2e8f-1fe5-df7fb6bc3de9/mzaf_5665660773956984154.plus.aac.p.m4a","o":0.0},{"i":"bs_6","t":"Anais","a":"B-Sides & Rarities","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/2d/6a/56/2d6a5617-ebdf-57f4-5517-7133c0c293e7/00602527507194.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview128/v4/96/86/18/9686181a-b947-e29c-8a21-b5ed63df7880/mzaf_2235019256925256875.plus.aac.p.m4a","o":0.0},{"i":"dmg_1","t":"Appreciation","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2d/46/a4/2d46a4b4-acdc-fb80-128d-892cc1415e99/mzaf_5704777022488497394.plus.aac.p.m4a","o":0.0},{"i":"dmg_2","t":"Damage","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/e6/cd/4fe6cd96-669f-eeaf-30cc-e1b87a9defd0/mzaf_15422956805217322733.plus.aac.p.m4a","o":0.0},{"i":"dmg_3","t":"Lean","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f6/06/53/f60653c0-e292-0bcf-c8bf-0b74a57fff07/mzaf_9373723050200663040.plus.aac.p.m4a","o":0.0},{"i":"dmg_4","t":"Book of Love","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/76/71/a6/7671a690-d835-cdb7-74f3-8073a8e4bf4b/mzaf_6595419370681260005.plus.aac.p.m4a","o":0.0},{"i":"dmg_5","t":"I Will Steal You Back","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a2/9f/4f/a29f4f82-cba9-d7da-194e-482aa2417c7a/mzaf_7122264207292545845.plus.aac.p.m4a","o":0.0},{"i":"dmg_6","t":"Please Say No","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b0/0d/b1/b00db128-8b33-c609-b004-54aaaaff2804/mzaf_4922978190722138298.plus.aac.p.m4a","o":0.0},{"i":"dmg_7","t":"How'd You Have Me","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/aa/42/6c/aa426c02-4292-8379-a0d8-488f3f4a2957/mzaf_16967256182212604437.plus.aac.p.m4a","o":0.0},{"i":"dmg_8","t":"No, Never","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2b/a6/e2/2ba6e2be-b44f-72bc-100d-9674e55373c8/mzaf_5508525123368579171.plus.aac.p.m4a","o":0.0},{"i":"dmg_9","t":"Byebyelove","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/90/d5/7f/90d57f5b-22fc-dab6-628b-bbab09ab0ce3/mzaf_12124104790469827068.plus.aac.p.m4a","o":0.0},{"i":"dmg_10","t":"You Were Good","a":"Damage","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/4f/56/de/4f56de2c-6088-b1d5-8d52-28bc8a9ee0e6/886443975125.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/68/ee/5968ee55-c40d-d864-50e4-b4a05864f65b/mzaf_5815845550998877973.plus.aac.p.m4a","o":0.0},{"i":"ib_1","t":"You with Me","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/55/b2/49/55b249b6-9dcf-57dc-9b83-493718327455/mzaf_7062277523688686993.plus.aac.p.m4a","o":0.0},{"i":"ib_2","t":"Sure and Certain","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/26/ac/8626acaf-68ca-bbbc-4868-3b54d9f81087/mzaf_9825439046842234986.plus.aac.p.m4a","o":0.0},{"i":"ib_3","t":"It Matters","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b1/6c/4a/b16c4a9c-150d-62b0-e461-6c6a4ee9d366/mzaf_16764557490343143623.plus.aac.p.m4a","o":0.0},{"i":"ib_4","t":"Pretty Grids","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1c/7f/05/1c7f05bc-1176-83d1-a148-25985cd3f21a/mzaf_7786923174027912753.plus.aac.p.m4a","o":0.0},{"i":"ib_5","t":"Pass the Baby","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2a/a7/90/2aa790c3-9583-c006-b1b2-f042fa89c22c/mzaf_5514556785131475500.plus.aac.p.m4a","o":0.0},{"i":"ib_6","t":"Get Right","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d3/73/2a/d3732a6d-82e6-7052-d440-c9a2c2f9cc50/mzaf_3779016643267469189.plus.aac.p.m4a","o":0.0},{"i":"ib_7","t":"You Are Free","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/66/ac/02/66ac0221-de09-d545-43ca-cd11a7fca352/mzaf_16118466339661733414.plus.aac.p.m4a","o":0.0},{"i":"ib_8","t":"The End Is Beautiful","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3c/37/4e/3c374e1a-f1d2-fb09-bbc9-a45167893c77/mzaf_15133235919534152098.plus.aac.p.m4a","o":0.0},{"i":"ib_9","t":"Through","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7b/f2/6b/7bf26b7b-735a-0cf1-0285-9cb9534b57b0/mzaf_18076051525613513413.plus.aac.p.m4a","o":0.0},{"i":"ib_10","t":"Integrity Blues","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/72/ce/68/72ce6811-ec0a-1621-9174-2d95c12ab797/mzaf_8055702931958745001.plus.aac.p.m4a","o":0.0},{"i":"ib_11","t":"Pol Roger","a":"Integrity Blues","p":4,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music42/v4/77/25/98/77259842-e21b-4269-f073-39776cffebe3/886446025797.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1e/b1/ec/1eb1ec48-947c-64b5-416d-df716699de98/mzaf_3641413069214859183.plus.aac.p.m4a","o":0.0},{"i":"sur_1","t":"Surviving","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6e/bc/3b/6ebc3b65-0979-76ab-b16f-225c458885fb/mzaf_14413480001623511491.plus.aac.p.m4a","o":0.0},{"i":"sur_2","t":"Criminal Energy","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/18/1e/86/181e86ed-abfe-40d9-d23d-0cca78434a1d/mzaf_10709063545961596411.plus.aac.p.m4a","o":0.0},{"i":"sur_3","t":"Delivery","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/40/e7/e8/40e7e8e5-24b2-c18b-4ca7-2bd21e2d8dc4/mzaf_10935147875017011081.plus.aac.p.m4a","o":0.0},{"i":"sur_4","t":"555","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0c/00/a4/0c00a4a9-e046-ec4d-dc3e-df3cb54f8931/mzaf_16200166768336008446.plus.aac.p.m4a","o":0.0},{"i":"sur_5","t":"One Mil","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/84/d8/ab/84d8ab01-4179-2ff4-db0a-b846c807a861/mzaf_486907854969371198.plus.aac.p.m4a","o":0.0},{"i":"sur_6","t":"All the Way (Stay)","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/08/38/7a/08387a85-ab7b-f7fe-806b-a32ef44dd2d4/mzaf_6888371399690064496.plus.aac.p.m4a","o":0.0},{"i":"sur_7","t":"Diamond","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2f/0e/d9/2f0ed9c5-47e9-51c0-e4da-05e8f295e6e2/mzaf_10551763689701460764.plus.aac.p.m4a","o":0.0},{"i":"sur_8","t":"Love Never","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7b/28/e5/7b28e52e-3b82-a62d-3b50-6e4bae26939d/mzaf_14423408258787926472.plus.aac.p.m4a","o":0.0},{"i":"sur_9","t":"Recommit","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9a/4f/8e/9a4f8e17-ce9d-79b2-0955-c28ef68a9176/mzaf_15626566214161849369.plus.aac.p.m4a","o":0.0},{"i":"sur_10","t":"Congratulations","a":"Surviving","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/b3/ce/c9/b3cec9e7-5fa9-a4db-b732-b4dfb6bc3f76/886447789339.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b0/d5/f3/b0d5f39a-f1bd-4d4a-ee1e-e2298b914956/mzaf_16684485467524752548.plus.aac.p.m4a","o":0.0},{"i":"bs_7","t":"Disintegration","a":"Stay on My Side Tonight EP","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0d/87/1e/0d871e7b-00a2-c377-5235-db1b7c1e1033/00602557333534.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/84/e7/9c/84e79c7a-b25c-2679-45d2-6c55c009d50b/mzaf_11546876335604206705.plus.aac.p.m4a","o":0.0},{"i":"bs_8","t":"Over","a":"Stay on My Side Tonight EP","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0d/87/1e/0d871e7b-00a2-c377-5235-db1b7c1e1033/00602557333534.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/ef/d4/5b/efd45ba3-c5fb-4615-52ba-fd85edd73f39/mzaf_186587523469870502.plus.aac.p.m4a","o":0.0},{"i":"bs_9","t":"Closer","a":"Stay on My Side Tonight EP","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0d/87/1e/0d871e7b-00a2-c377-5235-db1b7c1e1033/00602557333534.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/02/83/d4/0283d4ce-5051-d850-d155-7dddd0e3b351/mzaf_4009522482518599750.plus.aac.p.m4a","o":0.0},{"i":"bs_10","t":"Half Right","a":"Stay on My Side Tonight EP","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/0d/87/1e/0d871e7b-00a2-c377-5235-db1b7c1e1033/00602557333534.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/b7/41/d7/b741d761-d0cf-259a-8690-4c7851524197/mzaf_13307262263974135491.plus.aac.p.m4a","o":0.0},{"i":"bs_11","t":"Firestarter","a":"Firestarter EP","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/07/45/2b/07452bc6-dccb-5e91-d84f-31424407e8b0/00075021018044.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/98/db/9e/98db9e66-169a-c13f-d99a-872930af0bf6/mzaf_5690263201539845838.plus.aac.p.m4a","o":0.0},{"i":"bs_12","t":"(Splash) Turn Twist","a":"Firestarter EP","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/07/45/2b/07452bc6-dccb-5e91-d84f-31424407e8b0/00075021018044.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/30/64/f0/3064f0b2-a011-9078-61eb-627d68aaef94/mzaf_678165347444425340.plus.aac.p.m4a","o":0.0},{"i":"bs_13","t":"If You Were Born Today","a":"Christmas Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/de/2c/dc/de2cdc91-e340-f72e-b657-5c8f1c653ef1/00075021035683.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/62/a9/a5/62a9a58b-06aa-09fd-40f6-b00f82f9db90/mzaf_10980186985190135512.plus.aac.p.m4a","o":0.0},{"i":"bs_14","t":"Last Christmas","a":"Christmas Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/de/2c/dc/de2cdc91-e340-f72e-b657-5c8f1c653ef1/00075021035683.rgb.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/d5/c2/d4/d5c2d481-ab66-f9a3-d129-d8b12f52d973/mzaf_967999886795789904.plus.aac.p.m4a","o":0.0},{"i":"bs_15","t":"Something Loud","a":"Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/4d/92/35/4d92356d-b9f4-db86-fb30-d7ce6ee91215/859762513200_cover.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/60/7f/ba/607fbad1-9e93-06dc-fff5-2f79ad5bbcfd/mzaf_4962792284669350500.plus.aac.p.m4a","o":0.0},{"i":"bs_16","t":"Place Your Debts","a":"Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/15/50/37/155037b4-a367-7d96-8a27-8f07721b7ff3/859766702709_cover.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/9d/9e/ea/9d9eea01-83fc-5504-2508-99cf1e2c6419/mzaf_9693302767657461702.plus.aac.p.m4a","o":0.0},{"i":"bs_17","t":"Telepath","a":"Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/b2/97/9d/b2979d06-3f05-e546-f405-2c71c5f222f5/859774254344_cover.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/eb/c4/31/ebc431de-0d6f-d3d2-3f94-2ec1ceff14f6/mzaf_14049475116874394977.plus.aac.p.m4a","o":0.0},{"i":"bs_18","t":"Failure","a":"Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ab/43/ee/ab43eec9-5b17-f9e8-d55e-fa40215ae553/859720376038_cover.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fb/c0/af/fbc0af40-9fee-5d03-175d-9f9c8dc44bc8/mzaf_11695664965825620434.plus.aac.p.m4a","o":0.0},{"i":"bs_19","t":"Call to Love (feat. Bethany Cosentino)","a":"Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music113/v4/fc/31/c9/fc31c964-ac1b-e188-da52-ac4a80f67c2b/886448435914.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/fa/54/37/fa5437bb-a589-fc41-1809-7d3eac6b476b/mzaf_1551826589586278389.plus.aac.p.m4a","o":0.0},{"i":"bs_20","t":"I Love You All the Time (Play It Forward Campaign)","a":"Single","p":5,"art":"https://is1-ssl.mzstatic.com/image/thumb/Music69/v4/bf/54/4f/bf544f07-9b68-7ff5-dd8a-dbe75a116cac/859716224602_cover.jpg/600x600bb.jpg","u":"https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/fd/a0/08/fda00845-1d86-acee-0ac7-60ab33429781/mzaf_12874053644944800027.plus.aac.p.m4a","o":0.0}];
+const BY_ID = {};
+SONGS.forEach(s => { BY_ID[s.i] = s; });
+const ALBUM_COLORS = {
+  "Static Prevails":"#6B5B95", "Clarity":"#8A6D3B", "Bleed American":"#B02A30",
+  "Futures":"#D9481C", "Chase This Light":"#1F7A8C", "Invented":"#5F7161",
+  "Damage":"#7A1F2B", "Integrity Blues":"#2456A6", "Surviving":"#2B2B2B",
+  "B-Sides & Rarities":"#475569", "Stay on My Side Tonight EP":"#7C4A2D",
+  "Firestarter EP":"#3E5C50", "Christmas Single":"#1E6B4F", "Single":"#5B7A99"
+};
+/* ================= PURE LOGIC ================= */
+const CLIP_STEPS = [
+  { seconds: 0.1, label: "0.1s", points: 10000 },
+  { seconds: 0.5, label: "0.5s", points: 7388 },
+  { seconds: 1,   label: "1s",   points: 6417 },
+  { seconds: 3,   label: "3s",   points: 5093 },
+  { seconds: 10,  label: "10s",  points: 4006 },
+  { seconds: 30,  label: "30s",  points: 3500 }
+];
+function pointsForClip(sec){
+  if (sec <= CLIP_STEPS[0].seconds) return CLIP_STEPS[0].points;
+  for (let i = 1; i < CLIP_STEPS.length; i++){
+    if (sec <= CLIP_STEPS[i].seconds){
+      const a = CLIP_STEPS[i-1], b = CLIP_STEPS[i];
+      const f = Math.log(sec / a.seconds) / Math.log(b.seconds / a.seconds);
+      return Math.round(a.points + (b.points - a.points) * f);
+    }
+  }
+  return CLIP_STEPS[CLIP_STEPS.length-1].points;
+}
+function fmtClipLen(sec){
+  const v = Math.round(sec * 10) / 10;
+  return (Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)) + "s";
+}
+const WRONG_GUESS_COST = 500;
+const MAX_SCORE = 50000;
+function hashSeed(str){
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed){
+  let a = seed;
+  return function(){
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function poolSongs(pool){ return SONGS.filter(s => s.p === pool); }
+function buildRunFromRand(rand){
+  const used = new Set(); const out = [];
+  for (let pool = 1; pool <= 5; pool++){
+    const cands = poolSongs(pool).filter(s => !used.has(s.i));
+    const pick = cands[Math.floor(rand() * cands.length)];
+    if (pick){ used.add(pick.i); out.push(pick); }
+  }
+  return out;
+}
+function buildRandomRun(){ return buildRunFromRand(Math.random); }
+function localDay(){
+  const d = new Date();
+  const mm = String(d.getMonth()+1).padStart(2,"0");
+  const dd = String(d.getDate()).padStart(2,"0");
+  return d.getFullYear() + "-" + mm + "-" + dd;
+}
+const DAILY_EPOCH = "2026-12-20";
+function dailyEdition(day){
+  const p = day.split("-").map(Number), e = DAILY_EPOCH.split("-").map(Number);
+  return Math.round((Date.UTC(p[0],p[1]-1,p[2]) - Date.UTC(e[0],e[1]-1,e[2])) / 86400000) + 1;
+}
+const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dailyDateLabel(day){
+  const p = day.split("-").map(Number);
+  return MONTH_SHORT[p[1]-1] + " " + p[2];
+}
+function buildDailyRun(day){
+  return buildRunFromRand(mulberry32(hashSeed("jimmy-daily-" + day)));
+}
+function encodeRunChallenge(c){
+  const json = JSON.stringify({ s: c.songs, sc: c.score, n: c.name });
+  const bytes = new TextEncoder().encode(json);
+  let bin = "";
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeRunChallenge(raw){
+  try{
+    const b64 = raw.replace(/-/g,"+").replace(/_/g,"/");
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+    const o = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(o.s) || o.s.length !== 5) return null;
+    const ids = o.s.map(x => String(x));
+    if (!ids.every(id => BY_ID[id])) return null;
+    return { songs: ids, score: Math.max(0, Math.floor(Number(o.sc) || 0)), name: String(o.n || "A friend").slice(0,40) };
+  }catch(e){ return null; }
+}
+/* === DOM BELOW === */
+const $app = document.getElementById("app");
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("jewgame-" + k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("jewgame-" + k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem("jewgame-" + k); }catch(e){} }
+};
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function stats(){ return store.get("stats", { best: 0, runs: 0 }); }
+function dailyScore(){ const d = store.get("daily", null); return d && d.day === localDay() ? d.score : null; }
+
+/* ---------- state ---------- */
+let phase = "start";           // start | guess | reveal | summary
+let mode = "free";             // free | daily | challenge
+let runSongs = [];
+let roundIdx = 0;
+let results = [];              // {id, clipLabel, points, correct}
+let wrongTotal = 0;
+let wrongIds = [];             // wrong guesses this round
+let stepIdx = 0;
+let extraSec = 0;
+let runDay = localDay();
+let activeChallenge = null;    // {songs, score, name} being played
+let incomingChallenge = null;  // from URL, offered on start
+let copied = "";
+let lastSummary = null;
+
+function clipLen(){ return Math.min(30, CLIP_STEPS[stepIdx].seconds + extraSec); }
+function earned(){ return results.reduce((a, r) => a + r.points, 0); }
+function liveScore(){ return Math.max(0, earned() - wrongTotal); }
+function song(){ return runSongs[roundIdx]; }
+
+/* ---------- audio engine ----------
+   Fresh element per play press; the cap stop is a
+   self-correcting timer anchored to the audio clock that
+   re-reads the CURRENT cap when it fires (so unlocking
+   more mid-play extends instead of cutting). A 40ms
+   interval drives the playhead and backstops the cap. */
+let audio = null, playSeq = 0, capTimer = null, headTimer = null;
+let clipStart = 0, isPlaying = false;
+let revealAudio = null, revealSeq = 0, revealPlaying = false;
+
+function clearCapTimer(){ if (capTimer !== null){ clearTimeout(capTimer); capTimer = null; } }
+function stopAudio(){
+  clearCapTimer();
+  if (headTimer !== null){ clearInterval(headTimer); headTimer = null; }
+  if (audio){ try{ audio.pause(); }catch(e){} audio = null; }
+  isPlaying = false;
+}
+function stopReveal(){
+  if (revealAudio){ try{ revealAudio.pause(); }catch(e){} revealAudio = null; }
+  revealPlaying = false;
+}
+function stopAllAudio(){ stopAudio(); stopReveal(); }
+
+function updatePlayUI(){
+  const btn = document.getElementById("playBtn");
+  if (btn){ btn.textContent = (isPlaying ? "❚❚ " : "▶ ") + fmtClipLen(clipLen()); btn.classList.toggle("playing", isPlaying); }
+  const fill = document.getElementById("trackFill");
+  if (fill && audio){
+    const pct = Math.max(0, Math.min(100, ((audio.currentTime - clipStart) / clipLen()) * 100));
+    fill.style.width = pct + "%";
+  }
+}
+function armCapTimer(){
+  clearCapTimer();
+  const tick = () => {
+    if (!audio || audio.paused) return;
+    const remainingMs = (clipStart + clipLen() - audio.currentTime) * 1000;
+    if (remainingMs <= 4){
+      audio.pause(); isPlaying = false; capTimer = null; updatePlayUI();
+    } else {
+      capTimer = setTimeout(tick, remainingMs);
+    }
+  };
+  const firstMs = Math.max(0, (clipStart + clipLen() - (audio ? audio.currentTime : clipStart)) * 1000);
+  capTimer = setTimeout(tick, firstMs);
+}
+async function togglePlay(){
+  const s = song(); if (!s) return;
+  if (isPlaying){ stopAudio(); updatePlayUI(); return; }
+  stopReveal();
+  if (audio){ try{ audio.pause(); }catch(e){} }
+  const a = new Audio(s.u);
+  audio = a;
+  const seq = ++playSeq;
+  a.onended = () => { if (audio === a){ isPlaying = false; updatePlayUI(); } };
+  clipStart = Math.max(0, (s.o || 0) - 0.02);
+  const seek = () => { try{ a.currentTime = clipStart; }catch(e){} };
+  a.addEventListener("loadedmetadata", seek, { once: true });
+  seek();
+  try{
+    await a.play();
+    if (playSeq === seq && audio === a){
+      isPlaying = true;
+      armCapTimer();
+      if (headTimer !== null) clearInterval(headTimer);
+      headTimer = setInterval(() => {
+        if (!audio) return;
+        if (audio.currentTime < clipStart - 0.05) seek();
+        if (audio.currentTime >= clipStart + clipLen()){ audio.pause(); isPlaying = false; }
+        updatePlayUI();
+      }, 40);
+      updatePlayUI();
+    }
+  }catch(e){ /* preview failed — stay silent */ }
+}
+async function toggleReveal(){
+  const s = song(); if (!s) return;
+  if (revealPlaying){ stopReveal(); updateRevealBtn(); return; }
+  stopAudio();
+  const a = new Audio(s.u);
+  revealAudio = a;
+  const seq = ++revealSeq;
+  const startAt = Math.max(0, (s.o || 0) - 0.02);
+  const seek = () => { try{ a.currentTime = startAt; }catch(e){} };
+  a.addEventListener("loadedmetadata", seek, { once: true });
+  seek();
+  a.onended = () => { if (revealAudio === a){ revealPlaying = false; updateRevealBtn(); } };
+  try{ await a.play(); if (revealSeq === seq && revealAudio === a){ revealPlaying = true; updateRevealBtn(); } }catch(e){}
+}
+function updateRevealBtn(){
+  const b = document.getElementById("revealBtn");
+  if (b){ b.textContent = revealPlaying ? "❚❚" : "▶"; b.classList.toggle("playing", revealPlaying); }
+}
+
+/* ---------- daily progress (resume) ---------- */
+function saveDailyProgress(){
+  if (mode !== "daily") return;
+  if (phase !== "guess" && phase !== "reveal") return;
+  store.set("daily-progress", {
+    day: runDay, roundIdx,
+    results, wrongTotal, wrongIds, stepIdx, extraSec, phase
+  });
+}
+function loadDailyProgress(){
+  const p = store.get("daily-progress", null);
+  if (!p || p.day !== localDay()) return null;
+  if (!Array.isArray(p.results)) return null;
+  return p;
+}
+
+/* ---------- start screen ---------- */
+function waveBars(){
+  let h = "";
+  for (let i = 0; i < 64; i++){
+    const t = i / 63;
+    const env = 0.35 + 0.65 * Math.abs(Math.sin(t * Math.PI * 2.2 + 0.4));
+    const jit = 0.75 + 0.25 * ((Math.sin(i * 78.233) * 43758.5453) % 1 + 1) % 1;
+    const ht = Math.max(10, Math.round(88 * env * jit));
+    const dur = (2.1 + ((i * 37) % 10) / 12).toFixed(2);
+    const del = (-((i * 53) % 20) / 10).toFixed(2);
+    h += `<div class="bar" style="height:${ht}%;animation-duration:${dur}s;animation-delay:${del}s"></div>`;
+  }
+  return h;
+}
+function renderStart(){
+  phase = "start"; stopAllAudio();
+  const st = stats();
+  const today = localDay();
+  const ed = dailyEdition(today);
+  const ds = dailyScore();
+  const resumable = ds === null && !!loadDailyProgress();
+  let h = "";
+  h += `<div class="hero">
+    <div class="eyebrow">How well do you know Jimmy Eat World?</div>
+    <h1>Name That Intro</h1>
+    <p class="sub">Five songs a play. The less you hear, the more it's worth.</p>
+    <div class="wavepanel">${waveBars()}</div>
+    <div class="big">0.1 SECONDS</div>
+    <div class="small">That's all you get to start.</div>`;
+  if (st.best > 0){
+    h += `<div class="herostats">
+      <div><div class="k">Personal Best</div><div class="v">${st.best.toLocaleString()}</div></div>
+      <div><div class="k">Games Played</div><div class="v">${st.runs}</div></div>
+    </div>`;
+  }
+  h += `</div>`;
+  if (incomingChallenge){
+    h += `<div class="card challenge-card">
+      <div class="who">${esc(incomingChallenge.name)} challenged you · <span>${incomingChallenge.score.toLocaleString()}</span></div>
+      <p>The same five songs they played. Beat their score.</p>
+      <button class="btn-accent" id="playChallengeBtn">Play the challenge</button>
+    </div>`;
+  }
+  h += `<div class="eyebrow daily-eyebrow">Daily Challenge #${ed} · ${dailyDateLabel(today)}</div>`;
+  if (ds === null){
+    h += `<button class="btn-gold" id="dailyBtn">${resumable ? "RESUME DAILY CHALLENGE" : "PLAY DAILY CHALLENGE"}</button>`;
+  } else {
+    h += `<div class="card done-card">
+      <div class="done-row">
+        <span class="done-left"><span class="check">✓</span>Daily Challenge</span>
+        <span class="done-score">${ds.toLocaleString()}</span>
+      </div>
+      <p class="done-sub">Done for today.</p>
+    </div>`;
+  }
+  h += `<div class="center-row"><button class="btn-white" id="randomBtn">Play a Random Game</button></div>`;
+  h += `<div class="footline">Fan project. Not affiliated with Jimmy Eat World.</div>`;
+  $app.innerHTML = h;
+  document.getElementById("dailyBtn")?.addEventListener("click", startDaily);
+  document.getElementById("randomBtn")?.addEventListener("click", () => startRun("free"));
+  document.getElementById("playChallengeBtn")?.addEventListener("click", startIncomingChallenge);
+}
+/* ---------- run lifecycle ---------- */
+function startRun(m, songs, chal){
+  stopAllAudio();
+  mode = m;
+  runDay = localDay();
+  runSongs = songs || (m === "daily" ? buildDailyRun(runDay) : buildRandomRun());
+  activeChallenge = chal || null;
+  roundIdx = 0; results = []; wrongTotal = 0;
+  resetRound();
+  phase = "guess";
+  renderGame();
+  window.scrollTo({ top: 0 });
+}
+function resetRound(){ wrongIds = []; stepIdx = 0; extraSec = 0; }
+function startDaily(){
+  const p = loadDailyProgress();
+  if (p){
+    mode = "daily"; runDay = p.day;
+    runSongs = buildDailyRun(p.day);
+    roundIdx = p.roundIdx || 0;
+    results = p.results || [];
+    wrongTotal = p.wrongTotal || 0;
+    wrongIds = p.wrongIds || [];
+    stepIdx = p.stepIdx || 0;
+    extraSec = p.extraSec || 0;
+    activeChallenge = null;
+    phase = p.phase === "reveal" ? "reveal" : "guess";
+    stopAllAudio();
+    renderGame();
+    if (phase === "reveal") afterRevealRender();
+    window.scrollTo({ top: 0 });
+    return;
+  }
+  startRun("daily");
+}
+function startIncomingChallenge(){
+  if (!incomingChallenge) return;
+  const songs = incomingChallenge.songs.map(id => BY_ID[id]).filter(Boolean);
+  if (songs.length !== 5) return;
+  const chal = incomingChallenge;
+  incomingChallenge = null;
+  startRun("challenge", songs, chal);
+}
+function exitToStart(){ stopAllAudio(); renderStart(); }
+
+/* ---------- game screens ---------- */
+function headerHTML(){
+  const segs = runSongs.map((s, i) =>
+    `<i class="${i < roundIdx || phase !== "guess" && i === roundIdx ? "done" : i === roundIdx ? "now" : ""}"></i>`).join("");
+  const pill = mode === "daily"
+    ? `<span class="pill daily">Daily Challenge</span>`
+    : mode === "challenge"
+      ? `<span class="pill chal">Challenge</span>`
+      : `<span class="pill free">Free Play</span>`;
+  const right = mode === "challenge" && activeChallenge
+    ? `<span><span class="lab">To beat · </span><span class="num">${activeChallenge.score.toLocaleString()}</span></span>`
+    : mode === "daily"
+      ? `<span><span class="lab">Daily Challenge </span><span class="num">#${dailyEdition(runDay)}</span></span>`
+      : `<span></span>`;
+  return `<div class="g-head">
+      <button class="x-btn" id="exitBtn" aria-label="Exit">✕</button>
+      <h1>Name That Intro</h1>
+    </div>
+    <div class="song-n">Song ${Math.min(roundIdx + 1, 5)} of 5</div>
+    <div class="segments">${segs}</div>
+    <div style="text-align:center">${pill}</div>
+    <div class="score-row">
+      <span><span class="lab">Your score · </span><span class="num">${liveScore().toLocaleString()}</span></span>
+      ${right}
+    </div>`;
+}
+function renderGame(){
+  if (phase === "reveal"){ renderReveal(); return; }
+  const s = song(); if (!s){ renderStart(); return; }
+  const pts = pointsForClip(clipLen());
+  const steps = CLIP_STEPS.map((st, i) => {
+    const cls = i === stepIdx ? "now" : i < stepIdx ? "unlocked" : "";
+    return `<button class="step ${cls}" data-step="${i}">${st.label}</button>`;
+  }).join("");
+  const wrongLine = wrongIds.length
+    ? `${wrongIds.map(id => esc(BY_ID[id].t)).join(", ")} · −${(wrongIds.length * WRONG_GUESS_COST).toLocaleString()}`
+    : "";
+  $app.innerHTML = headerHTML() + `
+    <div class="playcard">
+      <div class="points">${pts.toLocaleString()} <small>pts</small></div>
+      <div class="track"><i id="trackFill"></i></div>
+      <div class="playrow">
+        <button class="play-btn" id="playBtn">▶ ${fmtClipLen(clipLen())}</button>
+        <button class="plus1" id="plusBtn">+ 1s</button>
+      </div>
+      <div class="steps">${steps}</div>
+      <div class="search-wrap">
+        <div class="matches" id="matches" style="display:none"></div>
+        <input class="search" id="searchInput" type="text" placeholder="Type a song title…" autocomplete="off">
+      </div>
+      <div class="wrongline">${wrongLine}</div>
+      <button class="skip-btn" id="skipBtn">Skip</button>
+    </div>`;
+  document.getElementById("exitBtn").addEventListener("click", exitToStart);
+  document.getElementById("playBtn").addEventListener("click", togglePlay);
+  document.getElementById("plusBtn").addEventListener("click", () => {
+    extraSec = Math.min(30 - CLIP_STEPS[stepIdx].seconds, extraSec + 1);
+    saveDailyProgress(); renderGameKeepSearch();
+  });
+  document.querySelectorAll(".step").forEach(b => b.addEventListener("click", () => {
+    const idx = Number(b.dataset.step);
+    if (idx <= stepIdx) return;
+    stepIdx = idx; extraSec = 0;
+    saveDailyProgress(); renderGameKeepSearch();
+  }));
+  const input = document.getElementById("searchInput");
+  input.addEventListener("input", renderMatches);
+  input.addEventListener("focus", renderMatches);
+  document.getElementById("skipBtn").addEventListener("click", () => doReveal(false));
+  saveDailyProgress();
+}
+function renderGameKeepSearch(){
+  const input = document.getElementById("searchInput");
+  const q = input ? input.value : "";
+  const hadFocus = document.activeElement === input;
+  renderGame();
+  const ni = document.getElementById("searchInput");
+  if (ni){ ni.value = q; if (hadFocus) ni.focus(); renderMatches(); }
+}
+function renderMatches(){
+  const input = document.getElementById("searchInput");
+  const box = document.getElementById("matches");
+  if (!input || !box) return;
+  const q = input.value.trim().toLowerCase();
+  if (!q){ box.style.display = "none"; box.innerHTML = ""; return; }
+  const ms = SONGS.filter(s => s.t.toLowerCase().includes(q))
+    .sort((a, b) => a.t.localeCompare(b.t)).slice(0, 10);
+  if (!ms.length){ box.style.display = "none"; box.innerHTML = ""; return; }
+  box.innerHTML = ms.map(s => {
+    const wronged = wrongIds.includes(s.i);
+    return `<button data-guess="${s.i}" ${wronged ? "disabled" : ""} class="${wronged ? "wronged" : ""}"><span>${esc(s.t)}</span><small>${esc(s.a)}</small></button>`;
+  }).join("");
+  box.style.display = "block";
+  box.querySelectorAll("button[data-guess]:not([disabled])").forEach(b =>
+    b.addEventListener("click", () => doGuess(b.dataset.guess)));
+}
+function doGuess(id){
+  const s = song(); if (!s) return;
+  if (id === s.i){ doReveal(true); return; }
+  if (wrongIds.includes(id)) return;
+  wrongIds.push(id);
+  wrongTotal += WRONG_GUESS_COST;
+  saveDailyProgress();
+  renderGameKeepSearch();
+}
+function doReveal(correct){
+  stopAudio();
+  const s = song();
+  const pts = correct ? pointsForClip(clipLen()) : 0;
+  results[roundIdx] = { id: s.i, clipLabel: fmtClipLen(clipLen()), points: pts, correct };
+  phase = "reveal";
+  saveDailyProgress();
+  renderReveal();
+  afterRevealRender();
+}
+function afterRevealRender(){
+  // Autoplay the full preview on the reveal, like the original.
+  toggleReveal();
+}
+function renderReveal(){
+  const s = song(); if (!s){ renderStart(); return; }
+  const r = results[roundIdx];
+  const last = roundIdx >= runSongs.length - 1;
+  const color = ALBUM_COLORS[s.a] || "#475569";
+  $app.innerHTML = headerHTML() + `
+    <div class="card reveal-card">
+      <div class="reveal-top">
+        <img src="${esc(s.art)}" alt="">
+        <div style="min-width:0">
+          <div class="reveal-title">${esc(s.t)}</div>
+          <span class="chip" style="background:${color}">${esc(s.a)}</span>
+        </div>
+      </div>
+      <div class="reveal-meta">
+        <span class="clip">${r.correct ? r.clipLabel + " clip" : "Skipped"}</span>
+        <span class="pts ${r.points ? "" : "zero"}">${r.points ? "+" + r.points.toLocaleString() : "0"}</span>
+      </div>
+      <div class="reveal-actions">
+        <button class="reveal-play" id="revealBtn">▶</button>
+        <button class="btn-gold" id="nextBtn">${last ? "See Results" : "Next"}</button>
+      </div>
+    </div>`;
+  document.getElementById("exitBtn").addEventListener("click", exitToStart);
+  document.getElementById("revealBtn").addEventListener("click", toggleReveal);
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    stopReveal();
+    if (last){ finishRun(); return; }
+    roundIdx++; resetRound(); phase = "guess";
+    renderGame();
+  });
+}
+
+/* ---------- summary ---------- */
+function finishRun(){
+  stopAllAudio();
+  const total = liveScore();
+  const st = stats();
+  st.runs += 1;
+  st.best = Math.max(st.best, total);
+  store.set("stats", st);
+  if (mode === "daily"){
+    store.set("daily", { day: runDay, score: total });
+    store.del("daily-progress");
+  }
+  lastSummary = { total, mode, songs: runSongs.map(s => s.i), results: results.slice(), wrongTotal };
+  phase = "summary";
+  renderSummary();
+  window.scrollTo({ top: 0 });
+}
+function renderSummary(){
+  const total = lastSummary.total;
+  const chip = lastSummary.mode === "daily"
+    ? `<span class="pill daily">Daily Challenge #${dailyEdition(runDay)}</span>`
+    : lastSummary.mode === "challenge"
+      ? `<span class="pill chal">Challenge</span>` : "";
+  const rows = lastSummary.results.map(r => {
+    const s = BY_ID[r.id];
+    return `<div class="sum-row">
+      <img src="${esc(s.art)}" alt="">
+      <div class="t"><b>${esc(s.t)}</b><span>${r.correct ? r.clipLabel + " clip" : "Skipped"}</span></div>
+      <span class="p ${r.points ? "" : "zero"}">${r.points ? r.points.toLocaleString() : "0"}</span>
+    </div>`;
+  }).join("");
+  const deduct = lastSummary.wrongTotal > 0
+    ? `<div class="deduct"><span>Wrong guesses</span><span>−${lastSummary.wrongTotal.toLocaleString()}</span></div>` : "";
+  let h2h = "";
+  if (lastSummary.mode === "challenge" && activeChallenge){
+    const t = activeChallenge.score, n = esc(activeChallenge.name);
+    h2h = `<div class="h2h">${n} scored ${t.toLocaleString()} — ${
+      total > t ? `you win by ${(total - t).toLocaleString()}.` :
+      total < t ? `they hold on by ${(t - total).toLocaleString()}.` : "dead even."}</div>`;
+  }
+  $app.innerHTML = `
+    <div class="g-head"><h1>Name That Intro</h1></div>
+    <div class="card sum-card">
+      <div class="sum-chip">${chip}</div>
+      <div class="sum-total">
+        <div class="k">Final Score</div>
+        <div class="v">${total.toLocaleString()}</div>
+        <div class="of">out of ${MAX_SCORE.toLocaleString()}</div>
+      </div>
+      <div class="sum-rows">${rows}</div>
+      ${deduct}
+      ${h2h}
+    </div>
+    <div class="stack">
+      <button class="btn-gold" id="shareBtn">${copied === "score" ? "Link Copied" : "Share Your Score"}</button>
+      ${lastSummary.mode !== "daily" ? `<button class="btn-ink" id="chalBtn">${copied === "challenge" ? "Link Copied" : "Challenge a Friend to This Run"}</button>` : ""}
+      ${lastSummary.mode !== "daily" ? `<button class="btn-white" id="againBtn" style="align-self:center">Play Again</button>` : ""}
+    </div>
+    <button class="backlink" id="backBtn">Back to Start</button>`;
+  document.getElementById("shareBtn").addEventListener("click", shareScore);
+  document.getElementById("chalBtn")?.addEventListener("click", shareChallenge);
+  document.getElementById("againBtn")?.addEventListener("click", () => startRun("free"));
+  document.getElementById("backBtn").addEventListener("click", () => { copied = ""; renderStart(); });
+}
+async function shareOut(key, text, url){
+  const full = url ? text + " " + url : text;
+  try{
+    if (navigator.share){ await navigator.share(url ? { text, url } : { text }); return; }
+    throw new Error("no share");
+  }catch(e){
+    if (e && e.name === "AbortError") return;
+    try{
+      await navigator.clipboard.writeText(full);
+      copied = key; renderSummary();
+      setTimeout(() => { if (copied === key){ copied = ""; if (phase === "summary") renderSummary(); } }, 2500);
+    }catch(e2){}
+  }
+}
+function shareScore(){
+  const total = lastSummary.total;
+  const label = lastSummary.mode === "daily" ? `Daily Challenge #${dailyEdition(runDay)}` : "a random game";
+  shareOut("score", `I scored ${total.toLocaleString()} out of 50,000 on ${label} of Name That Intro — the Jimmy Eat World game.`, location.origin + location.pathname);
+}
+function playerName(){
+  let n = store.get("name", "");
+  if (!n){
+    n = (prompt("Your name for the challenge link:", "") || "A friend").trim().slice(0, 40) || "A friend";
+    store.set("name", n);
+  }
+  return n;
+}
+function shareChallenge(){
+  const link = location.origin + location.pathname + "?challenge=" +
+    encodeRunChallenge({ songs: lastSummary.songs, score: lastSummary.total, name: playerName() });
+  shareOut("challenge", `I scored ${lastSummary.total.toLocaleString()} on Name That Intro. Same five songs — beat it.`, link);
+}
+
+/* ---------- init ---------- */
+(function init(){
+  const raw = new URLSearchParams(location.search).get("challenge");
+  if (raw){
+    const c = decodeRunChallenge(raw);
+    if (c) incomingChallenge = c;
+    history.replaceState(null, "", location.pathname);
+  }
+  renderStart();
+})();
+</script>
+</body>
+</html>

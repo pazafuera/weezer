@@ -540,7 +540,7 @@ export default function AppShell({
               <FlyingWIcon className="w-5 h-5 lg:w-6 lg:h-6 text-[#0072CE]" />
             </div>
             <div>
-              <span className="text-sm lg:text-base font-black tracking-tight text-white block leading-none">
+              <span className="text-[17px] lg:text-xl font-black tracking-tight text-white block leading-none">
                 Ranking Weezer
               </span>
             </div>

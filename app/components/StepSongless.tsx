@@ -1641,12 +1641,12 @@ export default function StepSongless() {
                   </p>
                 </div>
               )}
-                <div className="flex items-baseline justify-between gap-3 border-t border-slate-100 pt-3.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-3.5">
                 {dailyTop &&
                 !(
                   ownDaily !== null && ownDaily >= dailyTop.score
                 ) ? (
-                  <p className="min-w-0 truncate text-[13px] font-medium text-[#3D4A63]">
+                  <p className="whitespace-nowrap text-[13px] font-medium text-[#3D4A63]">
                     Today&rsquo;s high score:{' '}
                     <span className="font-black tabular-nums text-[#0C1220]">
                       {dailyTop.score.toLocaleString()}
@@ -1666,7 +1666,7 @@ export default function StepSongless() {
                         : `Daily Challenge #${dailyEdition(localDay())} · ${dailyDateLabel(localDay())} is up on My Name Is… — same five songs for everyone. How many can you name?`
                     )
                   }
-                  className="shrink-0 cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
+                  className="shrink-0 cursor-pointer whitespace-nowrap py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
                 >
                   {copiedShare === 'daily'
                     ? 'Link copied'

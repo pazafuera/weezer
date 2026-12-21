@@ -694,7 +694,7 @@ export default function AppShell({
                 className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220]"
               >
                 <span>
-                  My Name Is…
+                  My Name Is ___
                   <span className="font-medium text-slate-400">
                     {' '}
                     - Name That Tune

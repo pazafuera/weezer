@@ -1314,20 +1314,30 @@ export default function StepSongless() {
                     </div>
                     {dailyMine !== null &&
                       dailyMine.days.length > 0 && (
-                        <div className="mt-4 flex items-start justify-between">
+                        <div className="mt-4 grid grid-cols-3">
                           <div>
-                            <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
+                            <div className="text-[10px] font-black uppercase tracking-widest text-[#94B2CD]">
                               Daily wins
                             </div>
-                            <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
+                            <div className="mt-1 text-2xl font-black leading-none tabular-nums text-white">
                               {dailyMine.wins}
                             </div>
                           </div>
+                          <div className="text-center">
+                            <div className="text-[10px] font-black uppercase tracking-widest text-[#94B2CD]">
+                              Avg finish
+                            </div>
+                            <div className="mt-1 text-2xl font-black leading-none tabular-nums text-white">
+                              {dailyMine.avgRank !== null
+                                ? dailyMine.avgRank.toFixed(1)
+                                : '—'}
+                            </div>
+                          </div>
                           <div className="text-right">
-                            <div className="text-[11px] font-black uppercase tracking-widest text-[#94B2CD]">
+                            <div className="text-[10px] font-black uppercase tracking-widest text-[#94B2CD]">
                               Day streak
                             </div>
-                            <div className="mt-1 text-[30px] font-black leading-none tabular-nums text-white">
+                            <div className="mt-1 text-2xl font-black leading-none tabular-nums text-white">
                               {dailyStreak(
                                 dailyMine.days,
                                 localDay()

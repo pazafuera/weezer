@@ -21,9 +21,11 @@
 --   get_songless_daily_mine(p_today)
 --     For the signed-in caller: every day they have a daily
 --     score (the client counts the current streak back from
---     today/yesterday), and how many completed days they won
+--     today/yesterday), how many completed days they won
 --     (their score equals the named field's top score that
---     day; ties count).
+--     day; ties count), and their average finishing rank
+--     across completed days (1 + the named players ahead of
+--     them that day; ties share the better rank).
 --
 -- Both are SECURITY DEFINER, matching the existing board
 -- functions. Execute grants included per the Oct 30, 2026
@@ -70,12 +72,18 @@ $$;
 
 grant execute on function public.get_songless_daily_winners(date, integer) to anon, authenticated;
 
+-- The return shape grew a column after the first run of
+-- this file (avg_rank), and Postgres will not change an
+-- existing function's return type in place — drop first.
+drop function if exists public.get_songless_daily_mine(date);
+
 create or replace function public.get_songless_daily_mine(
   p_today date
 )
 returns table (
   played_days date[],
-  wins integer
+  wins integer,
+  avg_rank numeric
 )
 language sql
 security definer
@@ -101,6 +109,22 @@ as $$
              and xp.username is not null
          )),
       0
+    ),
+    (
+      select round(avg(r.rnk)::numeric, 1)
+      from (
+        select 1 + (
+          select count(*)
+          from public.songless_daily x
+          join public.profiles xp on xp.id = x.user_id
+          where x.day = mine.day
+            and xp.username is not null
+            and x.score > mine.score
+        ) as rnk
+        from public.songless_daily mine
+        where mine.user_id = auth.uid()
+          and mine.day < p_today
+      ) r
     );
 $$;
 

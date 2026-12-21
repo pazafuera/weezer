@@ -469,6 +469,10 @@ export default function AppShell({
             </span>
           </div>
 
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            The Weezer Song Ranking Project
+          </p>
+
           <p className="text-[10px] font-medium text-slate-400 max-w-xl mx-auto leading-relaxed">
             Fan site. Not affiliated with Weezer. ·{' '}
             <Link href="/terms" className="font-bold text-slate-500 hover:text-[#0072CE] underline underline-offset-2">
@@ -649,6 +653,7 @@ export default function AppShell({
         <>
           <div
             aria-hidden
+            className="bg-white"
             style={{
               height: 'calc(62px + env(safe-area-inset-bottom))',
             }}

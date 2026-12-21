@@ -340,6 +340,8 @@ export default function StepSongless() {
   const revealSeqRef = useRef(0);
   const capRef = useRef(clipLen);
   capRef.current = clipLen;
+  const clipStartRef = useRef(0);
+  const capTimerRef = useRef<number | null>(null);
 
   const score = Math.max(
     0,
@@ -539,6 +541,10 @@ export default function StepSongless() {
 
   const stopAudio = () => {
     playSeqRef.current++;
+    if (capTimerRef.current !== null) {
+      window.clearTimeout(capTimerRef.current);
+      capTimerRef.current = null;
+    }
     if (audioRef.current && !audioRef.current.paused) {
       audioRef.current.pause();
     }
@@ -628,6 +634,10 @@ export default function StepSongless() {
     return () => {
       playSeqRef.current++;
       revealSeqRef.current++;
+      if (capTimerRef.current !== null) {
+        window.clearTimeout(capTimerRef.current);
+        capTimerRef.current = null;
+      }
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -647,6 +657,13 @@ export default function StepSongless() {
     const timer = window.setInterval(() => {
       const audio = audioRef.current;
       if (!audio) return;
+      if (audio.currentTime < clipStart - 0.05) {
+        try {
+          audio.currentTime = clipStart;
+        } catch {
+          /* seek not ready yet — the next tick retries */
+        }
+      }
       setPlayhead(audio.currentTime);
       const capAt = clipStart + capRef.current;
       if (audio.currentTime >= capAt) {
@@ -684,6 +701,7 @@ export default function StepSongless() {
     // isn't clipped), never at the file's dead air.
     const startAt = Math.max(0, previewOnset(song.id) - 0.02);
     setClipStart(startAt);
+    clipStartRef.current = startAt;
     const seekToStart = () => {
       try {
         audio.currentTime = startAt;
@@ -700,6 +718,41 @@ export default function StepSongless() {
       await audio.play();
       if (playSeqRef.current === seq && audioRef.current === audio) {
         setIsPlaying(true);
+        // Precise cap stop (Mark, Dec 20, 2026): the 40ms
+        // polling interval alone let the FIRST play of a
+        // clip overrun — it only starts once React commits
+        // the playing state, and it quantizes to 40ms on a
+        // 100ms clip. This timer is anchored to the audio
+        // clock the moment playback starts, and re-checks
+        // the CURRENT cap when it fires, so unlocking more
+        // mid-play still extends instead of cutting.
+        const tick = () => {
+          if (audioRef.current !== audio || audio.paused) return;
+          const capAt = clipStartRef.current + capRef.current;
+          const remainingMs = (capAt - audio.currentTime) * 1000;
+          if (remainingMs <= 4) {
+            audio.pause();
+            setPlayhead(capAt);
+            setIsPlaying(false);
+            capTimerRef.current = null;
+          } else {
+            capTimerRef.current = window.setTimeout(
+              tick,
+              remainingMs
+            );
+          }
+        };
+        if (capTimerRef.current !== null) {
+          window.clearTimeout(capTimerRef.current);
+        }
+        const firstMs = Math.max(
+          0,
+          (clipStartRef.current +
+            capRef.current -
+            audio.currentTime) *
+            1000
+        );
+        capTimerRef.current = window.setTimeout(tick, firstMs);
       }
     } catch {
       /* preview failed to load — stay silent */

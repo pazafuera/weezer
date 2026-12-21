@@ -288,6 +288,8 @@ function clearCapTimer(){ if (capTimer !== null){ clearTimeout(capTimer); capTim
 function stopAudio(){
   clearCapTimer();
   playSeq++;
+  stopClipSource();
+  if (webInt !== null){ clearInterval(webInt); webInt = null; }
   if (capWatch !== null){ clearInterval(capWatch); capWatch = null; }
   if (headTimer !== null){ clearInterval(headTimer); headTimer = null; }
   if (audio){ try{ audio.pause(); }catch(e){} audio = null; }
@@ -322,9 +324,132 @@ function armCapTimer(){
   const firstMs = Math.max(0, (clipStart + clipLen() - (audio ? audio.currentTime : clipStart)) * 1000);
   capTimer = setTimeout(tick, firstMs);
 }
+/* ---------- audio: Web Audio clip engine ---------- */
+/* The clip used to play through an <audio> element stopped
+   by main-thread timers; iOS renders buffered audio past a
+   pause() and timers jitter, so a 0.1s clip audibly overran.
+   Now the clip is decoded ahead of time and played from a
+   buffer with an explicit duration — the audio clock stops
+   it, exactly at the cap. The element path below remains as
+   a fallback when a buffer can't be fetched or decoded. */
+let actx = null;
+const bufferCache = new Map(), bufferLoads = new Map();
+let clipSource = null, clipSession = null, webInt = null;
+function getCtx(){
+  if (actx) return actx;
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+    return actx;
+  }catch(e){ return null; }
+}
+function ensureBuffer(s){
+  if (!s) return Promise.resolve(null);
+  const cached = bufferCache.get(s.i);
+  if (cached) return Promise.resolve(cached);
+  const inflight = bufferLoads.get(s.i);
+  if (inflight) return inflight;
+  const ctx = getCtx();
+  if (!ctx || !s.u) return Promise.resolve(null);
+  const load = (async () => {
+    try{
+      const res = await fetch(s.u);
+      if (!res.ok) return null;
+      const bytes = await res.arrayBuffer();
+      const buffer = await new Promise((resolve) => {
+        try{
+          const pr = ctx.decodeAudioData(bytes, (b) => resolve(b), () => resolve(null));
+          if (pr && typeof pr.catch === "function") pr.catch(() => resolve(null));
+        }catch(e){ resolve(null); }
+      });
+      if (buffer){
+        bufferCache.set(s.i, buffer);
+        while (bufferCache.size > 8) bufferCache.delete(bufferCache.keys().next().value);
+      }
+      return buffer;
+    }catch(e){ return null; }
+    finally{ bufferLoads.delete(s.i); }
+  })();
+  bufferLoads.set(s.i, load);
+  return load;
+}
+function stopClipSource(){
+  const s = clipSource;
+  clipSource = null;
+  clipSession = null;
+  if (s){
+    try{ s.onended = null; s.stop(); }catch(e){}
+    try{ s.disconnect(); }catch(e){}
+  }
+}
+function spawnSource(buffer, fromPos, capTotal){
+  const ctx = actx;
+  const s = song();
+  if (!ctx || !s) return;
+  stopClipSource();
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(ctx.destination);
+  const endPos = clipStart + capTotal;
+  source.onended = () => {
+    if (clipSource === source){
+      clipSource = null;
+      clipSession = null;
+      isPlaying = false;
+      updatePlayUI();
+      const fill = document.getElementById("trackFill");
+      if (fill) fill.style.width = "100%";
+    }
+  };
+  clipSource = source;
+  clipSession = { songId: s.i, clipStart, startedAt: ctx.currentTime, offset: fromPos, capTotal };
+  source.start(0, fromPos, Math.max(0.01, endPos - fromPos));
+}
+function startWebClip(buffer){
+  const s = song();
+  if (!s) return;
+  if (audio){ try{ audio.pause(); }catch(e){} }
+  clipStart = Math.max(0, (s.o || 0) - 0.02);
+  spawnSource(buffer, clipStart, clipLen());
+  isPlaying = true;
+  updatePlayUI();
+  if (webInt !== null) clearInterval(webInt);
+  webInt = setInterval(() => {
+    const session = clipSession, ctx = actx;
+    if (!session || !ctx) return;
+    const pos = session.offset + (ctx.currentTime - session.startedAt);
+    const fill = document.getElementById("trackFill");
+    if (fill){
+      const pct = Math.max(0, Math.min(100, ((pos - session.clipStart) / clipLen()) * 100));
+      fill.style.width = pct + "%";
+    }
+    if (clipLen() !== session.capTotal){
+      const buf = bufferCache.get(session.songId);
+      if (buf){
+        if (pos - session.clipStart >= clipLen()){ stopAudio(); updatePlayUI(); }
+        else spawnSource(buf, pos, clipLen());
+      }
+    }
+  }, 40);
+}
 async function togglePlay(){
   const s = song(); if (!s) return;
   if (isPlaying){ stopAudio(); updatePlayUI(); return; }
+  stopReveal();
+  const seq = ++playSeq;
+  const ctx = getCtx();
+  if (ctx){
+    try{ const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }catch(e){}
+    const buffer = await ensureBuffer(s);
+    if (playSeq !== seq) return;
+    if (buffer){ startWebClip(buffer); return; }
+  }
+  await playViaElement();
+}
+
+async function playViaElement(){
+  const s = song(); if (!s) return;
   stopReveal();
   if (audio){ try{ audio.pause(); }catch(e){} }
   const a = new Audio(s.u);
@@ -581,6 +706,7 @@ function renderGame(){
     stepIdx = idx; extraSec = 0;
     saveDailyProgress(); renderGameKeepSearch();
   }));
+  ensureBuffer(song());
   const input = document.getElementById("searchInput");
   input.addEventListener("input", renderMatches);
   input.addEventListener("focus", renderMatches);

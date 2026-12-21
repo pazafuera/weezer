@@ -546,7 +546,7 @@ export default function Step1Triage({
       {effectiveMode === 'list' && (
       <>
       {/* STICKY PROGRESS & ALBUM QUICK-JUMP BAR (EXPANDED FOR DESKTOP) */}
-      <div className="sticky top-[56px] lg:top-[64px] z-40 bg-slate-50/95 backdrop-blur-md border-b border-slate-200 py-3 px-4 shadow-xs -mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 mb-6 space-y-3">
+      <div className="sticky top-[56px] lg:top-[64px] z-40 bg-slate-50/95 backdrop-blur-md border-b border-slate-200 py-3 px-6 shadow-xs -mx-6 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 mb-6 space-y-3">
         <div className="max-w-5xl lg:max-w-6xl mx-auto space-y-2">
           {/* PROGRESS METRICS & HIDE SORTED TOGGLE — the percent
               rides with the count on the LEFT (owner); the right

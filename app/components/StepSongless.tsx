@@ -867,10 +867,10 @@ export default function StepSongless() {
   return (
     <div
       ref={rootRef}
-      className="-mx-4 -my-4 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
+      className="-mx-6 -my-4 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
     >
       <div
-        className="min-h-full px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"
+        className="min-h-full px-6 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"
         style={{
           backgroundColor: '#E9F4FC',
           backgroundImage:

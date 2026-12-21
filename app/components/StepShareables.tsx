@@ -168,14 +168,14 @@ export default function StepShareables() {
        padding at each breakpoint and the inner wrapper restores
        the inset. */
     <div
-      className="-mx-4 -my-4 bg-[#DCEEF8] sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
+      className="-mx-6 -my-4 bg-[#DCEEF8] sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
       style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
         backgroundSize: '22px 22px',
       }}
     >
-      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 pb-24 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
+      <div className="mx-auto w-full max-w-5xl space-y-6 px-6 pb-24 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
         {/* No in-page exit pill: the "← Dashboard" pill that
             sat here was removed app-wide at the owner's call
             (Oct 19) — the app menu is the way to the dashboard. */}

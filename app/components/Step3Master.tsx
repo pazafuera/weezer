@@ -332,7 +332,7 @@ export default function Step3Master({
 
   return (
     <div
-      className="relative -mx-4 -my-4 px-4 pt-4 pb-24 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8"
+      className="relative -mx-6 -my-4 px-6 pt-4 pb-44 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8"
       style={{ backgroundColor: CARD_GRAY }}
     >
     <CoverHazeBackdrop cover={topSong ? coverFor(topSong) : null} />
@@ -599,7 +599,7 @@ export default function Step3Master({
           Back runs the same onBack the top link used — page.tsx
           wires it to closeMaster, which since Nov 7 always lands
           in Refine, never back at Final Review's entry origin. */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex items-center gap-2 max-w-[calc(100vw-1rem)]">
+      <div style={{ bottom: 'calc(74px + env(safe-area-inset-bottom))' }} className="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex items-center gap-2 max-w-[calc(100vw-1rem)]">
         <button
           onClick={() => { triggerHaptic(15); onBack(); }}
           className="bg-white hover:bg-slate-100 text-[#0C1220] font-black text-sm px-4 py-[18px] rounded-full border border-slate-200 shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"

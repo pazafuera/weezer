@@ -116,6 +116,31 @@ export default function AppShell({
 
   const closeMenu = () => setMenuOpen(false);
 
+  // SWIPE-DOWN-TO-DISMISS for the bottom sheets (Mark, Dec 20,
+  // 2026): drag from the sheet's handle/header zone; past ~90px
+  // the sheet closes, otherwise it snaps back. One shared drag
+  // offset — only one sheet can be open at a time.
+  const sheetDragStartY = useRef<number | null>(null);
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const sheetDragHandlers = (close: () => void) => ({
+    onTouchStart: (e: React.TouchEvent) => {
+      sheetDragStartY.current = e.touches[0].clientY;
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      if (sheetDragStartY.current === null) return;
+      const dy = e.touches[0].clientY - sheetDragStartY.current;
+      if (dy > 0) setSheetDragY(dy);
+    },
+    onTouchEnd: () => {
+      if (sheetDragY > 90) close();
+      sheetDragStartY.current = null;
+      setSheetDragY(0);
+    },
+  });
+  const sheetDragStyle = sheetDragY
+    ? { transform: `translateY(${sheetDragY}px)` }
+    : undefined;
+
   // OPEN HELP — the help sheet below is owned here, but one of
   // its openers lives in the triage step's chrome (the HelpButton
   // in SharedUI, carried by both the deck progress row and the
@@ -356,7 +381,7 @@ export default function AppShell({
     >
       {/* WEEZER BLUE TOP HEADER (SCALED UP FOR DESKTOP) */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 lg:h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 h-14 lg:h-16 flex items-center justify-between">
           <button
             onClick={() => navigateTo(userId ? 'dashboard' : 'splash')}
             className="flex items-center gap-2.5 lg:gap-3 text-left cursor-pointer group"
@@ -420,7 +445,7 @@ export default function AppShell({
         className={
           fullBleed
             ? 'flex flex-1 w-full flex-col transition-all duration-300'
-            : `flex-1 w-full mx-auto p-4 sm:p-6 lg:p-8 transition-all duration-300 ${
+            : `flex-1 w-full mx-auto px-6 py-4 sm:p-6 lg:p-8 transition-all duration-300 ${
                 fullWidth ? 'max-w-7xl' : 'max-w-5xl lg:max-w-6xl'
               }`
         }
@@ -430,7 +455,7 @@ export default function AppShell({
 
       {/* GLOBAL VISIBLE PAGE FOOTER */}
       <footer className="border-t border-slate-200/80 bg-white py-6 mt-auto text-center">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2">
+        <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 space-y-2">
           <div className="flex items-center justify-center gap-2">
             <div className="w-5 h-5 bg-[#0072CE] text-white rounded-md flex items-center justify-center">
               <FlyingWIcon className="w-3 h-3 text-white" />
@@ -465,29 +490,48 @@ export default function AppShell({
             onClick={closeMenu}
             className="absolute inset-0 bg-slate-950/40"
           />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300">
-            <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300" />
+          <div
+            style={sheetDragStyle}
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
+          >
+            <div
+              {...sheetDragHandlers(closeMenu)}
+              className="relative px-5 pt-2.5"
+            >
+              <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={closeMenu}
+                className="absolute right-4 top-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"
+              >
+                ✕
+              </button>
+            </div>
             <div className="px-5 pb-8 pt-3">
               {userId ? (
-                <div className="flex items-center justify-between gap-3 pb-1">
+                <div className="pb-1">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-[#0072CE]">
-                      My Name Is...
-                    </p>
-                    <h3 className="mt-0.5 truncate text-xl font-black text-slate-950">
+                    <h3 className="truncate text-lg font-black text-slate-950">
                       {userProfile?.displayName ||
                         (userProfile?.username
                           ? `@${userProfile.username}`
                           : 'Guest')}
                     </h3>
+                    {userProfile?.displayName &&
+                      userProfile?.username && (
+                        <p className="text-[13px] font-medium text-slate-500">
+                          @{userProfile.username}
+                        </p>
+                      )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-3">
+                  <div className="mt-3 flex gap-2">
                     <button
                       onClick={() => {
                         closeMenu();
                         openAccountDrawer();
                       }}
-                      className="cursor-pointer rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-black text-slate-800 transition-colors hover:bg-slate-200"
+                      className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-center text-xs font-black text-slate-800 transition-colors hover:bg-slate-200"
                     >
                       Account &amp; Profile
                     </button>
@@ -497,7 +541,7 @@ export default function AppShell({
                           closeMenu();
                           handleSignOut();
                         }}
-                        className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
+                        className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-center text-xs font-black text-rose-600 transition-colors hover:bg-slate-200"
                       >
                         Sign Out
                       </button>
@@ -634,8 +678,24 @@ export default function AppShell({
             onClick={() => setGamesOpen(false)}
             className="absolute inset-0 bg-slate-950/40"
           />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300">
-            <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300" />
+          <div
+            style={sheetDragStyle}
+            className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
+          >
+            <div
+              {...sheetDragHandlers(() => setGamesOpen(false))}
+              className="relative px-5 pt-2.5"
+            >
+              <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
+              <button
+                type="button"
+                aria-label="Close games"
+                onClick={() => setGamesOpen(false)}
+                className="absolute right-4 top-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"
+              >
+                ✕
+              </button>
+            </div>
             <div className="divide-y divide-slate-100 px-5 pb-8 pt-3">
               <button
                 onClick={() => {
@@ -685,7 +745,7 @@ export default function AppShell({
               paddingBottom: 'env(safe-area-inset-bottom)',
             }}
           >
-            <div className="mx-auto flex max-w-7xl">
+            <div className="mx-auto flex max-w-7xl px-2 lg:px-8">
               {(
                 [
                   {

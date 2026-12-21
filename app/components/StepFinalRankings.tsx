@@ -226,7 +226,7 @@ export default function StepFinalRankings({
 
   return (
     <div
-      className="relative -mx-4 -my-4 px-4 pt-4 pb-24 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8"
+      className="relative -mx-6 -my-4 px-6 pt-4 pb-24 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8"
       style={{ backgroundColor: CARD_GRAY }}
     >
     <CoverHazeBackdrop cover={topSong ? coverFor(topSong) : null} />

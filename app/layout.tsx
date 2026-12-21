@@ -14,6 +14,11 @@ const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? 'https://rankingweezer.com';
 
 export const metadata: Metadata = {
+  // viewport-fit=cover so env(safe-area-inset-bottom) reports
+  // the real inset — the fixed bottom tab bar pads itself clear
+  // of the iPhone home indicator (Mark, Dec 20, 2026). (Next
+  // 13: viewport lives inside metadata.)
+  viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
   metadataBase: new URL(siteUrl),
   title: 'Ranking Weezer',
   description:

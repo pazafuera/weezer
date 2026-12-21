@@ -1253,8 +1253,8 @@ export default function StepGarage2() {
        at max-w-5xl on small screens and lg:max-w-6xl on large;
        its width handling is prop-driven, not step-driven, so the
        content cap lives here. */
-    <div className="-mx-4 -my-4 bg-[#DCEEF8] sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8">
-      <div className="mx-auto w-full max-w-5xl space-y-[34px] px-4 pb-24 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
+    <div className="-mx-6 -my-4 bg-[#DCEEF8] sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8">
+      <div className="mx-auto w-full max-w-5xl space-y-[34px] px-6 pb-24 pt-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
         <GarageHero />
         <ProfileSetupBanner />
         <EraShelf />

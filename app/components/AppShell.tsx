@@ -441,6 +441,15 @@ export default function AppShell({
               </button>
             )}
 
+            {!userId && !loadingUser && (
+              <button
+                onClick={() => navigateTo('login', 'login')}
+                className="cursor-pointer rounded-full bg-[#0072CE] px-4 py-2 text-[13px] font-black text-white shadow-xs transition-colors hover:bg-blue-600"
+              >
+                Sign In
+              </button>
+            )}
+
             {userId && (
               <button
                 onClick={openAccountDrawer}
@@ -546,6 +555,28 @@ export default function AppShell({
               </button>
             </div>
             <div className="px-5 pb-8 pt-3">
+              {!userId && !loadingUser && (
+                <div className="flex gap-2 pb-4">
+                  <button
+                    onClick={() => {
+                      closeMenu();
+                      navigateTo('login', 'signup');
+                    }}
+                    className="flex-1 cursor-pointer rounded-xl bg-[#0072CE] py-2.5 text-center text-xs font-black text-white transition-colors hover:bg-blue-600"
+                  >
+                    Create An Account
+                  </button>
+                  <button
+                    onClick={() => {
+                      closeMenu();
+                      navigateTo('login', 'login');
+                    }}
+                    className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-center text-xs font-black text-slate-800 transition-colors hover:bg-slate-200"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              )}
               <div className="divide-y divide-slate-100">
                 {[
                   {

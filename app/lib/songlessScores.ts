@@ -375,6 +375,7 @@ export async function fetchDailyWinners(
 export interface DailyMine {
   days: string[];
   wins: number;
+  avgRank: number | null;
 }
 
 /** The signed-in player's daily footprint: every day they
@@ -401,7 +402,19 @@ export async function fetchDailyMine(
         )
       : [];
     const wins = typeof row?.wins === 'number' ? row.wins : 0;
-    return { days, wins };
+    const rawAvg = row?.avg_rank;
+    const avgRank =
+      typeof rawAvg === 'number'
+        ? rawAvg
+        : typeof rawAvg === 'string'
+          ? parseFloat(rawAvg)
+          : null;
+    return {
+      days,
+      wins,
+      avgRank:
+        avgRank !== null && Number.isFinite(avgRank) ? avgRank : null,
+    };
   } catch {
     return null;
   }

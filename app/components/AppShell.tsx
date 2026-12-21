@@ -541,10 +541,7 @@ export default function AppShell({
             </div>
             <div>
               <span className="text-sm lg:text-base font-black tracking-tight text-white block leading-none">
-                All My Favorite Songs
-              </span>
-              <span className="text-[9px] lg:text-[10px] font-bold text-blue-100 uppercase tracking-widest block mt-0.5">
-                The Weezer Song Ranking Project
+                Ranking Weezer
               </span>
             </div>
           </button>
@@ -633,7 +630,7 @@ export default function AppShell({
               <FlyingWIcon className="w-3 h-3 text-white" />
             </div>
             <span className="text-[10px] font-black text-slate-900 tracking-tight whitespace-nowrap">
-              All My Favorite Songs • The Weezer Song Ranking Project
+              Ranking Weezer
             </span>
           </div>
 

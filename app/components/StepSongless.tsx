@@ -454,12 +454,22 @@ export default function StepSongless() {
     return () => window.removeEventListener('kill-all-audio', handleKillAudio);
   }, []);
 
-  // Unmount cleanup.
+  // Unmount cleanup — BOTH players. The reveal player was
+  // added after this cleanup was written and wasn't in it:
+  // leaving the game (e.g. the reveal card's rank link) left
+  // the revealed song playing over the next page (Mark,
+  // Dec 20, 2026).
   useEffect(() => {
     return () => {
+      playSeqRef.current++;
+      revealSeqRef.current++;
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
+      }
+      if (revealAudioRef.current) {
+        revealAudioRef.current.pause();
+        revealAudioRef.current = null;
       }
     };
   }, []);
@@ -1151,7 +1161,10 @@ export default function StepSongless() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => navigateTo('triage')}
+                            onClick={() => {
+                              stopAudio();
+                              navigateTo('orientation');
+                            }}
                             className="shrink-0 cursor-pointer rounded-full bg-[#FFC72C] px-4 py-2.5 text-sm font-black text-[#0C1220] transition active:scale-[0.98]"
                           >
                             Rank your songs →

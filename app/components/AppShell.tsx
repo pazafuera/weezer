@@ -646,10 +646,12 @@ export default function AppShell({
         </div>
       )}
       {/* BOTTOM TAB BAR (Nav B, Mark, Dec 20, 2026) — fixed,
-          app-style: Home / Sort / Games / My List / More. Hidden
-          on the entry flows (splash, login); full-screen
+          app-style: Home / Sort / Games / My List / More. Shown
+          from the first page on (Mark, Dec 20, 2026: it was odd
+          that the splash had no bar but Orientation did); the
+          login flow keeps its own chrome, and full-screen
           overlays (the deck, sheets, drawers) sit above it. */}
-      {step !== 'splash' && step !== 'login' && (
+      {step !== 'login' && (
         <>
           <div
             aria-hidden

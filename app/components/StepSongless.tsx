@@ -1266,7 +1266,7 @@ export default function StepSongless() {
                     onClick={handleStart}
                     className={`cursor-pointer rounded-full bg-white px-14 py-3.5 text-base font-black text-[#0C1220] ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
                   >
-                    Free Play
+                    Play a Random Game
                   </button>
                 </div>
               ) : (
@@ -1275,7 +1275,7 @@ export default function StepSongless() {
                   onClick={handleStart}
                   className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
                 >
-                  KEEP PLAYING
+                  PLAY A RANDOM GAME
                 </button>
               )}
               <button
@@ -2014,7 +2014,7 @@ export default function StepSongless() {
                             onClick={handleStart}
                             className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
                           >
-                            Free Play
+                            Play a Random Game
                           </button>
                         ) : (
                           <>

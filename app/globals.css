@@ -161,11 +161,12 @@ html {
   display: none;
 }
 
-/* My Name Is… start-screen wave: bars grow in on mount,
-   staggered left to right by inline animation-delay. */
-@keyframes songless-wave-in {
+/* My Name Is… start-screen wave: bars breathe continuously
+   (per-bar duration and negative delay set inline, so the
+   panel is already mid-motion when the page opens). */
+@keyframes songless-wave-live {
   from {
-    transform: scaleY(0.12);
+    transform: scaleY(0.68);
   }
   to {
     transform: scaleY(1);
@@ -174,7 +175,7 @@ html {
 
 .songless-wave-bar {
   transform-origin: center;
-  animation: songless-wave-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: songless-wave-live 1.5s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {

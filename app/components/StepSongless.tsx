@@ -724,9 +724,13 @@ export default function StepSongless() {
               <h1 className="text-xl font-black tracking-wide text-[#0C1220]">
                 My Name Is…
               </h1>
-              <div className="shrink-0 rounded-full bg-[#0C1220] px-3.5 py-1.5 text-sm font-black tabular-nums text-white">
-                {score.toLocaleString()}
-              </div>
+              {/* Score pill removed (Mark, Dec 20, 2026): an
+                  unlabeled number in the corner — it was the
+                  run's running total, but nothing said so, and
+                  the score already lands on every reveal and
+                  the summary. The spacer keeps the title
+                  centered against the ✕. */}
+              <div className="h-9 w-9 shrink-0" aria-hidden />
             </div>
           )}
 

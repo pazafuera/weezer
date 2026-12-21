@@ -16,7 +16,10 @@ import {
   fetchOwnSonglessBest,
   fetchSonglessBoard,
   localDaily,
+  clearDailyProgress,
+  loadDailyProgress,
   noteLocalDaily,
+  saveDailyProgress,
   noteLocalSonglessRun,
   submitDailyScore,
   submitSonglessRun,
@@ -239,6 +242,7 @@ export default function StepSongless() {
     username: string;
     score: number;
   } | null>(null);
+  const [resumableDaily, setResumableDaily] = useState(false);
   const [dailyRows, setDailyRows] = useState<SonglessBoardRow[] | null>(
     null
   );
@@ -339,6 +343,47 @@ export default function StepSongless() {
       if (own) setOwnScore(own);
     })();
   }, [phase, submitted, userId, score, mode, runDay]);
+
+  // The resume-lock: save the daily run as it goes, and
+  // know on the start screen whether one is waiting.
+  useEffect(() => {
+    if (mode !== 'daily') return;
+    if (phase === 'guess' || phase === 'reveal') {
+      saveDailyProgress({
+        day: runDay ?? localDay(),
+        roundIdx,
+        results: results.map((r) => ({
+          songId: r.song.id,
+          clipLabel: r.clipLabel,
+          points: r.points,
+          correct: r.correct,
+        })),
+        wrongTotal,
+        wrongIds,
+        stepIdx,
+        extraSec,
+        phase,
+      });
+    } else if (phase === 'summary') {
+      clearDailyProgress();
+    }
+  }, [
+    mode,
+    phase,
+    runDay,
+    roundIdx,
+    results,
+    wrongTotal,
+    wrongIds,
+    stepIdx,
+    extraSec,
+  ]);
+
+  useEffect(() => {
+    if (phase === 'start') {
+      setResumableDaily(loadDailyProgress(localDay()) !== null);
+    }
+  }, [phase]);
 
   // Today's high score, refreshed whenever the start screen
   // shows (first open, and again after a finished run lands
@@ -649,6 +694,37 @@ export default function StepSongless() {
     const day = localDay();
     setMode(nextMode);
     setRunDay(day);
+    if (nextMode === 'daily') {
+      const saved = loadDailyProgress(day);
+      if (saved) {
+        setRunSongs(buildDailyRun(day));
+        setRoundIdx(saved.roundIdx);
+        setResults(
+          saved.results.flatMap((r) => {
+            const s = FULL_SONG_POOL.find((x) => x.id === r.songId);
+            return s
+              ? [
+                  {
+                    song: s,
+                    clipLabel: r.clipLabel,
+                    points: r.points,
+                    correct: r.correct,
+                  },
+                ]
+              : [];
+          })
+        );
+        setWrongTotal(saved.wrongTotal);
+        setWrongIds(saved.wrongIds);
+        setStepIdx(saved.stepIdx);
+        setExtraSec(saved.extraSec);
+        setQuery('');
+        setPlayhead(0);
+        setSubmitted(false);
+        setPhase(saved.phase);
+        return;
+      }
+    }
     setRunSongs(
       nextMode === 'daily' ? buildDailyRun(day) : buildRun()
     );
@@ -796,11 +872,7 @@ export default function StepSongless() {
               >
                 ✕
               </button>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-base font-black tracking-wide text-[#0C1220]">
-                  MY NAME IS…
-                </span>
-              </span>
+              <span className="min-w-0 flex-1" aria-hidden />
               <button
                 type="button"
                 aria-label="Share the game"
@@ -869,7 +941,7 @@ export default function StepSongless() {
                   How well do you know Weezer?
                 </p>
                 <h2 className="mt-2 text-center text-[34px] font-black leading-tight text-white">
-                  Name that song.
+                  My Name Is…
                 </h2>
                 <p className="mt-1.5 text-center text-[15px] font-bold text-[#94B2CD]">
                   Five songs a play. The less you hear, the more
@@ -931,7 +1003,7 @@ export default function StepSongless() {
                   onClick={handleStartDaily}
                   className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
                 >
-                  PLAY TODAY&rsquo;S CHALLENGE
+                  {resumableDaily ? 'RESUME TODAY’S CHALLENGE' : 'PLAY TODAY’S CHALLENGE'}
                 </button>
               ) : (
                 <div
@@ -957,6 +1029,23 @@ export default function StepSongless() {
               )}
               <button
                 type="button"
+                onClick={() =>
+                  void shareOut(
+                    'daily',
+                    'songless_daily',
+                    ownDaily !== null
+                      ? `I scored ${ownDaily.toLocaleString()} on today’s My Name Is… challenge. Think you can beat it?`
+                      : 'Today’s My Name Is… challenge is up — same five songs for everyone. How many can you name?'
+                  )
+                }
+                className="mx-auto block cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
+              >
+                {copiedShare === 'daily'
+                  ? 'Link copied'
+                  : 'Challenge a friend'}
+              </button>
+              <button
+                type="button"
                 onClick={handleStart}
                 className={
                   ownDaily === null
@@ -965,21 +1054,6 @@ export default function StepSongless() {
                 }
               >
                 {ownDaily === null ? 'Free Play' : 'LET’S PLAY'}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void shareOut(
-                    'daily',
-                    'songless_daily',
-                    'Today’s My Name Is… challenge is up — same five songs for everyone. How many can you name?'
-                  )
-                }
-                className="mx-auto block cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
-              >
-                {copiedShare === 'daily'
-                  ? 'Link copied'
-                  : 'Share today’s challenge'}
               </button>
               <button
                 type="button"

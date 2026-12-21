@@ -24,60 +24,54 @@ export async function GET() {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#039AD1',
+            backgroundColor: '#0072CE',
             color: 'white',
             fontFamily: 'sans-serif',
             padding: '48px 64px',
             position: 'relative',
           }}
         >
-          {/* Flying W — black silhouette on the bright-blue field,
-              the shareables poster language. */}
-          <svg
-            width={330}
-            height={182}
-            viewBox="0 0 1000 550"
-            fill="#0B0B0C"
-            style={{ marginBottom: '30px' }}
-          >
-            <path d={FLYING_W_PATH} />
-          </svg>
-
-          {/* Site title */}
+          {/* The header lockup: white tile, blue W — the same
+              mark the site header carries (Mark, Dec 20, 2026:
+              the share card moves to Ranking Weezer). */}
           <div
             style={{
-              fontSize: 84,
+              display: 'flex',
+              backgroundColor: '#ffffff',
+              borderRadius: '44px',
+              padding: '30px 38px',
+              marginBottom: '38px',
+            }}
+          >
+            <svg
+              width={300}
+              height={165}
+              viewBox="0 0 1000 550"
+              fill="#0072CE"
+            >
+              <path d={FLYING_W_PATH} />
+            </svg>
+          </div>
+
+          {/* Site name */}
+          <div
+            style={{
+              fontSize: 96,
               fontWeight: 900,
               color: '#ffffff',
-              textTransform: 'uppercase',
-              letterSpacing: '-1px',
+              letterSpacing: '-1.5px',
               textAlign: 'center',
               lineHeight: 1.02,
               display: 'flex',
             }}
           >
-            All My Favorite Songs
-          </div>
-
-          {/* Subtitle */}
-          <div
-            style={{
-              fontSize: 27,
-              fontWeight: 800,
-              color: '#0B0B0C',
-              textTransform: 'uppercase',
-              letterSpacing: '6px',
-              marginTop: '22px',
-              display: 'flex',
-            }}
-          >
-            The Weezer Song Ranking Project
+            Ranking Weezer
           </div>
 
           {/* Supporting line */}
           <div
             style={{
-              fontSize: 30,
+              fontSize: 31,
               fontWeight: 600,
               color: 'rgba(255,255,255,0.92)',
               textAlign: 'center',
@@ -95,7 +89,7 @@ export async function GET() {
               bottom: 34,
               fontSize: 21,
               fontWeight: 900,
-              color: '#ffffff',
+              color: '#FFC72C',
               letterSpacing: '4px',
               display: 'flex',
             }}

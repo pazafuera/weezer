@@ -154,6 +154,25 @@ function localDay(): string {
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
+const DAILY_EPOCH = '2026-12-20';
+function dailyEdition(day: string): number {
+  const [y, m, d] = day.split('-').map(Number);
+  const [ey, em, ed] = DAILY_EPOCH.split('-').map(Number);
+  return (
+    Math.round(
+      (Date.UTC(y, m - 1, d) - Date.UTC(ey, em - 1, ed)) / 86400000
+    ) + 1
+  );
+}
+const MONTH_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+function dailyDateLabel(day: string): string {
+  const [, m, d] = day.split('-').map(Number);
+  return `${MONTH_SHORT[m - 1]} ${d}`;
+}
+
 function hashSeed(str: string): number {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -1128,7 +1147,7 @@ export default function StepSongless() {
                   }`}
                 >
                   {mode === 'daily'
-                    ? 'Today’s Game'
+                    ? 'Daily Challenge'
                     : mode === 'challenge'
                       ? 'Challenge'
                       : 'Free Play'}
@@ -1250,13 +1269,19 @@ export default function StepSongless() {
                   </button>
                 </div>
               )}
+              <p className="text-center text-[11px] font-black uppercase tracking-[0.18em] text-[#3D4A63]">
+                Daily Challenge #{dailyEdition(localDay())} ·{' '}
+                {dailyDateLabel(localDay())}
+              </p>
               {ownDaily === null ? (
                 <button
                   type="button"
                   onClick={handleStartDaily}
-                  className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                  className="w-full cursor-pointer whitespace-nowrap rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
                 >
-                  {resumableDaily ? 'RESUME TODAY’S GAME' : 'PLAY TODAY’S GAME'}
+                  {resumableDaily
+                    ? 'RESUME DAILY CHALLENGE'
+                    : 'PLAY DAILY CHALLENGE'}
                 </button>
               ) : (
                 <div
@@ -1268,7 +1293,7 @@ export default function StepSongless() {
                         ✓
                       </span>
                       <span className="text-[17px] font-black text-[#0C1220]">
-                        Today&rsquo;s Challenge
+                        Daily Challenge
                       </span>
                     </span>
                     <span className="shrink-0 text-[17px] font-black tabular-nums text-[#0072CE]">
@@ -1301,8 +1326,8 @@ export default function StepSongless() {
                       'daily',
                       'songless_daily',
                       ownDaily !== null
-                        ? `I scored ${ownDaily.toLocaleString()} on today’s My Name Is… challenge. Think you can beat it?`
-                        : 'Today’s My Name Is… challenge is up — same five songs for everyone. How many can you name?'
+                        ? `I scored ${ownDaily.toLocaleString()} on Daily Challenge #${dailyEdition(localDay())} of My Name Is…. Think you can beat it?`
+                        : `Daily Challenge #${dailyEdition(localDay())} is up on My Name Is… — same five songs for everyone. How many can you name?`
                     )
                   }
                   className="shrink-0 cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
@@ -1739,7 +1764,7 @@ export default function StepSongless() {
               <div className="text-center">
                 {mode === 'daily' && (
                   <span className="mb-2 inline-block rounded-full bg-[#E9F4FC] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
-                    Today&rsquo;s Challenge
+                    Daily Challenge #{dailyEdition(runDay)}
                   </span>
                 )}
                 {mode === 'challenge' && (
@@ -1915,7 +1940,7 @@ export default function StepSongless() {
                         : 'text-[#3D4A63]'
                     }`}
                   >
-                    {v === 'today' ? 'Today’s Game' : 'All-Time'}
+                    {v === 'today' ? 'Daily Challenge' : 'All-Time'}
                   </button>
                 ))}
               </div>
@@ -1972,7 +1997,7 @@ export default function StepSongless() {
                           </div>
                           <span className="mt-3 inline-block rounded-full border-[1.5px] border-[#FFC72C] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFC72C]">
                             {isToday
-                              ? 'Today’s Challenge'
+                              ? 'Daily Challenge'
                               : 'You · All-Time'}
                           </span>
                           <div className="mt-4 text-5xl font-black tabular-nums text-white">

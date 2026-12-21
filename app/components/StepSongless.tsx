@@ -1577,8 +1577,22 @@ export default function StepSongless() {
                         onFocus={handleSearchFocus}
                         placeholder="Search the song title…"
                         aria-label="Search the song title"
-                        className="w-full rounded-xl bg-white/10 px-4 py-3 text-base font-semibold text-white outline-none placeholder:text-[#94B2CD]/70 focus:ring-2 focus:ring-[#0072CE]"
+                        className="w-full rounded-xl bg-white/10 py-3 pl-4 pr-11 text-base font-semibold text-white outline-none placeholder:text-[#94B2CD]/70 focus:ring-2 focus:ring-[#0072CE]"
                       />
+                      {query && (
+                        <button
+                          type="button"
+                          aria-label="Clear search"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setQuery('');
+                            searchRef.current?.focus();
+                          }}
+                          className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white transition hover:bg-white/20 active:scale-[0.95]"
+                        >
+                          ✕
+                        </button>
+                      )}
                       {matches.length > 0 && (
                         <div className="absolute inset-x-0 bottom-full z-10 mb-2 max-h-56 overflow-y-auto rounded-xl border border-white/10 bg-[#131830] shadow-[0_14px_30px_rgba(0,0,0,0.45)]">
                           {matches.map((m) => {

@@ -124,8 +124,9 @@
   .searchwrap{ position:relative; margin-top:16px; }
   .search{ width:100%; box-sizing:border-box; border:none; border-radius:12px;
     background:rgba(255,255,255,.1); color:#fff; font-size:16px; font-weight:600;
-    padding:13px 14px; outline:none; }
+    padding:13px 44px 13px 14px; outline:none; }
   .search::placeholder{ color:var(--mist); }
+  .clear-btn{ position:absolute; right:8px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; border:none; font-size:13px; line-height:1; cursor:pointer; align-items:center; justify-content:center; z-index:31; padding:0; }
   .matches{ position:absolute; left:0; right:0; bottom:calc(100% + 8px); z-index:30;
     background:#131830; border:1px solid rgba(255,255,255,.12); border-radius:12px;
     max-height:224px; overflow-y:auto; box-shadow:0 18px 40px rgba(12,18,32,.35); }
@@ -699,12 +700,17 @@ function renderGuess() {
     + (cap >= 30 ? " disabled" : "") + ">+ 1s</button></div>"
     + '<div class="chips">' + chips + "</div>"
     + '<div class="searchwrap"><div class="matches" id="matches" style="display:none"></div>'
-    + '<input class="search" id="guessInput" type="text" placeholder="Type a song title&hellip;" autocomplete="off"></div>'
+    + '<input class="search" id="guessInput" type="text" placeholder="Type a song title&hellip;" autocomplete="off"><button class="clear-btn" id="clearBtn" type="button" aria-label="Clear search" style="display:none">&#10005;</button></div>'
     + '<div class="playfoot"><span class="wrongtally" id="wrongTally">' + wrongLine + "</span>"
     + '<button class="btn-skip" onclick="skip()">Skip</button></div>'
     + "</div>";
   const input = document.getElementById("guessInput");
   input.addEventListener("input", renderMatches);
+  const clearBtn = document.getElementById("clearBtn");
+  if (clearBtn) {
+    clearBtn.addEventListener("mousedown", (e) => e.preventDefault());
+    clearBtn.addEventListener("click", () => { input.value = ""; renderMatches(); input.focus(); });
+  }
   input.addEventListener("focus", () => {
     setTimeout(() => input.scrollIntoView({ block: "end" }), 350);
     setTimeout(() => input.scrollIntoView({ block: "end" }), 750);
@@ -734,6 +740,8 @@ function renderMatches() {
   const input = document.getElementById("guessInput");
   const box = document.getElementById("matches");
   if (!input || !box) return;
+  const cb = document.getElementById("clearBtn");
+  if (cb) cb.style.display = input.value ? "flex" : "none";
   const q = input.value.trim().toLowerCase();
   if (!q) { box.style.display = "none"; box.innerHTML = ""; return; }
   const hits = SONGS.filter((x) => x.t.toLowerCase().includes(q))

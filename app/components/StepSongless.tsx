@@ -830,13 +830,13 @@ export default function StepSongless() {
   // (Mark, Dec 20, 2026): once the keyboard's animation
   // settles, center the field in what's left of the screen.
   const handleSearchFocus = () => {
-    const center = () =>
+    const settle = () =>
       searchRef.current?.scrollIntoView({
         behavior: 'smooth',
-        block: 'center',
+        block: 'end',
       });
-    window.setTimeout(center, 350);
-    window.setTimeout(center, 750);
+    window.setTimeout(settle, 350);
+    window.setTimeout(settle, 750);
   };
 
   const lastResult = results[results.length - 1];
@@ -1015,7 +1015,7 @@ export default function StepSongless() {
                   onClick={handleStartDaily}
                   className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
                 >
-                  {resumableDaily ? 'RESUME TODAY’S CHALLENGE' : 'PLAY TODAY’S CHALLENGE'}
+                  {resumableDaily ? 'RESUME TODAY’S GAME' : 'PLAY TODAY’S GAME'}
                 </button>
               ) : (
                 <div
@@ -1170,7 +1170,7 @@ export default function StepSongless() {
 
               {phase === 'guess' && (
                 <div
-                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
+                  className={`rounded-2xl bg-[#0C1220] p-5 ${CARD_SHADOW} space-y-5`}
                 >
                   {/* Play row: a wide pill that names the clip
                       length, plus the +1s extension (Mark, Dec
@@ -1217,22 +1217,24 @@ export default function StepSongless() {
                       onClick={extendClip}
                       disabled={clipLen >= 30}
                       aria-label="Hear one more second"
-                      className="h-14 shrink-0 cursor-pointer rounded-full border-2 border-slate-200 px-5 text-base font-black text-[#0C1220] transition hover:bg-slate-50 active:scale-[0.98] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
+                      className="h-14 shrink-0 cursor-pointer rounded-full border-2 border-white/20 px-5 text-base font-black text-white transition hover:bg-white/10 active:scale-[0.98] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
                     >
                       + 1s
                     </button>
                   </div>
                   <div>
-                    <div className="text-[26px] font-black leading-none tabular-nums text-[#0C1220]">
+                    <div className="text-[26px] font-black leading-none tabular-nums text-white">
                       {currentPoints.toLocaleString()}
-                      <span className="ml-1.5 text-sm font-black text-[#3D4A63]">
+                      <span className="ml-1.5 text-sm font-black text-[#94B2CD]">
                         pts
                       </span>
                     </div>
-                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full rounded-full bg-[#0072CE] transition-[width] duration-100"
+                        className="h-full rounded-full transition-[width] duration-100"
                         style={{
+                          background:
+                            'linear-gradient(90deg, #FFAA28, #35B6FF)',
                           width: `${Math.min(
                             100,
                             (Math.max(0, playhead - clipStart) / 30) *
@@ -1241,7 +1243,7 @@ export default function StepSongless() {
                         }}
                       />
                     </div>
-                    <div className="mt-1 flex justify-between text-[11px] font-bold tabular-nums text-[#3D4A63]">
+                    <div className="mt-1 flex justify-between text-[11px] font-bold tabular-nums text-[#94B2CD]">
                       <span>
                         {Math.max(0, playhead - clipStart).toFixed(1)}s
                       </span>
@@ -1264,8 +1266,8 @@ export default function StepSongless() {
                             current
                               ? 'bg-[#0072CE] text-white'
                               : unlocked
-                                ? 'bg-[#E9F4FC] text-[#0072CE]'
-                                : 'cursor-pointer bg-slate-100 text-[#3D4A63] hover:bg-slate-200 active:scale-[0.98]'
+                                ? 'bg-white/15 text-white'
+                                : 'cursor-pointer bg-white/5 text-[#94B2CD] hover:bg-white/10 active:scale-[0.98]'
                           }`}
                         >
                           <span className="block text-[13px] font-black tabular-nums leading-tight">
@@ -1273,7 +1275,9 @@ export default function StepSongless() {
                           </span>
                           <span
                             className={`block text-[10px] font-bold tabular-nums leading-tight ${
-                              current ? 'text-[#D6EBFA]' : 'text-[#3D4A63]'
+                              current
+                                ? 'text-[#D6EBFA]'
+                                : 'text-[#94B2CD]'
                             }`}
                           >
                             {s.points.toLocaleString()}
@@ -1283,45 +1287,51 @@ export default function StepSongless() {
                     })}
                   </div>
 
-                  {/* Guess search */}
+                  {/* Guess search — the matches float above
+                      the field, bottom-anchored, so the
+                      on-screen keyboard can never cover them
+                      (Mark, Dec 20, 2026: the type-ahead sat
+                      under the keyboard). */}
                   <div className="space-y-2">
-                    <input
-                      ref={searchRef}
-                      type="text"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      onFocus={handleSearchFocus}
-                      placeholder="Search the song title…"
-                      aria-label="Search the song title"
-                      className="w-full rounded-xl bg-slate-100 px-4 py-3 text-base font-semibold text-[#0C1220] outline-none placeholder:text-[#3D4A63]/60 focus:ring-2 focus:ring-[#0072CE]"
-                    />
-                    {matches.length > 0 && (
-                      <div className="max-h-56 overflow-y-auto rounded-xl border border-black/5">
-                        {matches.map((m) => {
-                          const wrong = wrongIds.includes(m.id);
-                          return (
-                            <button
-                              key={m.id}
-                              type="button"
-                              disabled={wrong}
-                              onClick={() => handleGuess(m)}
-                              className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] font-semibold transition ${
-                                wrong
-                                  ? 'bg-rose-50 text-rose-400 line-through'
-                                  : 'cursor-pointer bg-white text-[#0C1220] hover:bg-[#E9F4FC] active:bg-[#E9F4FC]'
-                              }`}
-                            >
-                              <span className="min-w-0">{m.title}</span>
-                              <span className="shrink-0 text-xs font-bold text-[#3D4A63]">
-                                {m.album}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                    <div className="relative">
+                      <input
+                        ref={searchRef}
+                        type="text"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        onFocus={handleSearchFocus}
+                        placeholder="Search the song title…"
+                        aria-label="Search the song title"
+                        className="w-full rounded-xl bg-white/10 px-4 py-3 text-base font-semibold text-white outline-none placeholder:text-[#94B2CD]/70 focus:ring-2 focus:ring-[#0072CE]"
+                      />
+                      {matches.length > 0 && (
+                        <div className="absolute inset-x-0 bottom-full z-10 mb-2 max-h-56 overflow-y-auto rounded-xl border border-white/10 bg-[#131830] shadow-[0_14px_30px_rgba(0,0,0,0.45)]">
+                          {matches.map((m) => {
+                            const wrong = wrongIds.includes(m.id);
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                disabled={wrong}
+                                onClick={() => handleGuess(m)}
+                                className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] font-semibold transition ${
+                                  wrong
+                                    ? 'bg-rose-500/10 text-rose-300 line-through'
+                                    : 'cursor-pointer text-white hover:bg-white/10 active:bg-white/10'
+                                }`}
+                              >
+                                <span className="min-w-0">{m.title}</span>
+                                <span className="shrink-0 text-xs font-bold text-[#94B2CD]">
+                                  {m.album}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                     {wrongTotal > 0 && (
-                      <div className="text-right text-xs font-black tabular-nums text-rose-500">
+                      <div className="text-right text-xs font-black tabular-nums text-rose-400">
                         Wrong guesses −
                         {(WRONG_GUESS_COST * wrongIds.length).toLocaleString()}
                       </div>
@@ -1331,7 +1341,7 @@ export default function StepSongless() {
                   <button
                     type="button"
                     onClick={handleSkip}
-                    className="w-full cursor-pointer rounded-xl bg-slate-100 py-3 text-sm font-black text-[#3D4A63] transition hover:bg-slate-200 active:scale-[0.98]"
+                    className="w-full cursor-pointer rounded-xl bg-white/5 py-3 text-sm font-black text-[#94B2CD] transition hover:bg-white/10 active:scale-[0.98]"
                   >
                     Skip
                   </button>

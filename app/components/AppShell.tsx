@@ -121,15 +121,19 @@ export default function AppShell({
   // the sheet closes, otherwise it snaps back. One shared drag
   // offset — only one sheet can be open at a time.
   const sheetDragStartY = useRef<number | null>(null);
+  const sheetDragStartScroll = useRef(0);
   const [sheetDragY, setSheetDragY] = useState(0);
   const sheetDragHandlers = (close: () => void) => ({
     onTouchStart: (e: React.TouchEvent) => {
       sheetDragStartY.current = e.touches[0].clientY;
+      sheetDragStartScroll.current =
+        (e.currentTarget as HTMLElement).scrollTop ?? 0;
     },
     onTouchMove: (e: React.TouchEvent) => {
       if (sheetDragStartY.current === null) return;
+      if (sheetDragStartScroll.current > 0) return;
       const dy = e.touches[0].clientY - sheetDragStartY.current;
-      if (dy > 0) setSheetDragY(dy);
+      setSheetDragY(dy > 0 ? dy : 0);
     },
     onTouchEnd: () => {
       if (sheetDragY > 90) close();
@@ -478,12 +482,13 @@ export default function AppShell({
         </div>
       </footer>
 
-      {/* MORE SHEET — the bottom bar's full destination list
-          (Nav B, Mark, Dec 20, 2026). Replaces the hamburger
-          drawer: same destinations and gates as the dashboard
-          grid and the old menu, as plain rows in a bottom
-          sheet, with a compact account block on top and Help
-          at the foot. */}
+      {/* MORE SHEET — rethought (Mark, Dec 20, 2026): the tab
+          bar, the Games sheet, the dashboard, and the header
+          avatar already cover Sort, My List, both games, the
+          Leaderboard, and the account — More carries only
+          what's left: Refine, Sweater Thread, Weezerverse,
+          Fan Friends, Shareables, and Help. Swipe down
+          anywhere on the sheet to dismiss it. */}
       {menuOpen && (
         <div className="fixed inset-0 z-50 animate-in fade-in duration-200">
           <div
@@ -491,13 +496,11 @@ export default function AppShell({
             className="absolute inset-0 bg-slate-950/40"
           />
           <div
+            {...sheetDragHandlers(closeMenu)}
             style={sheetDragStyle}
             className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
           >
-            <div
-              {...sheetDragHandlers(closeMenu)}
-              className="relative px-5 pt-2.5"
-            >
+            <div className="relative px-5 pt-2.5">
               <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
               <button
                 type="button"
@@ -509,73 +512,8 @@ export default function AppShell({
               </button>
             </div>
             <div className="px-5 pb-8 pt-3">
-              {userId ? (
-                <div className="pb-1">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-lg font-black text-slate-950">
-                      {userProfile?.displayName ||
-                        (userProfile?.username
-                          ? `@${userProfile.username}`
-                          : 'Guest')}
-                    </h3>
-                    {userProfile?.displayName &&
-                      userProfile?.username && (
-                        <p className="text-[13px] font-medium text-slate-500">
-                          @{userProfile.username}
-                        </p>
-                      )}
-                  </div>
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      onClick={() => {
-                        closeMenu();
-                        openAccountDrawer();
-                      }}
-                      className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-center text-xs font-black text-slate-800 transition-colors hover:bg-slate-200"
-                    >
-                      Account &amp; Profile
-                    </button>
-                    {!isShell && (
-                      <button
-                        onClick={() => {
-                          closeMenu();
-                          handleSignOut();
-                        }}
-                        className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-center text-xs font-black text-rose-600 transition-colors hover:bg-slate-200"
-                      >
-                        Sign Out
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                !loadingUser && (
-                  <div className="flex gap-2 pb-1">
-                    <button
-                      onClick={() => {
-                        closeMenu();
-                        navigateTo('login', 'signup');
-                      }}
-                      className="flex-1 cursor-pointer rounded-xl bg-[#0072CE] py-2.5 text-center text-xs font-black text-white transition-colors hover:bg-blue-600"
-                    >
-                      Create An Account
-                    </button>
-                    <button
-                      onClick={() => {
-                        closeMenu();
-                        navigateTo('login', 'login');
-                      }}
-                      className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-center text-xs font-black text-slate-800 transition-colors hover:bg-slate-200"
-                    >
-                      Sign In
-                    </button>
-                  </div>
-                )
-              )}
-
               <div className="divide-y divide-slate-100">
                 {[
-                  { label: 'Sort', step: 'triage' as AppStep },
                   {
                     label: 'Refine',
                     step: 'rank_buckets' as AppStep,
@@ -583,19 +521,11 @@ export default function AppShell({
                     unlockHint: "Unlocks once you've rated a song",
                   },
                   {
-                    label: 'My Rankings',
-                    step: 'final' as AppStep,
-                    disabled: !progress.isMasterUnlocked,
-                    unlockHint: 'Unlocks after Refine',
-                  },
-                  {
                     label: 'Sweater Thread',
                     step: 'wrapped' as AppStep,
                     disabled: !progress.isWrappedUnlocked,
                     unlockHint: 'Unlocks after Refine',
                   },
-                  { label: 'The Game', step: 'lore' as AppStep },
-                  { label: 'My Name Is…', step: 'songless' as AppStep },
                   { label: 'Weezerverse', step: 'fan_stats' as AppStep },
                   ...(userId
                     ? [{ label: 'Fan Friends', step: 'friends' as AppStep }]
@@ -621,36 +551,11 @@ export default function AppShell({
                       <span className="text-right text-[11px] font-bold text-slate-400">
                         {item.unlockHint}
                       </span>
-                    ) : item.step === 'lore' && !shackComplete ? (
-                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
-                        {shackRoundsPlayed === 0 ? 'Play!' : 'Next round'}
-                      </span>
                     ) : (
                       <span className="text-slate-300">›</span>
                     )}
                   </button>
                 ))}
-                <button
-                  onClick={() => {
-                    closeMenu();
-                    try {
-                      window.sessionStorage.setItem(
-                        'weezer:open-leaderboard',
-                        '1'
-                      );
-                    } catch {
-                      /* private mode */
-                    }
-                    window.dispatchEvent(
-                      new CustomEvent('weezer:open-leaderboard')
-                    );
-                    navigateTo('lore');
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220]"
-                >
-                  <span>Leaderboard</span>
-                  <span className="text-slate-300">›</span>
-                </button>
               </div>
 
               <button
@@ -669,7 +574,6 @@ export default function AppShell({
           </div>
         </div>
       )}
-
       {/* GAMES SHEET — the bottom bar's Games tab: the two
           games, nothing else. */}
       {gamesOpen && (
@@ -679,13 +583,11 @@ export default function AppShell({
             className="absolute inset-0 bg-slate-950/40"
           />
           <div
+            {...sheetDragHandlers(() => setGamesOpen(false))}
             style={sheetDragStyle}
             className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
           >
-            <div
-              {...sheetDragHandlers(() => setGamesOpen(false))}
-              className="relative px-5 pt-2.5"
-            >
+            <div className="relative px-5 pt-2.5">
               <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
               <button
                 type="button"

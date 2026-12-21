@@ -117,30 +117,60 @@ export default function AppShell({
   const closeMenu = () => setMenuOpen(false);
 
   // SWIPE-DOWN-TO-DISMISS for the bottom sheets (Mark, Dec 20,
-  // 2026): drag from the sheet's handle/header zone; past ~90px
-  // the sheet closes, otherwise it snaps back. One shared drag
-  // offset — only one sheet can be open at a time.
-  const sheetDragStartY = useRef<number | null>(null);
-  const sheetDragStartScroll = useRef(0);
+  // 2026). Native non-passive listeners, not React props: with
+  // React's passive touch handling the browser claimed the
+  // gesture for scrolling and fired touchcancel, so the drag
+  // only worked intermittently. Here a downward drag starting
+  // at the sheet's scroll top is preventDefault-ed, follows
+  // the finger, and past ~90px the sheet closes; otherwise it
+  // snaps back. One shared panel ref — only one sheet can be
+  // open at a time.
   const [sheetDragY, setSheetDragY] = useState(0);
-  const sheetDragHandlers = (close: () => void) => ({
-    onTouchStart: (e: React.TouchEvent) => {
-      sheetDragStartY.current = e.touches[0].clientY;
-      sheetDragStartScroll.current =
-        (e.currentTarget as HTMLElement).scrollTop ?? 0;
-    },
-    onTouchMove: (e: React.TouchEvent) => {
-      if (sheetDragStartY.current === null) return;
-      if (sheetDragStartScroll.current > 0) return;
-      const dy = e.touches[0].clientY - sheetDragStartY.current;
-      setSheetDragY(dy > 0 ? dy : 0);
-    },
-    onTouchEnd: () => {
-      if (sheetDragY > 90) close();
-      sheetDragStartY.current = null;
+  const sheetDragYRef = useRef(0);
+  const sheetPanelRef = useRef<HTMLDivElement | null>(null);
+  const sheetCloseRef = useRef<() => void>(() => {});
+  sheetCloseRef.current = gamesOpen
+    ? () => setGamesOpen(false)
+    : closeMenu;
+  useEffect(() => {
+    const el = sheetPanelRef.current;
+    if (!el || (!menuOpen && !gamesOpen)) return;
+    let startY = 0;
+    let startScroll = 0;
+    let dragging = false;
+    const onStart = (e: TouchEvent) => {
+      startY = e.touches[0].clientY;
+      startScroll = el.scrollTop;
+      dragging = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      const dy = e.touches[0].clientY - startY;
+      if (startScroll <= 0 && dy > 0) {
+        dragging = true;
+        e.preventDefault();
+        sheetDragYRef.current = dy;
+        setSheetDragY(dy);
+      }
+    };
+    const onEnd = () => {
+      if (dragging && sheetDragYRef.current > 90) {
+        sheetCloseRef.current();
+      }
+      dragging = false;
+      sheetDragYRef.current = 0;
       setSheetDragY(0);
-    },
-  });
+    };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+  }, [menuOpen, gamesOpen]);
   const sheetDragStyle = sheetDragY
     ? { transform: `translateY(${sheetDragY}px)` }
     : undefined;
@@ -500,9 +530,9 @@ export default function AppShell({
             className="absolute inset-0 bg-slate-950/40"
           />
           <div
-            {...sheetDragHandlers(closeMenu)}
+            ref={sheetPanelRef}
             style={sheetDragStyle}
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
           >
             <div className="relative px-5 pt-2.5">
               <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
@@ -587,9 +617,9 @@ export default function AppShell({
             className="absolute inset-0 bg-slate-950/40"
           />
           <div
-            {...sheetDragHandlers(() => setGamesOpen(false))}
+            ref={sheetPanelRef}
             style={sheetDragStyle}
-            className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
+            className="absolute inset-x-0 bottom-0 overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
           >
             <div className="relative px-5 pt-2.5">
               <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />

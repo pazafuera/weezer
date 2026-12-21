@@ -917,6 +917,20 @@ export default function StepSongless() {
                 )}
               </button>
             </div>
+          ) : phase === 'guess' || phase === 'reveal' ? (
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Back"
+                onClick={exitToStart}
+                className="absolute left-0 top-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
+              >
+                ✕
+              </button>
+              <h1 className="text-center text-[40px] font-black leading-none tracking-tight text-[#0C1220]">
+                My Name Is…
+              </h1>
+            </div>
           ) : (
             <div className="flex items-center justify-between gap-3">
               <button
@@ -1132,15 +1146,15 @@ export default function StepSongless() {
           {(phase === 'guess' || phase === 'reveal') && song && (
             <>
               {/* Round progress */}
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
+              <div>
+                <p className="text-center text-[13px] font-bold uppercase tracking-[0.18em] text-[#3D4A63]">
                   Song {roundIdx + 1} of {runSongs.length}
-                </span>
-                <span className="flex gap-1.5">
+                </p>
+                <div className="mt-2.5 flex gap-2">
                   {runSongs.map((s, i) => (
                     <span
                       key={s.id}
-                      className={`h-2 w-6 rounded-full ${
+                      className={`h-3 flex-1 rounded-full ${
                         i < roundIdx
                           ? 'bg-[#0072CE]'
                           : i === roundIdx
@@ -1149,19 +1163,19 @@ export default function StepSongless() {
                       }`}
                     />
                   ))}
-                </span>
+                </div>
               </div>
-              <div className="flex items-baseline justify-between text-xs font-bold text-[#3D4A63]">
+              <div className="flex items-baseline justify-between text-[13px] font-medium text-[#3D4A63]">
                 <span>
-                  Your score ·{' '}
-                  <span className="font-black tabular-nums text-[#0C1220]">
+                  Your score •{' '}
+                  <span className="font-bold tabular-nums text-[#0C1220]">
                     {score.toLocaleString()}
                   </span>
                 </span>
                 {dailyTop && (
                   <span>
-                    Today&rsquo;s high score ·{' '}
-                    <span className="font-black tabular-nums text-[#0C1220]">
+                    Today&rsquo;s high score •{' '}
+                    <span className="font-bold tabular-nums text-[#0C1220]">
                       {dailyTop.score.toLocaleString()}
                     </span>
                   </span>

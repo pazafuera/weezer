@@ -28,6 +28,7 @@ export default function AppShell({
   fullBleed?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
   const [accountDrawerOpen, setAccountDrawerOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [bucketsOpen, setBucketsOpen] = useState(false);
@@ -165,6 +166,7 @@ export default function AppShell({
   // fights a flow that needs an overlay up.
   useEffect(() => {
     setMenuOpen(false);
+    setGamesOpen(false);
     setHelpOpen(false);
     setBucketsOpen(false);
     setAccountDrawerOpen(false);
@@ -176,16 +178,17 @@ export default function AppShell({
   // above all three: while it's open, this handler stands down
   // and lets the drawer's handler take the key).
   useEffect(() => {
-    if (!menuOpen && !helpOpen && !bucketsOpen) return;
+    if (!menuOpen && !gamesOpen && !helpOpen && !bucketsOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || accountDrawerOpen) return;
       if (bucketsOpen) setBucketsOpen(false);
       else if (helpOpen) setHelpOpen(false);
+      else if (gamesOpen) setGamesOpen(false);
       else if (menuOpen) setMenuOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen, helpOpen, bucketsOpen, accountDrawerOpen]);
+  }, [menuOpen, gamesOpen, helpOpen, bucketsOpen, accountDrawerOpen]);
 
   // UNIFIED PROGRESSION STATE — one rule shared with dashboard, navigateTo, URL guard.
   const progress = getProgressState(triageMap, masterList);
@@ -334,184 +337,6 @@ export default function AppShell({
   const shackRoundsPlayed = fanhoodGamesPlayed(fanhood);
   const shackComplete = shackRoundsPlayed >= TOTAL_GAMES;
 
-  // One nav row. Rows share one uniform height (py-4 = 48px at
-  // the text-xs line height) and touch — no gap between rows.
-  // Inactive rows are inset rounded shapes; the current step is
-  // marked by a pale blue tint (#E0F2FE, the app's
-  // progress-track blue) with brand-blue text, worn as a
-  // full-width square-cornered rectangle in the same shape
-  // language as the section header bands: it bleeds edge to
-  // edge through the nav's p-2 (-mx-2 out, horizontal padding
-  // grown from px-3.5 to px-[22px] so the text does not move).
-  // The active branch's w-full is load-bearing: without it the
-  // button shrink-wraps to its label and the tint wraps the
-  // text instead of spanning the flyout.
-  // There are no arrow indicators anywhere in the menu.
-  const renderNavButton = (item: NavItem) => {
-    const opensBoard = item.step === 'lore' && shackComplete;
-    const isActive = step === item.step && !opensBoard;
-    const isDisabled = item.disabled;
-
-    return (
-      <button
-        key={item.label}
-        disabled={isDisabled}
-        onClick={() => {
-          if (!isDisabled) {
-            closeMenu();
-            if (opensBoard) {
-              // Flag first (a fresh mount of the lore step reads
-              // it), then the event (an already-mounted lore step
-              // hears it), then navigate.
-              try {
-                window.sessionStorage.setItem(
-                  'weezer:open-leaderboard',
-                  '1'
-                );
-              } catch {
-                /* private mode — the event path still works */
-              }
-              window.dispatchEvent(
-                new CustomEvent('weezer:open-leaderboard')
-              );
-            }
-            navigateTo(item.step);
-          }
-        }}
-        className={`flex items-center justify-between py-4 text-xs font-black transition-all ${
-          isDisabled
-            ? 'w-full px-3.5 rounded-xl opacity-40 cursor-not-allowed text-slate-400 bg-slate-50'
-            : isActive
-            ? 'w-full -mx-2 px-[22px] bg-[#E0F2FE] text-[#0072CE] cursor-pointer'
-            : 'w-full px-3.5 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer'
-        }`}
-      >
-        <span>{item.label}</span>
-
-        {/* A locked row states its unlock condition (UAT P-1b):
-            quiet right-side small text, so the row's uniform
-            height is untouched — a greyed row with no reason was
-            half of the "stuck" feeling the guard notice (P-1a)
-            explains after the fact; this prevents it. */}
-        {isDisabled && item.unlockHint && (
-          <span className="text-[10px] font-bold text-slate-400 text-right">
-            {item.unlockHint}
-          </span>
-        )}
-
-        {/* Fan Friends carries two counts: the highlighted pill
-            is the ACTIVE friends count (friendsList is loaded
-            with status='accepted' only); the amber pill keeps
-            the pending-requests signal next to it. On the active
-            row the count pill goes white — its usual blue-100
-            would merge into the row's pale #E0F2FE tint. The
-            amber pill contrasts with the tint as-is. */}
-        {item.step === 'friends' &&
-          (activeFriendsCount > 0 || pendingRequestsCount > 0) && (
-            <span className="flex items-center gap-1.5">
-              {activeFriendsCount > 0 && (
-                <span
-                  className={`${
-                    isActive ? 'bg-white' : 'bg-blue-100'
-                  } text-[#0072CE] border border-blue-200 font-black text-[10px] px-2 py-0.5 rounded-full`}
-                >
-                  {activeFriendsCount}
-                </span>
-              )}
-              {pendingRequestsCount > 0 && (
-                <span className="bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 rounded-full">
-                  {pendingRequestsCount}
-                </span>
-              )}
-            </span>
-          )}
-
-        {/* The Shack row's pill (owner, Nov 9, 2026): amber
-            while there's a round to play — Play! before the
-            first, Next round while any remain — and the blue
-            Leaderboard pill once all five are in, when the row
-            itself lands on the board. */}
-        {item.step === 'lore' && !isDisabled && !shackComplete && (
-          <span className="bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 rounded-full">
-            {shackRoundsPlayed === 0 ? 'Play!' : 'Next round'}
-          </span>
-        )}
-        {item.step === 'lore' && !isDisabled && shackComplete && (
-          <span className="bg-[#0072CE] text-white font-black text-[10px] px-2 py-0.5 rounded-full">
-            Leaderboard
-          </span>
-        )}
-      </button>
-    );
-  };
-
-  // Menu sections — flat groups under full-size headers, each
-  // header carried in a full-width background band, no boxes.
-  // The header matches the guest card's headline in size
-  // and weight (text-xs font-black — "Why Bother creating an
-  // account?" carries text-xs font-black text-amber-950; here
-  // the ink is white on the band's solid brand blue). "The
-  // Ranking Project" holds the sorting flow (How It Works, Sort,
-  // Refine, My Rankings); "My Fanhood Unraveled" holds the fan
-  // destinations (Dashboard, Sweater Thread, Global Fan Stats,
-  // Fan Friends, Shareables). A section renders identically
-  // wherever it sits; only the sections' order changes: the
-  // Ranking Project leads while sorting or refinement is
-  // unfinished and drops below My Fanhood Unraveled once both
-  // are complete.
-  const renderNavSection = (title: string, items: NavItem[]) => {
-    if (items.length === 0) return null;
-
-    return (
-      <div key={title} className="mt-6 first:mt-0">
-        {/* The header sits IN a full-width band: a solid
-            brand-blue strip (Variant D, Nov 6, 2026 — #0072CE,
-            white text) that bleeds edge to edge through the
-            nav's p-2 (-mx-2 out, px-2 back in, so the header
-            text keeps its px-3.5 alignment with the rows). The
-            band's edge is the section delineation — it replaced
-            the separator hairlines that used to precede each
-            header. Solid blue is deliberate: the active row
-            keeps its pale #E0F2FE wash, and band and current
-            page no longer share a color. Spacing: mt-6 on the
-            section wrapper is the air ABOVE the band (the
-            largest gap in the nav; the first section needs
-            none — the panel above it carries its own margin and
-            the nav's p-2 tops it). Inside the band the text
-            gets py-2; below the band, the first row's own py-4
-            is all that separates the header text from the first
-            row's text — still the tightest gap. Rows inside
-            carry no gap at all (see renderNavButton). */}
-        <div className="-mx-2 bg-[#0072CE] px-2">
-          <p className="px-3.5 py-2 text-xs font-black uppercase tracking-[0.08em] text-white">
-            {title}
-          </p>
-        </div>
-        <div>{items.map((item) => renderNavButton(item))}</div>
-      </div>
-    );
-  };
-
-  // The game stands in its own section (owner, Nov 9,
-  // 2026) — its own band sets it apart from both the
-  // ranking project and the fanhood destinations — but
-  // it never sits above the leading section: the ranking
-  // project still leads until it's complete, then
-  // fanhood does (owner correction, Nov 9, 2026).
-  const orderedSections = (
-    rankingProjectComplete
-      ? [
-          { title: 'My Fanhood Unraveled', items: fanhoodGroupItems },
-          { title: 'The Game', items: gameGroupItems },
-          { title: 'The Ranking Project', items: rankingGroupItems },
-        ]
-      : [
-          { title: 'The Ranking Project', items: rankingGroupItems },
-          { title: 'The Game', items: gameGroupItems },
-          { title: 'My Fanhood Unraveled', items: fanhoodGroupItems },
-        ]
-  ).filter((section) => section.items.length > 0);
-
   return (
     /* The shell carries the poster backdrop now (the Nov 5
        foundation move): flat #DCEEF8 with the dashboard's halftone
@@ -530,17 +355,17 @@ export default function AppShell({
       }}
     >
       {/* WEEZER BLUE TOP HEADER (SCALED UP FOR DESKTOP) */}
-      <header className="bg-[#0072CE] border-b border-blue-600 sticky top-0 z-30 shadow-md">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 lg:h-16 flex items-center justify-between">
           <button
             onClick={() => navigateTo(userId ? 'dashboard' : 'splash')}
             className="flex items-center gap-2.5 lg:gap-3 text-left cursor-pointer group"
           >
-            <div className="w-8 h-8 lg:w-9 lg:h-9 bg-white text-[#0072CE] rounded-xl flex items-center justify-center shadow-xs group-hover:bg-blue-50 transition-colors">
-              <FlyingWIcon className="w-5 h-5 lg:w-6 lg:h-6 text-[#0072CE]" />
+            <div className="w-8 h-8 lg:w-9 lg:h-9 bg-[#0072CE] text-white rounded-xl flex items-center justify-center shadow-xs group-hover:bg-blue-50 transition-colors">
+              <FlyingWIcon className="w-5 h-5 lg:w-6 lg:h-6 text-white" />
             </div>
             <div>
-              <span className="text-[17px] lg:text-xl font-black tracking-tight text-white block leading-none">
+              <span className="text-[17px] lg:text-xl font-black tracking-tight text-[#0C1220] block leading-none">
                 Ranking Weezer
               </span>
             </div>
@@ -562,7 +387,7 @@ export default function AppShell({
                 onClick={openAccountDrawer}
                 aria-label="Account & Profile"
                 title="Account & Profile"
-                className="w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center rounded-xl bg-white text-[#0072CE] font-black text-sm shadow-xs hover:bg-blue-50 transition-colors cursor-pointer"
+                className="w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center rounded-full bg-[#0072CE] text-white font-black text-sm shadow-xs hover:bg-blue-600 transition-colors cursor-pointer"
               >
                 {userProfile?.displayName
                   ? userProfile.displayName.charAt(0).toUpperCase()
@@ -572,25 +397,6 @@ export default function AppShell({
               </button>
             )}
 
-            <button
-              onClick={() => setMenuOpen(true)}
-              className="w-9 h-9 lg:w-10 lg:h-10 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-              aria-label="Open Navigation Menu"
-            >
-              <svg
-                className="w-5 h-5 lg:w-6 lg:h-6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-                />
-              </svg>
-            </button>
           </div>
         </div>
         {/* SAVE INDICATOR (durability overhaul, Nov 7): a slim
@@ -647,236 +453,337 @@ export default function AppShell({
         </div>
       </footer>
 
-      {/* SLIDE-OVER DRAWER */}
+      {/* MORE SHEET — the bottom bar's full destination list
+          (Nav B, Mark, Dec 20, 2026). Replaces the hamburger
+          drawer: same destinations and gates as the dashboard
+          grid and the old menu, as plain rows in a bottom
+          sheet, with a compact account block on top and Help
+          at the foot. */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 animate-in fade-in duration-200">
           <div
             onClick={closeMenu}
-            className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
+            className="absolute inset-0 bg-slate-950/40"
           />
-
-          <div className="relative w-full max-w-xs bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col overflow-y-auto z-10 animate-in slide-in-from-right duration-300">
-            <div>
-              <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 bg-[#0072CE] text-white rounded-lg flex items-center justify-center">
-                    <FlyingWIcon className="w-4 h-4 text-white" />
+          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300">
+            <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300" />
+            <div className="px-5 pb-8 pt-3">
+              {userId ? (
+                <div className="flex items-center justify-between gap-3 pb-1">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#0072CE]">
+                      My Name Is...
+                    </p>
+                    <h3 className="mt-0.5 truncate text-xl font-black text-slate-950">
+                      {userProfile?.displayName ||
+                        (userProfile?.username
+                          ? `@${userProfile.username}`
+                          : 'Guest')}
+                    </h3>
                   </div>
-                  <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                    Menu
-                  </span>
-                </div>
-
-                <button
-                  onClick={closeMenu}
-                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
-                  aria-label="Close Menu"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {userId && (
-                <>
-                  <div className="mx-4 mt-4 px-1 py-1 flex items-center justify-between">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-[#0072CE] block">
-                        My Name Is...
-                      </span>
-                      <h3 className="text-xl font-black text-slate-950 truncate mt-1">
-                        {userProfile?.displayName ||
-                          (userProfile?.username
-                            ? `@${userProfile.username}`
-                            : 'Guest')}
-                      </h3>
-                    </div>
-                    {/* A shell has no sign-out (owner, Nov 9,
-                        2026): signing out would strand the
-                        name-only account. Upgrading is the exit. */}
+                  <div className="flex shrink-0 items-center gap-3">
+                    <button
+                      onClick={() => {
+                        closeMenu();
+                        openAccountDrawer();
+                      }}
+                      className="cursor-pointer rounded-full bg-slate-100 px-3.5 py-2 text-[11px] font-black text-slate-800 transition-colors hover:bg-slate-200"
+                    >
+                      Account &amp; Profile
+                    </button>
                     {!isShell && (
                       <button
                         onClick={() => {
                           closeMenu();
                           handleSignOut();
                         }}
-                        className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer ml-3 shrink-0"
+                        className="cursor-pointer text-[11px] font-bold text-rose-600 hover:underline"
                       >
                         Sign Out
                       </button>
                     )}
                   </div>
-
-                  {isShell && (
-                    <p className="mx-4 mt-1 text-[11px] font-bold leading-snug text-[#3D4A63]">
-                      Name-only account — no email yet. Add one in
-                      Account &amp; Profile so you don&rsquo;t lose
-                      your standing.
-                    </p>
-                  )}
-
-                  <button
-                    onClick={() => {
-                      closeMenu();
-                      openAccountDrawer();
-                    }}
-                    className="mx-4 mt-1 mb-1 w-[calc(100%-2rem)] flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black py-2.5 rounded-xl transition-colors cursor-pointer"
-                  >
-                    <span aria-hidden="true">👤</span>
-                    <span>Account & Profile</span>
-                  </button>
-
-                  <div className="mx-4 my-3 p-[15px] bg-white border border-slate-200 rounded-[28px] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <button
-                        onClick={() => {
-                          closeMenu();
-                          navigateTo('friends');
-                        }}
-                        className="text-xs font-black text-[#0072CE] hover:underline cursor-pointer"
-                      >
-                        Fan Friends
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          closeMenu();
-                          navigateTo('friends');
-                        }}
-                        className="bg-blue-100 hover:bg-blue-200 text-[#0072CE] text-[10px] font-black px-2.5 py-0.5 rounded-full border border-blue-200 transition-colors cursor-pointer"
-                      >
-                        {activeFriendsCount} {activeFriendsCount === 1 ? 'Friend' : 'Friends'}
-                      </button>
-                    </div>
-
-                    {pendingRequestsCount > 0 && (
-                      <button
-                        onClick={() => {
-                          closeMenu();
-                          navigateTo('friends');
-                        }}
-                        className="w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded-xl p-2.5 flex items-center justify-between transition-colors cursor-pointer text-left mt-1"
-                      >
-                        <span className="text-[11px] font-black">
-                          {pendingRequestsCount} Pending Invite{pendingRequestsCount > 1 ? 's' : ''}
-                        </span>
-                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
-
-              {/* The two signed-out cards below are auth offers,
-                  so they wait for auth to settle: while the boot
-                  is still running (loadingUser) userId is null for
-                  EVERYONE, and a signed-in user opening the menu
-                  in that window was offered Sign In / Create An
-                  Account — the same wrong-offer trap as the
-                  splash's (Nov 7, 2026). Neither card renders
-                  until the boot lands; the nav under them is
-                  auth-free and stays. */}
-              {!userId && !loadingUser && stranded && (
-                <div className="mx-4 my-3 p-[17px] bg-white border border-slate-200 rounded-[28px] space-y-3">
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-black text-[#0C1220]">
-                      You're signed out.
-                    </h4>
-                    <p className="text-[11px] font-medium text-[#3D4A63] leading-snug">
-                      Sign in to pick up where you left off.
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5 pt-1">
-                    <button
-                      onClick={() => {
-                        closeMenu();
-                        navigateTo('login', 'login');
-                      }}
-                      className="w-full bg-[#0072CE] hover:bg-blue-600 text-white font-black py-2.5 px-4 rounded-xl text-xs transition-all shadow-xs cursor-pointer text-center"
-                    >
-                      Sign In
-                    </button>
-                  </div>
                 </div>
-              )}
-
-              {!userId && !loadingUser && !stranded && (
-                <div className="mx-4 my-3 p-[17px] bg-white border border-slate-200 rounded-[28px] space-y-3">
-                  <div className="space-y-1">
-                    <h4 className="text-xs font-black text-[#0C1220]">
-                      Why Bother creating an account?
-                    </h4>
-                    <p className="text-[11px] font-medium text-[#3D4A63] leading-snug">
-                      Guest rankings are only saved temporarily. Create an
-                      account now to save your work.
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5 pt-1">
+              ) : (
+                !loadingUser && (
+                  <div className="flex gap-2 pb-1">
                     <button
                       onClick={() => {
                         closeMenu();
                         navigateTo('login', 'signup');
                       }}
-                      className="w-full bg-[#0072CE] hover:bg-blue-600 text-white font-black py-2.5 px-4 rounded-xl text-xs transition-all shadow-xs cursor-pointer text-center"
+                      className="flex-1 cursor-pointer rounded-xl bg-[#0072CE] py-2.5 text-center text-xs font-black text-white transition-colors hover:bg-blue-600"
                     >
                       Create An Account
                     </button>
-
                     <button
                       onClick={() => {
                         closeMenu();
                         navigateTo('login', 'login');
                       }}
-                      className="w-full text-center text-[11px] font-bold text-amber-900 hover:underline cursor-pointer py-1"
+                      className="flex-1 cursor-pointer rounded-xl bg-slate-100 py-2.5 text-center text-xs font-black text-slate-800 transition-colors hover:bg-slate-200"
                     >
-                      Already have an account? Sign In
+                      Sign In
                     </button>
                   </div>
-                </div>
+                )
               )}
 
-              {/* NAV — flat sections, each headed by a full-width
-                  header band (see renderNavSection): the band
-                  delineates the sections, so no separator rules
-                  precede the headers — the one rule left in this
-                  column is above the Help row. While the Ranking
-                  Project is unfinished (sorting or refinement
-                  incomplete) it leads, right under the panel; once
-                  both are complete it drops below My Fanhood
-                  Unraveled. Help stays last in both states. */}
-              <nav className="p-2">
-                {orderedSections.map((section) => (
-                  <React.Fragment key={section.title}>
-                    {renderNavSection(section.title, section.items)}
-                  </React.Fragment>
+              <div className="divide-y divide-slate-100">
+                {[
+                  { label: 'Sort', step: 'triage' as AppStep },
+                  {
+                    label: 'Refine',
+                    step: 'rank_buckets' as AppStep,
+                    disabled: !progress.isRefineUnlocked,
+                    unlockHint: "Unlocks once you've rated a song",
+                  },
+                  {
+                    label: 'My Rankings',
+                    step: 'final' as AppStep,
+                    disabled: !progress.isMasterUnlocked,
+                    unlockHint: 'Unlocks after Refine',
+                  },
+                  {
+                    label: 'Sweater Thread',
+                    step: 'wrapped' as AppStep,
+                    disabled: !progress.isWrappedUnlocked,
+                    unlockHint: 'Unlocks after Refine',
+                  },
+                  { label: 'The Game', step: 'lore' as AppStep },
+                  { label: 'My Name Is…', step: 'songless' as AppStep },
+                  { label: 'Weezerverse', step: 'fan_stats' as AppStep },
+                  ...(userId
+                    ? [{ label: 'Fan Friends', step: 'friends' as AppStep }]
+                    : []),
+                  { label: 'Shareables', step: 'shareables' as AppStep },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    disabled={item.disabled}
+                    onClick={() => {
+                      if (item.disabled) return;
+                      closeMenu();
+                      navigateTo(item.step);
+                    }}
+                    className={`flex w-full items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220] ${
+                      item.disabled
+                        ? 'cursor-not-allowed opacity-40'
+                        : 'cursor-pointer'
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {item.disabled && item.unlockHint ? (
+                      <span className="text-right text-[11px] font-bold text-slate-400">
+                        {item.unlockHint}
+                      </span>
+                    ) : item.step === 'lore' && !shackComplete ? (
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
+                        {shackRoundsPlayed === 0 ? 'Play!' : 'Next round'}
+                      </span>
+                    ) : (
+                      <span className="text-slate-300">›</span>
+                    )}
+                  </button>
                 ))}
-              </nav>
-
-              {/* HELP — utility row under the nav list (site-wide
-                  home for help; the triage step also carries its
-                  own in-body help button). Closes the menu and
-                  opens the same help sheet. */}
-              <div className="p-2 pt-0">
-                <div className="border-t border-slate-200 mb-1" />
                 <button
                   onClick={() => {
                     closeMenu();
-                    setHelpOpen(true);
+                    try {
+                      window.sessionStorage.setItem(
+                        'weezer:open-leaderboard',
+                        '1'
+                      );
+                    } catch {
+                      /* private mode */
+                    }
+                    window.dispatchEvent(
+                      new CustomEvent('weezer:open-leaderboard')
+                    );
+                    navigateTo('lore');
                   }}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-3 rounded-xl text-xs font-black text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
+                  className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220]"
                 >
-                  <span className="w-5 h-5 shrink-0 rounded-full bg-[#0072CE] text-white flex items-center justify-center text-[11px] font-black leading-none">
-                    ?
-                  </span>
-                  <span>Help</span>
+                  <span>Leaderboard</span>
+                  <span className="text-slate-300">›</span>
                 </button>
               </div>
+
+              <button
+                onClick={() => {
+                  closeMenu();
+                  setHelpOpen(true);
+                }}
+                className="mt-2 flex w-full cursor-pointer items-center gap-2.5 py-3 text-left text-[13px] font-bold text-slate-500"
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0072CE] text-[11px] font-black leading-none text-white">
+                  ?
+                </span>
+                <span>Help</span>
+              </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* GAMES SHEET — the bottom bar's Games tab: the two
+          games, nothing else. */}
+      {gamesOpen && (
+        <div className="fixed inset-0 z-50 animate-in fade-in duration-200">
+          <div
+            onClick={() => setGamesOpen(false)}
+            className="absolute inset-0 bg-slate-950/40"
+          />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300">
+            <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300" />
+            <div className="divide-y divide-slate-100 px-5 pb-8 pt-3">
+              <button
+                onClick={() => {
+                  setGamesOpen(false);
+                  navigateTo('lore');
+                }}
+                className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220]"
+              >
+                <span>Back to the Shack</span>
+                {!shackComplete ? (
+                  <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
+                    {shackRoundsPlayed === 0 ? 'Play!' : 'Next round'}
+                  </span>
+                ) : (
+                  <span className="text-slate-300">›</span>
+                )}
+              </button>
+              <button
+                onClick={() => {
+                  setGamesOpen(false);
+                  navigateTo('songless');
+                }}
+                className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220]"
+              >
+                <span>My Name Is…</span>
+                <span className="text-slate-300">›</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* BOTTOM TAB BAR (Nav B, Mark, Dec 20, 2026) — fixed,
+          app-style: Home / Sort / Games / My List / More. Hidden
+          on the entry flows (splash, login); full-screen
+          overlays (the deck, sheets, drawers) sit above it. */}
+      {step !== 'splash' && step !== 'login' && (
+        <>
+          <div
+            aria-hidden
+            style={{
+              height: 'calc(62px + env(safe-area-inset-bottom))',
+            }}
+          />
+          <nav
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white"
+            style={{
+              paddingBottom: 'env(safe-area-inset-bottom)',
+            }}
+          >
+            <div className="mx-auto flex max-w-7xl">
+              {(
+                [
+                  {
+                    label: 'Home',
+                    active: step === 'dashboard',
+                    onClick: () =>
+                      navigateTo(userId ? 'dashboard' : 'splash'),
+                    icon: (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M3 10.5 12 3l9 7.5M5.5 9v11h13V9"
+                      />
+                    ),
+                  },
+                  {
+                    label: 'Sort',
+                    active: [
+                      'orientation',
+                      'instant',
+                      'triage',
+                      'rank_buckets',
+                    ].includes(step),
+                    onClick: () => navigateTo('triage'),
+                    icon: (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M7 4v13m0 0-3.5-3.5M7 17l3.5-3.5M17 20V7m0 0 3.5 3.5M17 7l-3.5 3.5"
+                      />
+                    ),
+                  },
+                  {
+                    label: 'Games',
+                    active: step === 'lore' || step === 'songless',
+                    onClick: () => setGamesOpen(true),
+                    icon: (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6.5 8h11A5.5 5.5 0 0 1 23 13.5c0 2.5-2 4.5-4.5 4.5-1.2 0-2.3-.5-3.1-1.3L14.5 15h-5l-.9 1.7c-.8.8-1.9 1.3-3.1 1.3C3 18 1 16 1 13.5A5.5 5.5 0 0 1 6.5 8ZM7 11v4M5 13h4M17.5 11.5h.01M20 14.5h.01"
+                      />
+                    ),
+                  },
+                  {
+                    label: 'My List',
+                    active: step === 'final',
+                    onClick: () => navigateTo('final'),
+                    icon: (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M8.5 6h12M8.5 12h12M8.5 18h12M4 6h.01M4 12h.01M4 18h.01"
+                      />
+                    ),
+                  },
+                  {
+                    label: 'More',
+                    active: menuOpen,
+                    onClick: () => setMenuOpen(true),
+                    icon: (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5 12h.01M12 12h.01M19 12h.01"
+                      />
+                    ),
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.label}
+                  onClick={tab.onClick}
+                  className={`flex flex-1 cursor-pointer flex-col items-center gap-0.5 pb-2 pt-2 transition-colors ${
+                    tab.active
+                      ? 'text-[#0072CE]'
+                      : 'text-slate-500 hover:text-[#0072CE]'
+                  }`}
+                >
+                  <svg
+                    className="h-6 w-6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                  >
+                    {tab.icon}
+                  </svg>
+                  <span className="text-[10px] font-bold leading-none">
+                    {tab.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </nav>
+        </>
+      )}
       {/* HELP MENU — opened by the menu's Help item and by the
           triage step's help buttons (via the 'weezer:open-help'
           window event; see the listener above) */}

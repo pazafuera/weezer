@@ -590,6 +590,7 @@ export default function StepSongless() {
       window.clearInterval(watchdogRef.current);
       watchdogRef.current = null;
     }
+    stopClipSource();
     if (audioRef.current && !audioRef.current.paused) {
       audioRef.current.pause();
     }
@@ -691,6 +692,16 @@ export default function StepSongless() {
         revealAudioRef.current.pause();
         revealAudioRef.current = null;
       }
+      if (sourceRef.current) {
+        try {
+          sourceRef.current.onended = null;
+          sourceRef.current.stop();
+        } catch {
+          /* noop */
+        }
+        sourceRef.current = null;
+      }
+      sessionRef.current = null;
     };
   }, []);
 
@@ -700,6 +711,34 @@ export default function StepSongless() {
   useEffect(() => {
     if (!isPlaying) return;
     const timer = window.setInterval(() => {
+      const session = sessionRef.current;
+      const ctx = ctxRef.current;
+      if (session && ctx) {
+        const pos =
+          session.offset + (ctx.currentTime - session.startedAt);
+        const endPos = session.clipStart + session.capTotal;
+        setPlayhead(Math.min(pos, endPos));
+        // Unlocking more mid-play: a running source can't
+        // grow, so respawn it at the current position with
+        // the new remaining length.
+        if (
+          capRef.current !== session.capTotal &&
+          song &&
+          session.songId === song.id
+        ) {
+          const buffer = bufferCacheRef.current.get(
+            session.songId
+          );
+          if (buffer) {
+            if (pos - session.clipStart >= capRef.current) {
+              stopAudio();
+            } else {
+              spawnSource(buffer, pos, capRef.current);
+            }
+          }
+        }
+        return;
+      }
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.currentTime < clipStart - 0.05) {
@@ -720,12 +759,203 @@ export default function StepSongless() {
     return () => window.clearInterval(timer);
   }, [isPlaying, clipStart]);
 
+  // ── Web Audio clip engine (Dec 21, 2026) ──────────────
+  // The guess clip used to play through an <audio> element
+  // stopped by main-thread timers. iOS keeps rendering
+  // buffered audio past a pause() and timers jitter under
+  // load, so a 0.1s clip audibly overran — a fairness bug
+  // (Mark: "it's critical we fix this"). The clip now plays
+  // from a decoded buffer: the source starts with an
+  // explicit duration and the AUDIO CLOCK stops it — no
+  // timer takes part in the stop, so the cap is exact. The
+  // element path (playViaElement) survives as a fallback
+  // for when a buffer can't be fetched or decoded.
+  const ctxRef = useRef<AudioContext | null>(null);
+  const bufferCacheRef = useRef<Map<string, AudioBuffer>>(
+    new Map()
+  );
+  const bufferLoadsRef = useRef<
+    Map<string, Promise<AudioBuffer | null>>
+  >(new Map());
+  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const sessionRef = useRef<{
+    songId: string;
+    clipStart: number;
+    startedAt: number;
+    offset: number;
+    capTotal: number;
+  } | null>(null);
+
+  const getCtx = (): AudioContext | null => {
+    if (ctxRef.current) return ctxRef.current;
+    try {
+      const AC =
+        window.AudioContext ??
+        (
+          window as unknown as {
+            webkitAudioContext?: typeof AudioContext;
+          }
+        ).webkitAudioContext;
+      if (!AC) return null;
+      ctxRef.current = new AC();
+      return ctxRef.current;
+    } catch {
+      return null;
+    }
+  };
+
+  const ensureBuffer = (
+    target: Song
+  ): Promise<AudioBuffer | null> => {
+    const cached = bufferCacheRef.current.get(target.id);
+    if (cached) return Promise.resolve(cached);
+    const inflight = bufferLoadsRef.current.get(target.id);
+    if (inflight) return inflight;
+    const url = PREVIEW_MAP[target.id]?.previewUrl;
+    const ctx = getCtx();
+    if (!url || !ctx) return Promise.resolve(null);
+    const load = (async (): Promise<AudioBuffer | null> => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const bytes = await res.arrayBuffer();
+        const buffer = await new Promise<AudioBuffer | null>(
+          (resolve) => {
+            try {
+              const p = ctx.decodeAudioData(
+                bytes,
+                (b) => resolve(b),
+                () => resolve(null)
+              );
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => resolve(null));
+              }
+            } catch {
+              resolve(null);
+            }
+          }
+        );
+        if (buffer) {
+          bufferCacheRef.current.set(target.id, buffer);
+          // A decoded preview is ~10MB — keep the cache small.
+          while (bufferCacheRef.current.size > 8) {
+            const oldest = bufferCacheRef.current
+              .keys()
+              .next().value;
+            if (oldest === undefined) break;
+            bufferCacheRef.current.delete(oldest);
+          }
+        }
+        return buffer;
+      } catch {
+        return null;
+      } finally {
+        bufferLoadsRef.current.delete(target.id);
+      }
+    })();
+    bufferLoadsRef.current.set(target.id, load);
+    return load;
+  };
+
+  // Preload the round's clip so the first press is instant.
+  useEffect(() => {
+    if (song && phase === 'guess') void ensureBuffer(song);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song, phase]);
+
+  const stopClipSource = () => {
+    const s = sourceRef.current;
+    sourceRef.current = null;
+    sessionRef.current = null;
+    if (s) {
+      try {
+        s.onended = null;
+        s.stop();
+      } catch {
+        /* already stopped */
+      }
+      try {
+        s.disconnect();
+      } catch {
+        /* noop */
+      }
+    }
+  };
+
+  const spawnSource = (
+    buffer: AudioBuffer,
+    fromPos: number,
+    capTotal: number
+  ) => {
+    const ctx = ctxRef.current;
+    if (!ctx || !song) return;
+    stopClipSource();
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    const clipStartPos = clipStartRef.current;
+    const endPos = clipStartPos + capTotal;
+    source.onended = () => {
+      if (sourceRef.current === source) {
+        sourceRef.current = null;
+        sessionRef.current = null;
+        setPlayhead(endPos);
+        setIsPlaying(false);
+      }
+    };
+    sourceRef.current = source;
+    sessionRef.current = {
+      songId: song.id,
+      clipStart: clipStartPos,
+      startedAt: ctx.currentTime,
+      offset: fromPos,
+      capTotal,
+    };
+    source.start(0, fromPos, Math.max(0.01, endPos - fromPos));
+  };
+
+  const startWebClip = (buffer: AudioBuffer) => {
+    if (!song) return;
+    if (audioRef.current) audioRef.current.pause();
+    const startAt = Math.max(0, previewOnset(song.id) - 0.02);
+    setClipStart(startAt);
+    clipStartRef.current = startAt;
+    setPlayhead(startAt);
+    spawnSource(buffer, startAt, capRef.current);
+    setIsPlaying(true);
+  };
+
   const togglePlay = async () => {
     if (!song) return;
     if (isPlaying) {
       stopAudio();
       return;
     }
+    window.dispatchEvent(new Event('kill-all-audio'));
+    const seq = ++playSeqRef.current;
+    const ctx = getCtx();
+    if (ctx) {
+      try {
+        const r = ctx.resume() as unknown as
+          | Promise<void>
+          | undefined;
+        if (r) r.catch(() => undefined);
+      } catch {
+        /* resume is best-effort */
+      }
+      const buffer = await ensureBuffer(song);
+      // Stopped or superseded while the buffer loaded.
+      if (playSeqRef.current !== seq) return;
+      if (buffer) {
+        startWebClip(buffer);
+        return;
+      }
+    }
+    await playViaElement();
+  };
+
+  const playViaElement = async () => {
+    if (!song) return;
     const url = PREVIEW_MAP[song.id]?.previewUrl;
     if (!url) return;
     window.dispatchEvent(new Event('kill-all-audio'));
@@ -2063,6 +2293,12 @@ export default function StepSongless() {
                   </button>
                 ))}
               </div>
+              {boardView === 'today' && (
+                <div className="px-1 text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
+                  Daily Challenge #{dailyEdition(localDay())} ·{' '}
+                  {dailyDateLabel(localDay())}
+                </div>
+              )}
               {(() => {
                 const isToday = boardView === 'today';
                 const viewRows = isToday ? dailyRows : boardRows;

@@ -245,6 +245,7 @@ export default function StepSongless() {
   const [results, setResults] = useState<RoundResult[]>([]);
   const [query, setQuery] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
+  const [revealPlaying, setRevealPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
   // Where this song's sound actually starts in its preview
   // file (app/data/previewOnsets.ts): playback starts there,
@@ -260,6 +261,8 @@ export default function StepSongless() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const playSeqRef = useRef(0);
+  const revealAudioRef = useRef<HTMLAudioElement | null>(null);
+  const revealSeqRef = useRef(0);
   const capRef = useRef(clipLen);
   capRef.current = clipLen;
 
@@ -375,6 +378,71 @@ export default function StepSongless() {
       audioRef.current.pause();
     }
     setIsPlaying(false);
+    stopRevealAudio();
+  };
+
+  // Reveal playback (Mark, Dec 20, 2026 — Songless plays the
+  // song on its results page): once the song is revealed, the
+  // full preview plays from where the sound starts. Its own
+  // element and sequence guard, same conventions as the clip
+  // player; the reveal card's button pauses/resumes it.
+  const stopRevealAudio = () => {
+    revealSeqRef.current++;
+    if (revealAudioRef.current && !revealAudioRef.current.paused) {
+      revealAudioRef.current.pause();
+    }
+    setRevealPlaying(false);
+  };
+
+  const playReveal = (target: Song) => {
+    const preview = PREVIEW_MAP[target.id];
+    if (!preview?.previewUrl) return;
+    window.dispatchEvent(new Event('kill-all-audio'));
+    const seq = ++revealSeqRef.current;
+    const audio = new Audio(preview.previewUrl);
+    revealAudioRef.current = audio;
+    const startAt = previewOnset(target.id);
+    const seek = () => {
+      try {
+        audio.currentTime = startAt;
+      } catch {
+        /* metadata not ready — the listener below retries */
+      }
+    };
+    seek();
+    audio.addEventListener('loadedmetadata', seek);
+    audio.addEventListener('ended', () => {
+      if (revealSeqRef.current === seq) setRevealPlaying(false);
+    });
+    void (async () => {
+      try {
+        await audio.play();
+        if (revealSeqRef.current === seq) setRevealPlaying(true);
+      } catch {
+        /* autoplay refused — the reveal button plays it */
+      }
+    })();
+  };
+
+  const toggleReveal = () => {
+    const audio = revealAudioRef.current;
+    if (!audio || !lastResult) {
+      if (lastResult) playReveal(lastResult.song);
+      return;
+    }
+    if (!audio.paused) {
+      audio.pause();
+      setRevealPlaying(false);
+    } else {
+      void (async () => {
+        try {
+          await audio.play();
+          setRevealPlaying(true);
+        } catch {
+          /* stay silent */
+        }
+      })();
+    }
   };
 
   // The global kill switch: another preview starting anywhere
@@ -488,6 +556,7 @@ export default function StepSongless() {
     if (wrongIds.includes(guess.id)) return;
     if (guess.id === song.id) {
       stopAudio();
+      playReveal(song);
       setResults((prev) => [
         ...prev,
         {
@@ -507,6 +576,7 @@ export default function StepSongless() {
   const handleSkip = () => {
     if (!song || phase !== 'guess') return;
     stopAudio();
+    playReveal(song);
     setResults((prev) => [
       ...prev,
       { song, clipLabel: fmtClipLen(clipLen), points: 0, correct: false },
@@ -1001,6 +1071,39 @@ export default function StepSongless() {
                         {lastResult.song.album}
                       </span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={toggleReveal}
+                      aria-label={
+                        revealPlaying ? 'Pause the song' : 'Play the song'
+                      }
+                      className={`ml-auto flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-all active:scale-[0.95] ${
+                        revealPlaying
+                          ? 'bg-[#FFC72C] text-[#0C1220]'
+                          : 'bg-[#0072CE] text-white'
+                      } ${CARD_SHADOW}`}
+                    >
+                      {revealPlaying ? (
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-5 w-5"
+                          fill="currentColor"
+                          aria-hidden
+                        >
+                          <rect x="6" y="5" width="4" height="14" rx="1" />
+                          <rect x="14" y="5" width="4" height="14" rx="1" />
+                        </svg>
+                      ) : (
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-5 w-5 translate-x-[1px]"
+                          fill="currentColor"
+                          aria-hidden
+                        >
+                          <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                        </svg>
+                      )}
+                    </button>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-black tabular-nums text-[#3D4A63]">

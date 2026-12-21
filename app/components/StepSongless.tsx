@@ -1326,8 +1326,8 @@ export default function StepSongless() {
                       'daily',
                       'songless_daily',
                       ownDaily !== null
-                        ? `I scored ${ownDaily.toLocaleString()} on Daily Challenge #${dailyEdition(localDay())} of My Name Is…. Think you can beat it?`
-                        : `Daily Challenge #${dailyEdition(localDay())} is up on My Name Is… — same five songs for everyone. How many can you name?`
+                        ? `I scored ${ownDaily.toLocaleString()} on Daily Challenge #${dailyEdition(localDay())} · ${dailyDateLabel(localDay())} of My Name Is…. Think you can beat it?`
+                        : `Daily Challenge #${dailyEdition(localDay())} · ${dailyDateLabel(localDay())} is up on My Name Is… — same five songs for everyone. How many can you name?`
                     )
                   }
                   className="shrink-0 cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
@@ -1862,7 +1862,7 @@ export default function StepSongless() {
                     'score',
                     'songless_score',
                     mode === 'daily'
-                      ? `I scored ${score.toLocaleString()} on today’s My Name Is… challenge. Think you can beat it?`
+                      ? `I scored ${score.toLocaleString()} on Daily Challenge #${dailyEdition(runDay)} · ${dailyDateLabel(runDay)} of My Name Is…. Think you can beat it?`
                       : `I scored ${score.toLocaleString()} out of ${MAX_SCORE.toLocaleString()} on My Name Is…. Think you can beat it?`
                   )
                 }

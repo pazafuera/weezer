@@ -661,7 +661,7 @@ export default function Step2Refine({
 
   return (
     <div
-      className="pb-40 relative -mx-6 -my-4 px-6 pt-4 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 sm:pb-44 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8 lg:pb-48"
+      className="pb-16 relative -mx-6 -my-4 px-6 pt-4 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-6 sm:pb-44 lg:-mx-8 lg:-my-8 lg:px-8 lg:pt-8 lg:pb-48"
       style={{ backgroundColor: CARD_GRAY }}
     >
       {/* COVER HAZE (Dec 8, 2026): the stage stands on the
@@ -1027,8 +1027,9 @@ export default function Step2Refine({
 
       </div>
 
-      {/* STICKY BOTTOM NAVIGATION CONTROLS */}
-      <div style={{ bottom: 'calc(74px + env(safe-area-inset-bottom))' }} className="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-auto flex items-center gap-3">
+      {/* STAGE NAVIGATION — in-flow at the foot of the page
+          (Mark, Dec 20, 2026: the floating pills are gone). */}
+      <div className="mt-8 flex items-center justify-center gap-3">
         <button
           onClick={handleBack}
           className="bg-white hover:bg-slate-50 text-[#0C1220] font-black text-sm px-5 py-4 rounded-full shadow-[0_8px_20px_rgba(12,18,32,0.10)] transition active:scale-[0.98] cursor-pointer flex items-center gap-1.5 whitespace-nowrap"

@@ -327,7 +327,7 @@ export default function Step0Splash() {
         <div className="max-w-lg mx-auto mt-9">
           <button
             onClick={startGuest}
-            className="flex w-[76%] mx-auto cursor-pointer items-center justify-center gap-2.5 rounded-full border-[3px] border-white/70 bg-[#0072CE] px-6 py-4 text-2xl font-black text-white shadow-[0_14px_30px_rgba(0,114,206,0.35)] transition-all hover:bg-[#0A7AD6] active:scale-[0.98] sm:py-5 sm:text-[32px]"
+            className="flex w-[76%] mx-auto cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[#0072CE] px-6 py-4 text-2xl font-black text-white shadow-[0_14px_30px_rgba(0,114,206,0.35)] transition-all hover:bg-[#0A7AD6] active:scale-[0.98] sm:py-5 sm:text-[32px]"
           >
             Start Ranking
             <svg

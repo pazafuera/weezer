@@ -1269,10 +1269,13 @@ export default function StepSongless() {
                   </button>
                 </div>
               )}
-              <p className="text-center text-[11px] font-black uppercase tracking-[0.18em] text-[#3D4A63]">
-                Daily Challenge #{dailyEdition(localDay())} ·{' '}
-                {dailyDateLabel(localDay())}
-              </p>
+              <div
+                className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-4`}
+              >
+                <p className="text-center text-[11px] font-black uppercase tracking-[0.18em] text-[#3D4A63]">
+                  Daily Challenge #{dailyEdition(localDay())} ·{' '}
+                  {dailyDateLabel(localDay())}
+                </p>
               {ownDaily === null ? (
                 <button
                   type="button"
@@ -1284,9 +1287,7 @@ export default function StepSongless() {
                     : 'PLAY DAILY CHALLENGE'}
                 </button>
               ) : (
-                <div
-                  className={`w-full rounded-2xl bg-white p-4 ${CARD_SHADOW}`}
-                >
+                <div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="flex items-center gap-2.5">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0072CE] text-[15px] font-black text-white">
@@ -1305,7 +1306,7 @@ export default function StepSongless() {
                   </p>
                 </div>
               )}
-              <div className="flex items-baseline justify-between gap-3 px-1">
+                <div className="flex items-baseline justify-between gap-3 border-t border-slate-100 pt-3.5">
                 {dailyTop &&
                 !(
                   ownDaily !== null && ownDaily >= dailyTop.score
@@ -1337,25 +1338,24 @@ export default function StepSongless() {
                     : 'Challenge a friend →'}
                 </button>
               </div>
-              {ownDaily === null ? (
-                <div className="flex justify-center">
+                {ownDaily === null ? (
                   <button
                     type="button"
                     onClick={handleStart}
-                    className={`cursor-pointer rounded-full bg-white px-14 py-3.5 text-base font-black text-[#0C1220] ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
+                    className="w-full cursor-pointer rounded-full border-[1.5px] border-slate-200 bg-white px-6 py-3.5 text-base font-black text-[#0C1220] transition hover:bg-slate-50 active:scale-[0.98]"
                   >
                     Play a Random Game
                   </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleStart}
-                  className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  PLAY A RANDOM GAME
-                </button>
-              )}
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStart}
+                    className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                  >
+                    PLAY A RANDOM GAME
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => openBoard('start')}

@@ -275,7 +275,7 @@ export default function Step0Splash() {
    * not the shareables display font. */
   return (
     <div
-      className="-mx-4 -my-4 bg-[#E9F4FC] px-4 pt-8 pb-14 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-10 lg:-mx-8 lg:-my-8 lg:px-8 animate-in fade-in duration-500"
+      className="-mx-6 -my-4 bg-[#E9F4FC] px-6 pt-8 pb-14 sm:-mx-6 sm:-my-6 sm:px-6 sm:pt-10 lg:-mx-8 lg:-my-8 lg:px-8 animate-in fade-in duration-500"
       style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.08) 1.2px, transparent 1.3px)',

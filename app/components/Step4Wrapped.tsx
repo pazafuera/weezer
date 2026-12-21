@@ -1063,7 +1063,7 @@ export default function Step4Wrapped({
 
   return (
     <div
-      className="-mx-4 -my-4 relative overflow-hidden bg-[#DCEEF8] text-slate-900 selection:bg-[#0072CE] selection:text-white sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
+      className="-mx-6 -my-4 relative overflow-hidden bg-[#DCEEF8] text-slate-900 selection:bg-[#0072CE] selection:text-white sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
       style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
@@ -1071,7 +1071,7 @@ export default function Step4Wrapped({
       }}
     >
       {/* UNWRAPPED STRUCTURAL MAIN CONTAINER */}
-      <main className="relative z-10 w-full max-w-7xl mx-auto space-y-8 sm:space-y-12 px-4 pt-4 pb-12 sm:px-6 sm:pt-6 sm:pb-16 lg:px-8 lg:pt-8 lg:pb-20">
+      <main className="relative z-10 w-full max-w-7xl mx-auto space-y-8 sm:space-y-12 px-6 pt-4 pb-12 sm:px-6 sm:pt-6 sm:pb-16 lg:px-8 lg:pt-8 lg:pb-20">
         {/* TOP NAVIGATION */}
         <div className="flex items-center justify-between px-2 pt-2">
           <button

@@ -570,12 +570,12 @@ export default function FanStats({
   // and a disclaimer.
   if (!baseStats) {
     return (
-      <div className="-mx-4 -my-4 bg-[#E9F4FC] pb-32 animate-in fade-in duration-500 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
+      <div className="-mx-6 -my-4 bg-[#E9F4FC] pb-32 animate-in fade-in duration-500 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
         backgroundSize: '22px 22px',
       }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8">
+        <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8">
           {/* The Back renders in EVERY state of this step — the
               loading branch used to return before it, so a stuck
               load left the header and menu as the only exits. */}
@@ -687,7 +687,7 @@ export default function FanStats({
     activeStats.enoughForPercentages && activeStats.hasDebateData;
 
   return (
-    <div className="-mx-4 -my-4 bg-[#E9F4FC] pb-32 animate-in fade-in slide-in-from-bottom-4 duration-700 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
+    <div className="-mx-6 -my-4 bg-[#E9F4FC] pb-32 animate-in fade-in slide-in-from-bottom-4 duration-700 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8" style={{
         backgroundImage:
           'radial-gradient(rgba(0,114,206,0.10) 1.2px, transparent 1.3px)',
         backgroundSize: '22px 22px',

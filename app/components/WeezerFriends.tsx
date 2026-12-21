@@ -308,7 +308,7 @@ export default function WeezerFriends() {
   if (!userId) {
     return (
       <div className="pb-32 animate-in fade-in duration-500">
-        <div className="-mt-4 sm:-mt-6 lg:-mt-8 -mx-4 sm:-mx-6 lg:-mx-8 mb-6 border-b border-slate-200 overflow-hidden bg-slate-900 shadow-xs">
+        <div className="-mt-4 sm:-mt-6 lg:-mt-8 -mx-6 sm:-mx-6 lg:-mx-8 mb-6 border-b border-slate-200 overflow-hidden bg-slate-900 shadow-xs">
           <img
             src="/img/rideordie.png"
             alt="Weezer Ride or Die Friends"
@@ -341,7 +341,7 @@ export default function WeezerFriends() {
     <div className="pb-32 animate-in fade-in duration-500">
 
       {/* FULL-BLEED HERO IMAGE (FLUSH TO HEADER & SIDE EDGES) */}
-      <div className="-mt-4 sm:-mt-6 lg:-mt-8 -mx-4 sm:-mx-6 lg:-mx-8 mb-6 border-b border-slate-200 overflow-hidden bg-slate-900 shadow-xs">
+      <div className="-mt-4 sm:-mt-6 lg:-mt-8 -mx-6 sm:-mx-6 lg:-mx-8 mb-6 border-b border-slate-200 overflow-hidden bg-slate-900 shadow-xs">
         <img
           src="/img/rideordie.png"
           alt="Weezer Ride or Die Friends"

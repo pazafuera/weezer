@@ -243,6 +243,9 @@ export default function StepSongless() {
     score: number;
   } | null>(null);
   const [resumableDaily, setResumableDaily] = useState(false);
+  const [eliteTop, setEliteTop] = useState<
+    { username: string; best: number }[]
+  >([]);
   const [dailyRows, setDailyRows] = useState<SonglessBoardRow[] | null>(
     null
   );
@@ -398,6 +401,15 @@ export default function StepSongless() {
           rows.length
             ? { username: rows[0].username, score: rows[0].score }
             : null
+        );
+      }
+      const board = await fetchSonglessBoard();
+      if (!cancelled) {
+        setEliteTop(
+          board.slice(0, 3).map((r) => ({
+            username: r.username,
+            best: r.bestScore,
+          }))
         );
       }
     })();
@@ -1018,38 +1030,42 @@ export default function StepSongless() {
                   </span>
                 </div>
               )}
-              {dailyTop && (
-                <p className="text-center text-[13px] font-bold text-[#3D4A63]">
-                  Today&rsquo;s high score:{' '}
-                  <span className="font-black tabular-nums text-[#0C1220]">
-                    {dailyTop.score.toLocaleString()}
-                  </span>{' '}
-                  · @{dailyTop.username}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() =>
-                  void shareOut(
-                    'daily',
-                    'songless_daily',
-                    ownDaily !== null
-                      ? `I scored ${ownDaily.toLocaleString()} on today’s My Name Is… challenge. Think you can beat it?`
-                      : 'Today’s My Name Is… challenge is up — same five songs for everyone. How many can you name?'
-                  )
-                }
-                className="mx-auto block cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
-              >
-                {copiedShare === 'daily'
-                  ? 'Link copied'
-                  : 'Challenge a friend'}
-              </button>
+              <div className="flex items-baseline justify-between gap-3 px-1">
+                {dailyTop ? (
+                  <p className="min-w-0 truncate text-[13px] font-bold text-[#3D4A63]">
+                    Today&rsquo;s high score:{' '}
+                    <span className="font-black tabular-nums text-[#0C1220]">
+                      {dailyTop.score.toLocaleString()}
+                    </span>{' '}
+                    · @{dailyTop.username}
+                  </p>
+                ) : (
+                  <span aria-hidden />
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    void shareOut(
+                      'daily',
+                      'songless_daily',
+                      ownDaily !== null
+                        ? `I scored ${ownDaily.toLocaleString()} on today’s My Name Is… challenge. Think you can beat it?`
+                        : 'Today’s My Name Is… challenge is up — same five songs for everyone. How many can you name?'
+                    )
+                  }
+                  className="shrink-0 cursor-pointer py-1 text-[13px] font-black text-[#0072CE] transition hover:text-[#0C1220] active:scale-[0.98]"
+                >
+                  {copiedShare === 'daily'
+                    ? 'Link copied'
+                    : 'Challenge a friend →'}
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={handleStart}
                 className={
                   ownDaily === null
-                    ? `w-full cursor-pointer rounded-full bg-white px-6 py-3.5 text-base font-black text-[#0C1220] ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`
+                    ? `mx-auto w-full max-w-[230px] cursor-pointer rounded-full bg-white px-6 py-3.5 text-base font-black text-[#0C1220] ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`
                     : 'w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0'
                 }
               >
@@ -1058,7 +1074,7 @@ export default function StepSongless() {
               <button
                 type="button"
                 onClick={() => openBoard('start')}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-white p-4 text-left ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
+                className={`flex w-full cursor-pointer items-start gap-3 rounded-2xl bg-white p-4 text-left ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-[17px] font-black text-[#0C1220]">
@@ -1067,6 +1083,32 @@ export default function StepSongless() {
                   <span className="mt-0.5 block text-[13px] font-bold text-[#3D4A63]">
                     Check out the leaderboard
                   </span>
+                  {eliteTop.length > 0 && (
+                    <span className="mt-3 block border-t border-slate-100">
+                      {eliteTop.map((row, i) => (
+                        <span
+                          key={row.username}
+                          className="flex items-center justify-between gap-3 pt-2.5"
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <span className="w-6 shrink-0 text-center text-[15px]">
+                              {i === 0
+                                ? '🥇'
+                                : i === 1
+                                  ? '🥈'
+                                  : '🥉'}
+                            </span>
+                            <span className="truncate text-[15px] font-black text-[#0C1220]">
+                              @{row.username}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-[15px] font-black tabular-nums text-[#0C1220]">
+                            {row.best.toLocaleString()}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 </span>
                 <svg
                   viewBox="0 0 24 24"

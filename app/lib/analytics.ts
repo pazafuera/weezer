@@ -159,6 +159,7 @@ const CARD_TYPES: ReadonlySet<string> = new Set([
   'songless_game',
   'songless_daily',
   'songless_score',
+  'songless_challenge',
 ]);
 
 /**

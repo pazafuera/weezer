@@ -207,6 +207,55 @@ const BUCKET_SHORT_LABEL: Record<string, string> = {
   trash: 'Trash',
 };
 
+// FREE-PLAY CHALLENGE LINKS (Mark, Dec 20, 2026): any
+// finished run can be shared as a link carrying its exact
+// five songs plus the challenger's score and name. Opening
+// the link offers that identical run. The payload is
+// display-grade (a friend could edit it — it's a friendly
+// challenge, not a verified score).
+interface RunChallenge {
+  songs: string[];
+  score: number;
+  name: string;
+}
+
+function encodeRunChallenge(c: RunChallenge): string {
+  const json = JSON.stringify({ s: c.songs, sc: c.score, n: c.name });
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  bytes.forEach((b) => {
+    bin += String.fromCharCode(b);
+  });
+  return btoa(bin)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function decodeRunChallenge(raw: string): RunChallenge | null {
+  try {
+    const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    const o = JSON.parse(new TextDecoder().decode(bytes)) as {
+      s?: unknown;
+      sc?: unknown;
+      n?: unknown;
+    };
+    if (!Array.isArray(o.s) || o.s.length !== 5) return null;
+    const ids = o.s.map((x) => String(x));
+    if (!ids.every((id) => FULL_SONG_POOL.some((x) => x.id === id)))
+      return null;
+    return {
+      songs: ids,
+      score: Math.max(0, Math.floor(Number(o.sc) || 0)),
+      name: String(o.n || 'A friend').slice(0, 40),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default function StepSongless() {
   const {
     navigateTo,
@@ -232,7 +281,15 @@ export default function StepSongless() {
     'start'
   );
   const [playPressed, setPlayPressed] = useState(false);
-  const [mode, setMode] = useState<'free' | 'daily'>('free');
+  const [mode, setMode] = useState<'free' | 'daily' | 'challenge'>(
+    'free'
+  );
+  // The challenge this device was sent (from a ?challenge=
+  // link) and the one a challenge run is playing against.
+  const [incomingChallenge, setIncomingChallenge] =
+    useState<RunChallenge | null>(null);
+  const [activeChallenge, setActiveChallenge] =
+    useState<RunChallenge | null>(null);
   const [runDay, setRunDay] = useState('');
   const [ownDaily, setOwnDaily] = useState<number | null>(null);
   // Today's daily-challenge high score (Mark, Dec 20, 2026):
@@ -291,6 +348,21 @@ export default function StepSongless() {
   );
 
   const ownUsername = userProfile?.username ?? null;
+
+  // A challenge link lands here: ?step=songless&challenge=…
+  useEffect(() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get(
+        'challenge'
+      );
+      if (raw) {
+        const decoded = decodeRunChallenge(raw);
+        if (decoded) setIncomingChallenge(decoded);
+      }
+    } catch {
+      /* no link — nothing to offer */
+    }
+  }, []);
 
   // The player's own best, fetched when the session lands
   // (a guest session ensured at run start arrives async).
@@ -702,7 +774,10 @@ export default function StepSongless() {
     }
   };
 
-  const startRun = (nextMode: 'free' | 'daily') => {
+  const startRun = (
+    nextMode: 'free' | 'daily' | 'challenge',
+    challengeSongs?: Song[]
+  ) => {
     stopAudio();
     requestAnimationFrame(() => {
       rootRef.current?.scrollIntoView({ block: 'start' });
@@ -711,6 +786,9 @@ export default function StepSongless() {
     const day = localDay();
     setMode(nextMode);
     setRunDay(day);
+    setActiveChallenge(
+      nextMode === 'challenge' ? incomingChallenge : null
+    );
     if (nextMode === 'daily') {
       const saved = loadDailyProgress(day);
       if (saved) {
@@ -743,7 +821,11 @@ export default function StepSongless() {
       }
     }
     setRunSongs(
-      nextMode === 'daily' ? buildDailyRun(day) : buildRun()
+      nextMode === 'daily'
+        ? buildDailyRun(day)
+        : nextMode === 'challenge' && challengeSongs
+          ? challengeSongs
+          : buildRun()
     );
     setRoundIdx(0);
     setResults([]);
@@ -757,18 +839,30 @@ export default function StepSongless() {
     setPhase('guess');
   };
 
-  const pressPlay = (nextMode: 'free' | 'daily') => {
+  const pressPlay = (
+    nextMode: 'free' | 'daily' | 'challenge',
+    challengeSongs?: Song[]
+  ) => {
     setPlayPressed(true);
     window.setTimeout(() => setPlayPressed(false), 420);
     // Scores need an account owner from the first song —
     // the same invisible guest session the sort mints on its
     // first edit. One attempt per page load, silent on failure.
     ensureGuestSession();
-    startRun(nextMode);
+    startRun(nextMode, challengeSongs);
   };
 
   const handleStart = () => pressPlay('free');
   const handleStartDaily = () => pressPlay('daily');
+  const handleStartChallenge = () => {
+    if (!incomingChallenge) return;
+    const songs = incomingChallenge.songs.flatMap((id) => {
+      const s = FULL_SONG_POOL.find((x) => x.id === id);
+      return s ? [s] : [];
+    });
+    if (songs.length !== 5) return;
+    pressPlay('challenge', songs);
+  };
 
   const handlePlayAgain = () => {
     startRun('free');
@@ -778,7 +872,7 @@ export default function StepSongless() {
     stopAudio();
     setBoardReturn(from);
     setBoardView(
-      from === 'summary' && mode === 'free' ? 'alltime' : 'today'
+      from === 'summary' && mode !== 'daily' ? 'alltime' : 'today'
     );
     setPhase('board');
   };
@@ -806,11 +900,15 @@ export default function StepSongless() {
   // confirmation everywhere else.
   const shareOut = async (
     key: string,
-    card: 'songless_game' | 'songless_daily' | 'songless_score',
-    text: string
+    card:
+      | 'songless_game'
+      | 'songless_daily'
+      | 'songless_score'
+      | 'songless_challenge',
+    text: string,
+    url = 'https://rankingweezer.com/?step=songless'
   ) => {
     trackAnalytics('share_initiated', { card });
-    const url = 'https://rankingweezer.com/?step=songless';
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({ text, url });
@@ -943,10 +1041,16 @@ export default function StepSongless() {
                   className={`rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest ${
                     mode === 'daily'
                       ? 'bg-[#FFC72C] text-[#0C1220]'
-                      : 'bg-white text-[#3D4A63] shadow-[0_2px_8px_rgba(12,18,32,0.08)]'
+                      : mode === 'challenge'
+                        ? 'bg-[#0072CE] text-white'
+                        : 'bg-white text-[#3D4A63] shadow-[0_2px_8px_rgba(12,18,32,0.08)]'
                   }`}
                 >
-                  {mode === 'daily' ? 'Today’s Game' : 'Free Play'}
+                  {mode === 'daily'
+                    ? 'Today’s Game'
+                    : mode === 'challenge'
+                      ? 'Challenge'
+                      : 'Free Play'}
                 </span>
               </div>
             </div>
@@ -1042,6 +1146,31 @@ export default function StepSongless() {
                   </div>
                 )}
               </div>
+              {incomingChallenge && (
+                <div
+                  className={`w-full rounded-2xl bg-white p-4 ${CARD_SHADOW}`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate text-[17px] font-black text-[#0C1220]">
+                      {incomingChallenge.name} challenged you
+                    </span>
+                    <span className="shrink-0 text-[17px] font-black tabular-nums text-[#0072CE]">
+                      {incomingChallenge.score.toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[13px] font-medium text-[#3D4A63]">
+                    The same five songs they played. Beat their
+                    score.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleStartChallenge}
+                    className="mt-3 w-full cursor-pointer rounded-full bg-[#0072CE] px-6 py-3 text-base font-black text-white transition hover:bg-blue-600 active:scale-[0.98]"
+                  >
+                    Play the challenge
+                  </button>
+                </div>
+              )}
               {ownDaily === null ? (
                 <button
                   type="button"
@@ -1191,13 +1320,22 @@ export default function StepSongless() {
                     {score.toLocaleString()}
                   </span>
                 </span>
-                {dailyTop && (
+                {mode === 'challenge' && activeChallenge ? (
                   <span>
-                    Today&rsquo;s high score •{' '}
+                    To beat •{' '}
                     <span className="font-bold tabular-nums text-[#0C1220]">
-                      {dailyTop.score.toLocaleString()}
+                      {activeChallenge.score.toLocaleString()}
                     </span>
                   </span>
+                ) : (
+                  dailyTop && (
+                    <span>
+                      Today&rsquo;s high score •{' '}
+                      <span className="font-bold tabular-nums text-[#0C1220]">
+                        {dailyTop.score.toLocaleString()}
+                      </span>
+                    </span>
+                  )
                 )}
               </div>
 
@@ -1525,6 +1663,11 @@ export default function StepSongless() {
                     Today&rsquo;s Challenge
                   </span>
                 )}
+                {mode === 'challenge' && (
+                  <span className="mb-2 inline-block rounded-full bg-[#E9F4FC] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
+                    Challenge
+                  </span>
+                )}
                 <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
                   Final score
                 </div>
@@ -1534,6 +1677,36 @@ export default function StepSongless() {
                     / {MAX_SCORE.toLocaleString()}
                   </span>
                 </div>
+                {mode === 'challenge' && activeChallenge && (
+                  <p className="mt-2 text-sm font-medium text-[#3D4A63]">
+                    {activeChallenge.name} scored{' '}
+                    <span className="font-black tabular-nums text-[#0C1220]">
+                      {activeChallenge.score.toLocaleString()}
+                    </span>
+                    {' — '}
+                    {score > activeChallenge.score ? (
+                      <span className="font-black text-[#0072CE]">
+                        you win by{' '}
+                        {(
+                          score - activeChallenge.score
+                        ).toLocaleString()}
+                        .
+                      </span>
+                    ) : score < activeChallenge.score ? (
+                      <span className="font-black text-[#0C1220]">
+                        they hold on by{' '}
+                        {(
+                          activeChallenge.score - score
+                        ).toLocaleString()}
+                        .
+                      </span>
+                    ) : (
+                      <span className="font-black text-[#0C1220]">
+                        dead even.
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
               <div className="divide-y divide-slate-100">
                 {results.map((r) => (
@@ -1595,6 +1768,34 @@ export default function StepSongless() {
                   ? 'Link copied'
                   : 'Share your score'}
               </button>
+              {mode !== 'daily' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const name = userProfile?.username
+                      ? `@${userProfile.username}`
+                      : userProfile?.displayName || 'A friend';
+                    const link = `https://rankingweezer.com/?step=songless&challenge=${encodeRunChallenge(
+                      {
+                        songs: runSongs.map((s) => s.id),
+                        score,
+                        name,
+                      }
+                    )}`;
+                    void shareOut(
+                      'run',
+                      'songless_challenge',
+                      `I scored ${score.toLocaleString()} on My Name Is… — same five songs, same order. Beat it.`,
+                      link
+                    );
+                  }}
+                  className="w-full cursor-pointer rounded-full bg-[#0C1220] px-6 py-3 text-base font-black text-white shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  {copiedShare === 'run'
+                    ? 'Link copied'
+                    : 'Challenge a friend to this run'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handlePlayAgain}
@@ -1635,7 +1836,7 @@ export default function StepSongless() {
                         : 'text-[#3D4A63]'
                     }`}
                   >
-                    {v === 'today' ? 'Today' : 'All-Time'}
+                    {v === 'today' ? 'Today’s Game' : 'All-Time'}
                   </button>
                 ))}
               </div>

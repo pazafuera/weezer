@@ -778,6 +778,7 @@ export default function StepSongless() {
     nextMode: 'free' | 'daily' | 'challenge',
     challengeSongs?: Song[]
   ) => {
+    if (phase === 'start') pushSubEntry();
     stopAudio();
     requestAnimationFrame(() => {
       rootRef.current?.scrollIntoView({ block: 'start' });
@@ -869,6 +870,7 @@ export default function StepSongless() {
   };
 
   const openBoard = (from: 'start' | 'summary') => {
+    if (phase === 'start') pushSubEntry();
     stopAudio();
     setBoardReturn(from);
     setBoardView(
@@ -886,10 +888,77 @@ export default function StepSongless() {
   // out of the game (Mark, Dec 20, 2026). startRun resets
   // every run state when a new game is pressed, so landing
   // on 'start' is the whole reset.
+  // SUB-HISTORY (Mark, Dec 20, 2026): the app's history stack
+  // knows steps, not the game's screens, so one back-swipe
+  // from a run or the results left the game entirely. The
+  // game now pushes ONE entry of its own when a run or the
+  // board opens from the start screen; a back press inside
+  // the game consumes it and lands on the start screen, and
+  // the next back leaves the game through the app's stack —
+  // one page at a time. The app's popstate listener ignores
+  // the foreign marker; this listener ignores everything
+  // while no sub-entry is live.
+  const subEntryRef = useRef(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const boardReturnRef = useRef(boardReturn);
+  boardReturnRef.current = boardReturn;
+  const pushSubEntry = () => {
+    if (subEntryRef.current) return;
+    try {
+      window.history.pushState(
+        { songlessSub: true },
+        '',
+        window.location.href
+      );
+      subEntryRef.current = true;
+    } catch {
+      /* history unavailable — back just leaves, as before */
+    }
+  };
+  useEffect(() => {
+    const onPopState = () => {
+      if (!subEntryRef.current) return;
+      const ph = phaseRef.current;
+      if (ph === 'guess' || ph === 'reveal' || ph === 'summary') {
+        subEntryRef.current = false;
+        stopAudio();
+        setQuery('');
+        setPhase('start');
+      } else if (ph === 'board') {
+        const back = boardReturnRef.current;
+        setPhase(back);
+        if (back === 'start') subEntryRef.current = false;
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const exitToStart = () => {
+    // When the game owns the top history entry, leaving via
+    // the ✕ consumes it through history.back() so the stack
+    // and the screen never disagree; the popstate listener
+    // performs the landing.
+    if (subEntryRef.current) {
+      window.history.back();
+      return;
+    }
     stopAudio();
     setQuery('');
     setPhase('start');
+  };
+
+  // The board's exits: back to the summary keeps the run's
+  // sub-entry (the run is still the page below); back to the
+  // start screen goes through exitToStart.
+  const leaveBoard = () => {
+    if (boardReturn === 'summary') {
+      setPhase('summary');
+    } else {
+      exitToStart();
+    }
   };
 
   // Sharing (Mark, Dec 20, 2026): the game, today's
@@ -1019,9 +1088,7 @@ export default function StepSongless() {
                 type="button"
                 aria-label="Back"
                 onClick={
-                  phase === 'board'
-                    ? () => setPhase(boardReturn)
-                    : exitToStart
+                  phase === 'board' ? leaveBoard : exitToStart
                 }
                 className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
               >
@@ -2006,7 +2073,7 @@ export default function StepSongless() {
               })()}
               <button
                 type="button"
-                onClick={() => setPhase(boardReturn)}
+                onClick={leaveBoard}
                 className="w-full cursor-pointer py-1 text-sm font-black text-[#3D4A63] transition hover:text-[#0C1220]"
               >
                 Back to Game

@@ -57,11 +57,11 @@ const TOTAL_SONGS = FULL_SONG_POOL.length;
  *  back to the first ranked song; null when nothing is
  *  ranked yet (the band then renders its scrim alone over
  *  the gray base, exactly like the hero's empty state). */
-function topSongCover(
+function topSong(
   masterList: Song[],
   triageMap: Record<string, TriageValue>
-): string | null {
-  const top =
+): Song | null {
+  return (
     masterList.find(
       (s) => triageMap[s.id] === 'banger' || triageMap[s.id] === 'slaps'
     ) ??
@@ -69,8 +69,46 @@ function topSongCover(
       const v = triageMap[s.id];
       return v !== undefined && v !== 'unknown';
     }) ??
-    null;
+    null
+  );
+}
+
+function topSongCover(
+  masterList: Song[],
+  triageMap: Record<string, TriageValue>
+): string | null {
+  const top = topSong(masterList, triageMap);
   return top ? coverFor(top) : null;
+}
+
+/** The feature-card band's content (Mark, Dec 20, 2026): the
+ *  haze alone read as a big empty black block whenever the
+ *  fan's #1 cover was dark, so the band now carries the sharp
+ *  cover and the #1 line standing on the haze — the cover
+ *  reads as the album art it is, and the band is never bare.
+ *  Renders nothing when the fan has ranked nothing yet. */
+function BandTopSong({ song }: { song: Song | null }) {
+  if (!song) return null;
+  return (
+    <span className="relative flex h-full items-center gap-3.5 px-5 sm:px-6">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={coverFor(song) ?? ''}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="h-16 w-16 shrink-0 rounded-2xl object-contain shadow-[0_14px_30px_rgba(12,18,32,0.35)] sm:h-[76px] sm:w-[76px]"
+      />
+      <span className="min-w-0">
+        <span className="block truncate text-[11px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
+          #1 · {song.title}
+        </span>
+        <span className="block truncate text-xl font-black leading-tight text-white">
+          {song.album}
+        </span>
+      </span>
+    </span>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -378,6 +416,14 @@ function GarageHero() {
  *  the rest of the site use for these eras. The prototype mock's
  *  spine palette differed; Mark flagged era consistency on
  *  Nov 4, 2026 and the app's palette wins. */
+const SHELF_SHORT_NAMES: Record<string, string> = {
+  blue: 'Purist',
+  y2k: 'Y2K',
+  red: 'Red Era',
+  comeback: 'Comeback',
+  new: 'New Horizons',
+};
+
 const SHELF_SPINE_COLORS: Record<string, string> = {
   blue: '#d97706',
   y2k: '#059669',
@@ -447,70 +493,61 @@ function EraShelf() {
       <SectionHeading
         sub={
           allComplete
-            ? 'Every era, on the record. Tap a spine to open that era’s songs.'
+            ? 'Every era, on the record. Tap a record to open that era’s songs.'
             : 'Some eras are done. Some are still on the turntable.'
         }
       >
         The record shelf
       </SectionHeading>
       <div
-        className={`rounded-2xl border border-black/5 bg-white p-[20px_16px_16px] ${POSTER_CARD_SHADOW}`}
+        className={`rounded-2xl bg-[#0C1220] p-[20px_16px_16px] ${POSTER_CARD_SHADOW}`}
       >
         <div className="flex gap-2">
           {eraStats.map(({ era, songs, sorted, pct, label }) => {
-            const spineColor =
+            const discColor =
               SHELF_SPINE_COLORS[era.key] ?? era.color;
+            const shortName = SHELF_SHORT_NAMES[era.key] ?? label;
             return (
               <button
                 key={era.key}
                 type="button"
                 onClick={() => jumpToAlbum(songs[0]?.album)}
                 aria-label={`Jump to the ${label} in Sort — ${sorted} of ${songs.length} sorted`}
-                className="relative flex h-[178px] min-w-0 flex-1 cursor-pointer flex-col items-center gap-2 overflow-hidden rounded-[8px_8px_4px_4px] border border-black/10 px-1 py-3 pb-2.5 text-center text-[#0C1220] transition-transform duration-150 hover:-translate-y-[5px] active:-translate-y-[1px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0072CE] focus-visible:ring-offset-2 min-[521px]:h-[196px]"
-                style={{ backgroundColor: `${spineColor}24` }}
+                className="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-2 text-center transition-transform duration-150 hover:-translate-y-[3px] active:-translate-y-[1px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC72C]"
               >
-                {/* The fill IS the reading (Mark, Nov 4, 2026: the
-                    solid full-height spines "didn't make sense" —
-                    maybe "column charts where the solid color
-                    fills the shape based on percentage sorted").
-                    The era color rises from the bottom to exactly
-                    the % sorted, so the shape itself is the chart;
-                    the pill repeats the number in figures. */}
+                {/* The vinyl (Mark's pick, Dec 20, 2026 —
+                    replacing the spines he never liked): a
+                    black disc with groove rings, the era's
+                    color as its label, white spindle hole. */}
                 <span
                   aria-hidden
-                  className="absolute inset-x-0 bottom-0 transition-[height] duration-700"
+                  className="relative block aspect-square w-full rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]"
                   style={{
-                    height: `${pct}%`,
-                    backgroundColor: spineColor,
+                    background:
+                      'repeating-radial-gradient(circle at center, #17181D 0px, #17181D 2px, #23242B 3px, #17181D 4px)',
                   }}
-                />
-                <span className="relative whitespace-nowrap rounded-full bg-white/90 px-[7px] py-[3px] text-[11px] font-black leading-none text-[#0C1220]">
+                >
+                  <span
+                    className="absolute rounded-full"
+                    style={{
+                      inset: '31%',
+                      backgroundColor: discColor,
+                    }}
+                  />
+                  <span className="absolute left-1/2 top-1/2 h-[7%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+                </span>
+                <span className="flex min-h-[30px] items-start justify-center text-[13px] font-black leading-[1.15] text-white">
+                  {shortName}
+                </span>
+                <span className="text-[13px] font-black tabular-nums text-[#FFC72C]">
                   {pct}%
-                </span>
-                <span
-                  className="relative flex-1 text-[14.5px] font-black leading-[1.1] tracking-[0.04em] text-white [writing-mode:vertical-rl] min-[521px]:text-[16.5px]"
-                  style={{
-                    textShadow:
-                      '1px 0 0 #0C1220, -1px 0 0 #0C1220, 0 1px 0 #0C1220, 0 -1px 0 #0C1220',
-                  }}
-                >
-                  {label}
-                </span>
-                <span
-                  className="relative text-[10px] font-extrabold leading-[1.25] text-white max-[520px]:hidden"
-                  style={{
-                    textShadow:
-                      '1px 0 0 #0C1220, -1px 0 0 #0C1220, 0 1px 0 #0C1220, 0 -1px 0 #0C1220',
-                  }}
-                >
-                  {pct === 100 ? 'Fully sorted' : 'Still sorting'}
                 </span>
               </button>
             );
           })}
         </div>
         {shelfNote && (
-          <p className="mx-[2px] mb-[2px] mt-3 text-[13.5px] font-semibold leading-snug text-[#3D4A63]">
+          <p className="mx-[2px] mb-[2px] mt-3 text-[13.5px] font-semibold leading-snug text-slate-300">
             {shelfNote}
           </p>
         )}
@@ -761,6 +798,7 @@ function ThreadSection() {
   // cover — the hero's treatment, so the card doesn't read
   // as a blank white box (Mark, Dec 10, 2026).
   const threadCover = topSongCover(masterList, triageMap);
+  const threadTop = topSong(masterList, triageMap);
   const isSortingComplete = categorized >= TOTAL_SONGS;
   const isGuestTeaser = !userId && categorized === 0;
 
@@ -847,6 +885,7 @@ function ThreadSection() {
           style={{ backgroundColor: CARD_GRAY }}
         >
           <CoverHazeBackdrop cover={threadCover} />
+          <BandTopSong song={threadTop} />
         </span>
         <span className="relative block p-[26px] pt-[22px] sm:p-[30px] sm:pt-[24px]">
           <span
@@ -899,6 +938,7 @@ function FanStatsFeature() {
   // Same haze band as the Thread card above it — the pair
   // of feature doorways reads matched (Mark, Dec 10, 2026).
   const statsCover = topSongCover(masterList, triageMap);
+  const statsTop = topSong(masterList, triageMap);
 
   return (
     <button
@@ -911,6 +951,7 @@ function FanStatsFeature() {
         style={{ backgroundColor: CARD_GRAY }}
       >
         <CoverHazeBackdrop cover={statsCover} />
+        <BandTopSong song={statsTop} />
       </span>
       <span className="relative block p-[26px] pt-[22px] sm:p-[30px] sm:pt-[24px]">
         <h2

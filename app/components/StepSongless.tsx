@@ -261,6 +261,7 @@ export default function StepSongless() {
   const [query, setQuery] = useState('');
   const [copiedShare, setCopiedShare] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [revealPlaying, setRevealPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
@@ -703,6 +704,10 @@ export default function StepSongless() {
 
   const startRun = (nextMode: 'free' | 'daily') => {
     stopAudio();
+    requestAnimationFrame(() => {
+      rootRef.current?.scrollIntoView({ block: 'start' });
+      window.scrollTo({ top: 0 });
+    });
     const day = localDay();
     setMode(nextMode);
     setRunDay(day);
@@ -860,7 +865,10 @@ export default function StepSongless() {
   }, [lastResult, masterList, triageMap]);
 
   return (
-    <div className="-mx-4 -my-4 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8">
+    <div
+      ref={rootRef}
+      className="-mx-4 -my-4 sm:-mx-6 sm:-my-6 lg:-mx-8 lg:-my-8"
+    >
       <div
         className="min-h-full px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"
         style={{
@@ -930,6 +938,17 @@ export default function StepSongless() {
               <h1 className="text-center text-[40px] font-black leading-none tracking-tight text-[#0C1220]">
                 My Name Is…
               </h1>
+              <div className="mt-3 flex justify-center">
+                <span
+                  className={`rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest ${
+                    mode === 'daily'
+                      ? 'bg-[#FFC72C] text-[#0C1220]'
+                      : 'bg-white text-[#3D4A63] shadow-[0_2px_8px_rgba(12,18,32,0.08)]'
+                  }`}
+                >
+                  {mode === 'daily' ? 'Today’s Game' : 'Free Play'}
+                </span>
+              </div>
             </div>
           ) : (
             <div className="flex items-center justify-between gap-3">

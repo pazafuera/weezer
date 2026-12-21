@@ -167,6 +167,61 @@ export function noteLocalDaily(day: string, score: number): void {
   }
 }
 
+export interface DailyProgress {
+  day: string;
+  roundIdx: number;
+  results: {
+    songId: string;
+    clipLabel: string;
+    points: number;
+    correct: boolean;
+  }[];
+  wrongTotal: number;
+  wrongIds: string[];
+  stepIdx: number;
+  extraSec: number;
+  phase: 'guess' | 'reveal';
+}
+
+const LOCAL_DAILY_PROGRESS_KEY = 'weezer-songless-daily-progress';
+
+/** The resume-lock (Mark, Dec 20, 2026): an in-progress
+ *  daily is saved on the device as it goes, so leaving —
+ *  ✕, refresh, a phone call — resumes the same run where
+ *  it stopped instead of offering a fresh one with the
+ *  answers already seen. Cleared when the run finishes. */
+export function saveDailyProgress(progress: DailyProgress): void {
+  try {
+    window.localStorage.setItem(
+      LOCAL_DAILY_PROGRESS_KEY,
+      JSON.stringify(progress)
+    );
+  } catch {
+    /* private mode — the daily just plays unsaved */
+  }
+}
+
+export function loadDailyProgress(day: string): DailyProgress | null {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_DAILY_PROGRESS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DailyProgress;
+    return parsed.day === day && Array.isArray(parsed.results)
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearDailyProgress(): void {
+  try {
+    window.localStorage.removeItem(LOCAL_DAILY_PROGRESS_KEY);
+  } catch {
+    /* nothing to clear */
+  }
+}
+
 export function localDaily(day: string): number | null {
   try {
     const raw = window.localStorage.getItem(LOCAL_DAILY_KEY);

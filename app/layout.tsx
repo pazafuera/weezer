@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google';
 import { WeezerProvider } from './context/WeezerContext';
 import BuildVersionCheck from './components/BuildVersionCheck';
 import MetaPixel from './components/MetaPixel';
+import MaintenanceGate from './components/MaintenanceGate';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -15,11 +16,11 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'All My Favorite Songs | The Weezer Song Ranking Project',
+  title: 'Ranking Weezer',
   description:
     'Rank all 218 Weezer songs your way — triage, refine, and compare your list with friends on RankingWeezer.com.',
   openGraph: {
-    title: 'All My Favorite Songs | The Weezer Song Ranking Project',
+    title: 'Ranking Weezer',
     description:
       'Rank all 218 Weezer songs, discover your Fan Tribe and Era DNA, and compare lists with friends.',
     url: siteUrl,
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
         url: '/api/og-default',
         width: 1200,
         height: 630,
-        alt: 'Ranking Weezer — All My Favorite Songs',
+        alt: 'Ranking Weezer',
       },
     ],
     locale: 'en_US',
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'All My Favorite Songs | The Weezer Song Ranking Project',
+    title: 'Ranking Weezer',
     description:
       'Rank all 218 Weezer songs, discover your Fan Tribe and Era DNA, and compare lists with friends.',
     images: ['/api/og-default'],
@@ -54,7 +55,13 @@ export default function RootLayout({
       <body className={inter.className}>
         <BuildVersionCheck />
         <MetaPixel />
-        <WeezerProvider>{children}</WeezerProvider>
+        {/* The maintenance gate wraps the provider itself: when
+            the backend is restricted it renders its screen
+            INSTEAD of the app, and the app never mounts. When
+            open (or still probing) it renders children as-is. */}
+        <MaintenanceGate>
+          <WeezerProvider>{children}</WeezerProvider>
+        </MaintenanceGate>
       </body>
     </html>
   );

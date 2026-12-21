@@ -11,9 +11,14 @@ import {
 import { PREVIEW_MAP } from '../data/previewMap';
 import { previewOnset } from '../data/previewOnsets';
 import {
+  fetchDailyBoard,
+  fetchOwnDaily,
   fetchOwnSonglessBest,
   fetchSonglessBoard,
+  localDaily,
+  noteLocalDaily,
   noteLocalSonglessRun,
+  submitDailyScore,
   submitSonglessRun,
   type OwnSonglessScore,
   type SonglessBoardRow,
@@ -136,6 +141,51 @@ function buildRun(): Song[] {
   }).filter((s): s is Song => !!s);
 }
 
+/** The player's local calendar day (YYYY-MM-DD) — the daily
+ *  challenge rolls over at their midnight, not UTC's. */
+function localDay(): string {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function hashSeed(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The daily deal: same five songs for every player on a
+ *  day, one per round pool, picked by a PRNG seeded with the
+ *  date — deterministic on every device, nothing stored. */
+function buildDailyRun(day: string): Song[] {
+  const rand = mulberry32(hashSeed(`weezer-daily-${day}`));
+  const used = new Set<string>();
+  return ROUND_POOLS.map((pool) => {
+    const candidates = FULL_SONG_POOL.filter(
+      (s) => pool.includes(s.album) && PREVIEW_MAP[s.id] && !used.has(s.id)
+    );
+    const pick =
+      candidates[Math.floor(rand() * candidates.length)];
+    if (pick) used.add(pick.id);
+    return pick;
+  }).filter((s): s is Song => !!s);
+}
+
 interface RoundResult {
   song: Song;
   clipLabel: string;
@@ -178,6 +228,15 @@ export default function StepSongless() {
     'start'
   );
   const [playPressed, setPlayPressed] = useState(false);
+  const [mode, setMode] = useState<'free' | 'daily'>('free');
+  const [runDay, setRunDay] = useState('');
+  const [ownDaily, setOwnDaily] = useState<number | null>(null);
+  const [dailyRows, setDailyRows] = useState<SonglessBoardRow[] | null>(
+    null
+  );
+  const [boardView, setBoardView] = useState<'today' | 'alltime'>(
+    'today'
+  );
   const [submitted, setSubmitted] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [extraSec, setExtraSec] = useState(0);
@@ -240,6 +299,10 @@ export default function StepSongless() {
     // finished run counts toward the claim even when there
     // is no session to submit the score to.
     noteLocalSonglessRun();
+    if (mode === 'daily' && runDay) {
+      noteLocalDaily(runDay, score);
+      setOwnDaily(score);
+    }
     void (async () => {
       let uid = userId;
       if (!uid) {
@@ -252,24 +315,59 @@ export default function StepSongless() {
       }
       if (!uid) return;
       await submitSonglessRun(uid, score);
+      if (mode === 'daily' && runDay) {
+        await submitDailyScore(uid, runDay, score);
+      }
       const own = await fetchOwnSonglessBest(uid);
       if (own) setOwnScore(own);
     })();
-  }, [phase, submitted, userId, score]);
+  }, [phase, submitted, userId, score, mode, runDay]);
 
-  // The board fetches fresh each time it opens.
+  // The board fetches fresh each time it opens — both views.
   useEffect(() => {
     if (phase !== 'board') return;
     let cancelled = false;
     setBoardRows(null);
+    setDailyRows(null);
     void (async () => {
-      const rows = await fetchSonglessBoard();
-      if (!cancelled) setBoardRows(rows.slice(0, 20));
+      const [rows, daily] = await Promise.all([
+        fetchSonglessBoard(),
+        fetchDailyBoard(localDay()),
+      ]);
+      if (cancelled) return;
+      setBoardRows(rows.slice(0, 20));
+      setDailyRows(
+        daily.slice(0, 20).map((r) => ({
+          username: r.username,
+          bestScore: r.score,
+          lowScore: null,
+          avgScore: r.score,
+          runs: 0,
+        }))
+      );
     })();
     return () => {
       cancelled = true;
     };
   }, [phase]);
+
+  // Has today's daily been played? The database row is the
+  // truth; the device marker covers the pre-migration window
+  // and sessions the fetch can't see yet.
+  useEffect(() => {
+    const day = localDay();
+    const local = localDaily(day);
+    if (local !== null) setOwnDaily(local);
+    if (!userId) return;
+    let cancelled = false;
+    void (async () => {
+      const db = await fetchOwnDaily(userId, day);
+      if (!cancelled && db !== null) setOwnDaily(db);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   const stopAudio = () => {
     playSeqRef.current++;
@@ -431,9 +529,14 @@ export default function StepSongless() {
     }
   };
 
-  const startRun = () => {
+  const startRun = (nextMode: 'free' | 'daily') => {
     stopAudio();
-    setRunSongs(buildRun());
+    const day = localDay();
+    setMode(nextMode);
+    setRunDay(day);
+    setRunSongs(
+      nextMode === 'daily' ? buildDailyRun(day) : buildRun()
+    );
     setRoundIdx(0);
     setResults([]);
     setWrongTotal(0);
@@ -446,23 +549,29 @@ export default function StepSongless() {
     setPhase('guess');
   };
 
-  const handleStart = () => {
+  const pressPlay = (nextMode: 'free' | 'daily') => {
     setPlayPressed(true);
     window.setTimeout(() => setPlayPressed(false), 420);
     // Scores need an account owner from the first song —
     // the same invisible guest session the sort mints on its
     // first edit. One attempt per page load, silent on failure.
     ensureGuestSession();
-    startRun();
+    startRun(nextMode);
   };
 
+  const handleStart = () => pressPlay('free');
+  const handleStartDaily = () => pressPlay('daily');
+
   const handlePlayAgain = () => {
-    startRun();
+    startRun('free');
   };
 
   const openBoard = (from: 'start' | 'summary') => {
     stopAudio();
     setBoardReturn(from);
+    setBoardView(
+      from === 'summary' && mode === 'free' ? 'alltime' : 'today'
+    );
     setPhase('board');
   };
 
@@ -520,9 +629,6 @@ export default function StepSongless() {
                 <span className="block truncate text-base font-black tracking-wide text-[#0C1220]">
                   MY NAME IS…
                 </span>
-              </span>
-              <span className="shrink-0 rounded-full bg-slate-200 px-3 py-1.5 text-[11px] font-black text-[#0C1220]">
-                5 ROUNDS
               </span>
             </div>
           ) : (
@@ -609,12 +715,37 @@ export default function StepSongless() {
                   </div>
                 )}
               </div>
+              {ownDaily === null ? (
+                <button
+                  type="button"
+                  onClick={handleStartDaily}
+                  className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  PLAY TODAY&rsquo;S CHALLENGE
+                </button>
+              ) : (
+                <div
+                  className={`flex w-full items-center justify-between rounded-full bg-white px-6 py-4 ${CARD_SHADOW}`}
+                >
+                  <span className="text-base font-black text-[#0C1220]">
+                    <span className="mr-1.5 text-[#0072CE]">✓</span>
+                    Today&rsquo;s Challenge
+                  </span>
+                  <span className="text-base font-black tabular-nums text-[#0072CE]">
+                    {ownDaily.toLocaleString()}
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={handleStart}
-                className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                className={
+                  ownDaily === null
+                    ? `w-full cursor-pointer rounded-full bg-white px-6 py-3.5 text-base font-black text-[#0C1220] ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`
+                    : 'w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-4 text-xl font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0'
+                }
               >
-                LET&rsquo;S PLAY →
+                {ownDaily === null ? 'Free Play' : 'LET’S PLAY'}
               </button>
               <button
                 type="button"
@@ -946,6 +1077,11 @@ export default function StepSongless() {
               className={`rounded-2xl bg-white p-5 ${CARD_SHADOW} space-y-5`}
             >
               <div className="text-center">
+                {mode === 'daily' && (
+                  <span className="mb-2 inline-block rounded-full bg-[#E9F4FC] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
+                    Today&rsquo;s Challenge
+                  </span>
+                )}
                 <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
                   Final score
                 </div>
@@ -1027,35 +1163,61 @@ export default function StepSongless() {
               <h2 className="px-1 text-2xl font-black text-[#0C1220]">
                 THE WEEZER ELITE
               </h2>
-              {boardRows === null ? (
-                <div
-                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
-                >
-                  <p className="text-sm font-bold text-[#3D4A63]">
-                    Loading…
-                  </p>
-                </div>
-              ) : boardRows.length === 0 ? (
-                <div
-                  className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
-                >
-                  <p className="text-sm font-medium text-[#3D4A63]">
-                    No scores on the board yet.
-                  </p>
-                </div>
-              ) : (
-                (() => {
+              <div className="flex rounded-full bg-slate-200/70 p-1">
+                {(['today', 'alltime'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setBoardView(v)}
+                    className={`flex-1 cursor-pointer rounded-full py-2 text-sm font-black transition ${
+                      boardView === v
+                        ? 'bg-white text-[#0C1220] shadow-[0_2px_8px_rgba(12,18,32,0.10)]'
+                        : 'text-[#3D4A63]'
+                    }`}
+                  >
+                    {v === 'today' ? 'Today' : 'All-Time'}
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const isToday = boardView === 'today';
+                const viewRows = isToday ? dailyRows : boardRows;
+                if (viewRows === null) {
+                  return (
+                    <div
+                      className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                    >
+                      <p className="text-sm font-bold text-[#3D4A63]">
+                        Loading…
+                      </p>
+                    </div>
+                  );
+                }
+                if (viewRows.length === 0) {
+                  return (
+                    <div
+                      className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                    >
+                      <p className="text-sm font-medium text-[#3D4A63]">
+                        {isToday
+                          ? 'No scores yet today.'
+                          : 'No scores on the board yet.'}
+                      </p>
+                    </div>
+                  );
+                }
+                {
                   const ownIdx =
                     ownUsername !== null
-                      ? boardRows.findIndex(
+                      ? viewRows.findIndex(
                           (r) => r.username === ownUsername
                         )
                       : -1;
-                  const ownRow = ownIdx >= 0 ? boardRows[ownIdx] : null;
+                  const ownRow = ownIdx >= 0 ? viewRows[ownIdx] : null;
                   const hero = ownIdx === 0;
                   const listRows = hero
-                    ? boardRows.slice(1)
-                    : boardRows;
+                    ? viewRows.slice(1)
+                    : viewRows;
                   return (
                     <>
                       {hero && ownRow && (
@@ -1072,14 +1234,17 @@ export default function StepSongless() {
                             @{ownRow.username}
                           </div>
                           <span className="mt-3 inline-block rounded-full border-[1.5px] border-[#FFC72C] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFC72C]">
-                            You · Weezer Elite
+                            {isToday
+                              ? 'Today’s Challenge'
+                              : 'You · Weezer Elite'}
                           </span>
                           <div className="mt-4 text-5xl font-black tabular-nums text-white">
                             {ownRow.bestScore.toLocaleString()}
                           </div>
                           <div className="mt-1 text-[10px] font-black uppercase tracking-widest text-[#94B2CD]">
-                            Best score
+                            {isToday ? 'Score' : 'Best score'}
                           </div>
+                          {!isToday && (
                           <div className="mt-4 grid grid-cols-3 border-t border-white/10 pt-4">
                             <div>
                               <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
@@ -1107,6 +1272,7 @@ export default function StepSongless() {
                               </div>
                             </div>
                           </div>
+                          )}
                         </div>
                       )}
                       {listRows.length > 0 && (
@@ -1148,6 +1314,7 @@ export default function StepSongless() {
                                       {row.bestScore.toLocaleString()}
                                     </span>
                                   </div>
+                                  {!isToday && (
                                   <p className="mt-0.5 pl-10 text-xs font-bold tabular-nums text-[#3D4A63]">
                                     Low{' '}
                                     {row.lowScore?.toLocaleString() ??
@@ -1157,34 +1324,44 @@ export default function StepSongless() {
                                     {row.runs}{' '}
                                     {row.runs === 1 ? 'play' : 'plays'}
                                   </p>
+                                  )}
                                 </div>
                               );
                             })}
                           </div>
                         </div>
                       )}
-                      {ownRow && (
-                        <>
-                          <p className="pt-1 text-center text-[15px] font-bold text-[#3D4A63]">
-                            {hero
-                              ? 'Top spot is yours. Defend it.'
-                              : 'Think you can take the top spot?'}
-                          </p>
+                      {ownRow &&
+                        (isToday ? (
                           <button
                             type="button"
                             onClick={handleStart}
                             className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
                           >
-                            {boardReturn === 'summary'
-                              ? 'Play Again'
-                              : 'LET’S PLAY'}
+                            Free Play
                           </button>
-                        </>
-                      )}
+                        ) : (
+                          <>
+                            <p className="pt-1 text-center text-[15px] font-bold text-[#3D4A63]">
+                              {hero
+                                ? 'Top spot is yours. Defend it.'
+                                : 'Think you can take the top spot?'}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={handleStart}
+                              className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                            >
+                              {boardReturn === 'summary'
+                                ? 'Play Again'
+                                : 'LET’S PLAY'}
+                            </button>
+                          </>
+                        ))}
                     </>
                   );
-                })()
-              )}
+                }
+              })()}
               <button
                 type="button"
                 onClick={() => setPhase(boardReturn)}

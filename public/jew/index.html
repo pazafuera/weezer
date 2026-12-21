@@ -92,8 +92,9 @@
   .step.unlocked{background:rgba(255,255,255,.16); color:#fff; cursor:pointer;}
   .step.now{background:var(--accent); color:#fff;}
   .search-wrap{position:relative; margin-top:16px;}
-  .search{width:100%; background:rgba(255,255,255,.1); border:none; border-radius:12px; padding:13px 14px; font-size:16px; color:#fff; outline:none; font-family:inherit;}
+  .search{width:100%; box-sizing:border-box; background:rgba(255,255,255,.1); border:none; border-radius:12px; padding:13px 44px 13px 14px; font-size:16px; color:#fff; outline:none; font-family:inherit;}
   .search::placeholder{color:var(--mist);}
+  .clear-btn{position:absolute; right:8px; top:50%; transform:translateY(-50%); width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; border:none; font-size:13px; line-height:1; cursor:pointer; align-items:center; justify-content:center; z-index:31; padding:0;}
   .matches{position:absolute; left:0; right:0; bottom:calc(100% + 8px); background:#131830; border:1px solid rgba(255,255,255,.12); border-radius:12px; overflow:hidden auto; max-height:224px; box-shadow:0 18px 40px rgba(0,0,0,.4); z-index:30;}
   .matches button{display:flex; width:100%; text-align:left; padding:12px 14px; color:#fff; font-size:15px; font-weight:700; border-bottom:1px solid rgba(255,255,255,.07); align-items:baseline; gap:8px;}
   .matches button:last-child{border-bottom:none;}
@@ -279,12 +280,15 @@ function song(){ return runSongs[roundIdx]; }
    more mid-play extends instead of cutting). A 40ms
    interval drives the playhead and backstops the cap. */
 let audio = null, playSeq = 0, capTimer = null, headTimer = null;
+let capWatch = null;
 let clipStart = 0, isPlaying = false;
 let revealAudio = null, revealSeq = 0, revealPlaying = false;
 
 function clearCapTimer(){ if (capTimer !== null){ clearTimeout(capTimer); capTimer = null; } }
 function stopAudio(){
   clearCapTimer();
+  playSeq++;
+  if (capWatch !== null){ clearInterval(capWatch); capWatch = null; }
   if (headTimer !== null){ clearInterval(headTimer); headTimer = null; }
   if (audio){ try{ audio.pause(); }catch(e){} audio = null; }
   isPlaying = false;
@@ -326,6 +330,26 @@ async function togglePlay(){
   const a = new Audio(s.u);
   audio = a;
   const seq = ++playSeq;
+  // Watchdog: bound to THIS element from creation. Mashing
+  // play could orphan a superseded element whose play()
+  // resolved late — it started audible with nothing watching
+  // it and could run to the end of the preview.
+  if (capWatch !== null) clearInterval(capWatch);
+  const wid = setInterval(() => {
+    if (audio !== a){
+      if (!a.paused){ try{ a.pause(); }catch(e){} }
+      clearInterval(wid);
+      if (capWatch === wid) capWatch = null;
+      return;
+    }
+    if (a.ended){ clearInterval(wid); if (capWatch === wid) capWatch = null; return; }
+    if (!a.paused && a.currentTime >= clipStart + clipLen()){
+      a.pause(); isPlaying = false; updatePlayUI();
+      clearInterval(wid);
+      if (capWatch === wid) capWatch = null;
+    }
+  }, 25);
+  capWatch = wid;
   a.onended = () => { if (audio === a){ isPlaying = false; updatePlayUI(); } };
   clipStart = Math.max(0, (s.o || 0) - 0.02);
   const seek = () => { try{ a.currentTime = clipStart; }catch(e){} };
@@ -344,6 +368,8 @@ async function togglePlay(){
         updatePlayUI();
       }, 40);
       updatePlayUI();
+    } else {
+      try{ a.pause(); }catch(e){}
     }
   }catch(e){ /* preview failed — stay silent */ }
 }
@@ -538,6 +564,7 @@ function renderGame(){
       <div class="search-wrap">
         <div class="matches" id="matches" style="display:none"></div>
         <input class="search" id="searchInput" type="text" placeholder="Type a song title…" autocomplete="off">
+        <button class="clear-btn" id="clearBtn" type="button" aria-label="Clear search" style="display:none">✕</button>
       </div>
       <div class="wrongline">${wrongLine}</div>
       <button class="skip-btn" id="skipBtn">Skip</button>
@@ -557,6 +584,11 @@ function renderGame(){
   const input = document.getElementById("searchInput");
   input.addEventListener("input", renderMatches);
   input.addEventListener("focus", renderMatches);
+  const clearBtn = document.getElementById("clearBtn");
+  if (clearBtn){
+    clearBtn.addEventListener("mousedown", e => e.preventDefault());
+    clearBtn.addEventListener("click", () => { input.value = ""; renderMatches(); input.focus(); });
+  }
   document.getElementById("skipBtn").addEventListener("click", () => doReveal(false));
   saveDailyProgress();
 }
@@ -572,6 +604,8 @@ function renderMatches(){
   const input = document.getElementById("searchInput");
   const box = document.getElementById("matches");
   if (!input || !box) return;
+  const cb = document.getElementById("clearBtn");
+  if (cb) cb.style.display = input.value ? "flex" : "none";
   const q = input.value.trim().toLowerCase();
   if (!q){ box.style.display = "none"; box.innerHTML = ""; return; }
   const ms = SONGS.filter(s => s.t.toLowerCase().includes(q))

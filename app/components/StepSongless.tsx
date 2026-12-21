@@ -981,48 +981,7 @@ export default function StepSongless() {
               lockup with the 5 ROUNDS pill; in-game phases
               keep the plain title and the score pill. */}
           {phase === 'start' ? (
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                aria-label="Back"
-                onClick={exit}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-base font-black text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
-              >
-                ✕
-              </button>
-              <span className="min-w-0 flex-1" aria-hidden />
-              <button
-                type="button"
-                aria-label="Share the game"
-                onClick={() =>
-                  void shareOut(
-                    'game',
-                    'songless_game',
-                    'My Name Is… — name the Weezer song from just 0.1 seconds.'
-                  )
-                }
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#3D4A63] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition hover:bg-slate-100 active:scale-[0.98]"
-              >
-                {copiedShare === 'game' ? (
-                  <span className="text-base font-black text-[#0072CE]">✓</span>
-                ) : (
-                  <svg
-                  viewBox="0 0 24 24"
-                  className="h-[18px] w-[18px]"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden
-                >
-                  <path d="M12 15V4" />
-                  <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
-                  <path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6" />
-                </svg>
-                )}
-              </button>
-            </div>
+            <></>
           ) : phase === 'guess' || phase === 'reveal' ? (
             <div className="relative">
               <button
@@ -1084,8 +1043,41 @@ export default function StepSongless() {
           {phase === 'start' && (
             <div className="space-y-4">
               <div
-                className={`rounded-2xl bg-[#0C1220] p-5 ${CARD_SHADOW}`}
+                className={`relative rounded-2xl bg-[#0C1220] p-5 ${CARD_SHADOW}`}
               >
+                <button
+                  type="button"
+                  aria-label="Share the game"
+                  onClick={() =>
+                    void shareOut(
+                      'game',
+                      'songless_game',
+                      'My Name Is… — name the Weezer song from just 0.1 seconds.'
+                    )
+                  }
+                  className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-[0.98]"
+                >
+                  {copiedShare === 'game' ? (
+                    <span className="text-base font-black text-[#FFC72C]">
+                      ✓
+                    </span>
+                  ) : (
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-[18px] w-[18px]"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="M12 15V4" />
+                      <path d="m7.5 8.5 4.5-4.5 4.5 4.5" />
+                      <path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6" />
+                    </svg>
+                  )}
+                </button>
                 <p className="text-center text-[13px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
                   How well do you know Weezer?
                 </p>

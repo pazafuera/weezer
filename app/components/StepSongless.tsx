@@ -516,15 +516,9 @@ export default function StepSongless() {
               >
                 ✕
               </button>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#0072CE] text-xl font-black text-white">
-                W
-              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-base font-black tracking-wide text-[#0C1220]">
                   MY NAME IS…
-                </span>
-                <span className="mt-0.5 block text-[9px] font-black uppercase tracking-[0.18em] text-[#3D4A63]">
-                  The Weezer Challenge
                 </span>
               </span>
               <span className="shrink-0 rounded-full bg-slate-200 px-3 py-1.5 text-[11px] font-black text-[#0C1220]">
@@ -562,7 +556,8 @@ export default function StepSongless() {
                   Name that song.
                 </h2>
                 <p className="mt-1.5 text-center text-[15px] font-bold text-[#94B2CD]">
-                  From the tiniest intro imaginable.
+                  Five songs a play. The less you hear, the more
+                  it&rsquo;s worth.
                 </p>
                 {/* The wave panel: dense gradient bars whose
                     heights trace the Flying W. They grow in on
@@ -581,7 +576,8 @@ export default function StepSongless() {
                         height: `${h}px`,
                         background:
                           'linear-gradient(to top, #FFAA28, #35B6FF)',
-                        animationDelay: `${i * 12}ms`,
+                        animationDelay: `${-((i * 137) % 1500)}ms`,
+                        animationDuration: `${1.25 + (i % 5) * 0.14}s`,
                       }}
                     />
                   ))}

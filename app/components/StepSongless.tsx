@@ -231,6 +231,13 @@ export default function StepSongless() {
   const [mode, setMode] = useState<'free' | 'daily'>('free');
   const [runDay, setRunDay] = useState('');
   const [ownDaily, setOwnDaily] = useState<number | null>(null);
+  // Today's daily-challenge high score (Mark, Dec 20, 2026):
+  // shown on the start screen and throughout gameplay as the
+  // number to beat.
+  const [dailyTop, setDailyTop] = useState<{
+    username: string;
+    score: number;
+  } | null>(null);
   const [dailyRows, setDailyRows] = useState<SonglessBoardRow[] | null>(
     null
   );
@@ -305,6 +312,10 @@ export default function StepSongless() {
     if (mode === 'daily' && runDay) {
       noteLocalDaily(runDay, score);
       setOwnDaily(score);
+      const myName = userProfile?.username;
+      if (myName && score > (dailyTop?.score ?? 0)) {
+        setDailyTop({ username: myName, score });
+      }
     }
     void (async () => {
       let uid = userId;
@@ -325,6 +336,27 @@ export default function StepSongless() {
       if (own) setOwnScore(own);
     })();
   }, [phase, submitted, userId, score, mode, runDay]);
+
+  // Today's high score, refreshed whenever the start screen
+  // shows (first open, and again after a finished run lands
+  // back there through Play Again / Back to Game).
+  useEffect(() => {
+    if (phase !== 'start') return;
+    let cancelled = false;
+    void (async () => {
+      const rows = await fetchDailyBoard(localDay());
+      if (!cancelled) {
+        setDailyTop(
+          rows.length
+            ? { username: rows[0].username, score: rows[0].score }
+            : null
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [phase]);
 
   // The board fetches fresh each time it opens — both views.
   useEffect(() => {
@@ -820,6 +852,15 @@ export default function StepSongless() {
                   </span>
                 </div>
               )}
+              {dailyTop && (
+                <p className="text-center text-[13px] font-bold text-[#3D4A63]">
+                  Today&rsquo;s high score:{' '}
+                  <span className="font-black tabular-nums text-[#0C1220]">
+                    {dailyTop.score.toLocaleString()}
+                  </span>{' '}
+                  · @{dailyTop.username}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={handleStart}
@@ -889,6 +930,14 @@ export default function StepSongless() {
                   ))}
                 </span>
               </div>
+              {dailyTop && (
+                <div className="text-right text-xs font-bold text-[#3D4A63]">
+                  Today&rsquo;s high score ·{' '}
+                  <span className="font-black tabular-nums text-[#0C1220]">
+                    {dailyTop.score.toLocaleString()}
+                  </span>
+                </div>
+              )}
 
               {phase === 'guess' && (
                 <div

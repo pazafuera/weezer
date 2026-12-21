@@ -145,6 +145,108 @@ export async function fetchSonglessBoard(): Promise<SonglessBoardRow[]> {
   }
 }
 
+export interface DailyBoardRow {
+  username: string;
+  score: number;
+}
+
+const LOCAL_DAILY_KEY = 'weezer-songless-daily';
+
+/** Device record of a finished daily (day + score). The
+ *  database row is the source of truth; this keeps the start
+ *  screen's "done today" state working before the daily
+ *  migration lands and for sessions the fetch can't see. */
+export function noteLocalDaily(day: string, score: number): void {
+  try {
+    window.localStorage.setItem(
+      LOCAL_DAILY_KEY,
+      JSON.stringify({ day, score })
+    );
+  } catch {
+    /* private mode — the daily just offers itself again */
+  }
+}
+
+export function localDaily(day: string): number | null {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_DAILY_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { day?: string; score?: number };
+    return parsed.day === day && typeof parsed.score === 'number'
+      ? parsed.score
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Post a daily score. One scored attempt per day is the
+ *  table's primary key — a repeat insert conflicts and is
+ *  ignored here. Silent on any failure, like everything in
+ *  this module. */
+export async function submitDailyScore(
+  userId: string,
+  day: string,
+  score: number
+): Promise<void> {
+  if (!userId) return;
+  try {
+    await supabase
+      .from('songless_daily')
+      .insert({ user_id: userId, day, score });
+  } catch {
+    /* silent by contract */
+  }
+}
+
+/** One day's board (top 100 from the function). [] on any
+ *  failure, including the function not existing yet. */
+export async function fetchDailyBoard(
+  day: string
+): Promise<DailyBoardRow[]> {
+  try {
+    const { data, error } = await supabase.rpc(
+      'get_songless_daily_board',
+      { p_day: day }
+    );
+    if (error || !Array.isArray(data)) return [];
+    const rows: DailyBoardRow[] = [];
+    for (const raw of data as Record<string, unknown>[]) {
+      if (
+        typeof raw?.username === 'string' &&
+        raw.username.length > 0 &&
+        typeof raw?.score === 'number'
+      ) {
+        rows.push({ username: raw.username, score: raw.score });
+      }
+    }
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
+/** The player's own score for a day, or null — not played,
+ *  or any failure. */
+export async function fetchOwnDaily(
+  userId: string,
+  day: string
+): Promise<number | null> {
+  if (!userId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('songless_daily')
+      .select('score')
+      .eq('user_id', userId)
+      .eq('day', day)
+      .maybeSingle();
+    if (error || !data) return null;
+    return typeof data.score === 'number' ? data.score : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The signed-in player's own row, or null — no row yet, a
  *  guest the board can't see, or any failure. */
 export async function fetchOwnSonglessBest(

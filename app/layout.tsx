@@ -4,7 +4,6 @@ import { Inter } from 'next/font/google';
 import { WeezerProvider } from './context/WeezerContext';
 import BuildVersionCheck from './components/BuildVersionCheck';
 import MetaPixel from './components/MetaPixel';
-import MaintenanceGate from './components/MaintenanceGate';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -55,13 +54,7 @@ export default function RootLayout({
       <body className={inter.className}>
         <BuildVersionCheck />
         <MetaPixel />
-        {/* The maintenance gate wraps the provider itself: when
-            the backend is restricted it renders its screen
-            INSTEAD of the app, and the app never mounts. When
-            open (or still probing) it renders children as-is. */}
-        <MaintenanceGate>
-          <WeezerProvider>{children}</WeezerProvider>
-        </MaintenanceGate>
+        <WeezerProvider>{children}</WeezerProvider>
       </body>
     </html>
   );

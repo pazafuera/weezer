@@ -480,6 +480,9 @@ function EraShelf() {
   const neediestEra = eraStats.reduce((lowest, stat) =>
     stat.pct < lowest.pct ? stat : lowest
   );
+  // A finished fan never sees the shelf: every record reads
+  // 100% and every tap lands at the top of their list.
+  if (allComplete) return null;
   const shelfNote = allComplete
     ? 'Five eras, one shelf — the whole catalog from the Blue Album to today.'
     : totalSorted === 0
@@ -536,7 +539,7 @@ function EraShelf() {
                   />
                   <span className="absolute left-1/2 top-1/2 h-[7%] w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
                 </span>
-                <span className="flex min-h-[30px] items-start justify-center text-[13px] font-black leading-[1.15] text-white">
+                <span className="flex min-h-[28px] w-full items-start justify-center text-[12px] font-black leading-[1.15] text-white">
                   {shortName}
                 </span>
                 <span className="text-[13px] font-black tabular-nums text-[#FFC72C]">
@@ -937,8 +940,7 @@ function FanStatsFeature() {
   const { triageMap, masterList, navigateTo } = useWeezer();
   // Same haze band as the Thread card above it — the pair
   // of feature doorways reads matched (Mark, Dec 10, 2026).
-  const statsCover = topSongCover(masterList, triageMap);
-  const statsTop = topSong(masterList, triageMap);
+
 
   return (
     <button
@@ -946,13 +948,6 @@ function FanStatsFeature() {
       onClick={() => navigateTo('fan_stats')}
       className={`w-full cursor-pointer overflow-hidden rounded-2xl border border-black/5 bg-white text-left text-[#0C1220] ${POSTER_CARD_SHADOW} transition-transform duration-150 hover:-translate-y-[3px]`}
     >
-      <span
-        className="relative block h-24 overflow-hidden sm:h-28"
-        style={{ backgroundColor: CARD_GRAY }}
-      >
-        <CoverHazeBackdrop cover={statsCover} />
-        <BandTopSong song={statsTop} />
-      </span>
       <span className="relative block p-[26px] pt-[22px] sm:p-[30px] sm:pt-[24px]">
         <h2
           className="text-[clamp(27px,5.4vw,36px)] font-black leading-[1.1] tracking-wide"

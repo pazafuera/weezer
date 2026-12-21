@@ -21,80 +21,49 @@ export async function GET() {
             height: '100%',
             width: '100%',
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: '#0072CE',
-            color: 'white',
             fontFamily: 'sans-serif',
-            padding: '48px 64px',
-            position: 'relative',
           }}
         >
-          {/* The header lockup: white tile, blue W — the same
-              mark the site header carries (Mark, Dec 20, 2026:
-              the share card moves to Ranking Weezer). */}
+          {/* The site lockup and nothing else (Mark, Dec 20,
+              2026): the header's white tile + W, and the name. */}
           <div
             style={{
               display: 'flex',
-              backgroundColor: '#ffffff',
-              borderRadius: '44px',
-              padding: '30px 38px',
-              marginBottom: '38px',
+              alignItems: 'center',
+              gap: '36px',
             }}
           >
-            <svg
-              width={300}
-              height={165}
-              viewBox="0 0 1000 550"
-              fill="#0072CE"
+            <div
+              style={{
+                display: 'flex',
+                backgroundColor: '#ffffff',
+                borderRadius: '36px',
+                padding: '24px 30px',
+              }}
             >
-              <path d={FLYING_W_PATH} />
-            </svg>
-          </div>
-
-          {/* Site name */}
-          <div
-            style={{
-              fontSize: 96,
-              fontWeight: 900,
-              color: '#ffffff',
-              letterSpacing: '-1.5px',
-              textAlign: 'center',
-              lineHeight: 1.02,
-              display: 'flex',
-            }}
-          >
-            Ranking Weezer
-          </div>
-
-          {/* Supporting line */}
-          <div
-            style={{
-              fontSize: 31,
-              fontWeight: 600,
-              color: 'rgba(255,255,255,0.92)',
-              textAlign: 'center',
-              marginTop: '26px',
-              display: 'flex',
-            }}
-          >
-            Rank all 218 Weezer songs — and see if you can get back to the shack.
-          </div>
-
-          {/* Footer */}
-          <div
-            style={{
-              position: 'absolute',
-              bottom: 34,
-              fontSize: 21,
-              fontWeight: 900,
-              color: '#FFC72C',
-              letterSpacing: '4px',
-              display: 'flex',
-            }}
-          >
-            RANKINGWEEZER.COM
+              <svg
+                width={218}
+                height={120}
+                viewBox="0 0 1000 550"
+                fill="#0072CE"
+              >
+                <path d={FLYING_W_PATH} />
+              </svg>
+            </div>
+            <div
+              style={{
+                fontSize: 92,
+                fontWeight: 900,
+                color: '#ffffff',
+                letterSpacing: '-1.5px',
+                display: 'flex',
+              }}
+            >
+              Ranking Weezer
+            </div>
           </div>
         </div>
       ),

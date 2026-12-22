@@ -615,7 +615,7 @@ export default function AppShell({
                       closeMenu();
                       navigateTo(item.step);
                     }}
-                    className={`flex w-full items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220] ${
+                    className={`flex w-full items-center justify-between py-[18px] text-left text-base font-bold text-[#0C1220] ${
                       item.disabled
                         ? 'cursor-not-allowed opacity-40'
                         : 'cursor-pointer'
@@ -701,44 +701,44 @@ export default function AppShell({
                 </button>
               </div>
             </div>
-            <div className="divide-y divide-slate-100 px-5 pb-8 pt-3">
+            <div className="divide-y divide-slate-100 px-5 pb-8 pt-2">
               <button
                 onClick={() => {
                   setGamesOpen(false);
                   navigateTo('lore');
                 }}
-                className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220]"
+                className="flex w-full cursor-pointer items-center gap-3 py-[18px] text-left"
               >
-                <span>
-                  Back to the Shack
-                  <span className="font-medium text-slate-400">
-                    {' '}
-                    - Trivia
+                <span className="min-w-0">
+                  <span className="block text-[17px] font-black leading-tight text-[#0C1220]">
+                    Back to the Shack
+                  </span>
+                  <span className="mt-1.5 inline-block rounded-full bg-amber-100 px-2.5 py-[3px] text-[10px] font-black uppercase tracking-widest text-amber-800">
+                    Trivia
                   </span>
                 </span>
-                {!shackComplete ? (
-                  <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
-                    {shackRoundsPlayed === 0 ? 'Play!' : 'Next round'}
-                  </span>
-                ) : (
-                  <span className="text-slate-300">›</span>
-                )}
+                <span className="ml-auto shrink-0 text-xl leading-none text-slate-300">
+                  ›
+                </span>
               </button>
               <button
                 onClick={() => {
                   setGamesOpen(false);
                   navigateTo('songless');
                 }}
-                className="flex w-full cursor-pointer items-center justify-between py-3.5 text-left text-[15px] font-semibold text-[#0C1220]"
+                className="flex w-full cursor-pointer items-center gap-3 py-[18px] text-left"
               >
-                <span>
-                  My Name Is ___
-                  <span className="font-medium text-slate-400">
-                    {' '}
-                    - Name That Tune
+                <span className="min-w-0">
+                  <span className="block text-[17px] font-black leading-tight text-[#0C1220]">
+                    My Name Is ___
+                  </span>
+                  <span className="mt-1.5 inline-block rounded-full bg-[#E9F4FC] px-2.5 py-[3px] text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
+                    Name That Tune
                   </span>
                 </span>
-                <span className="text-slate-300">›</span>
+                <span className="ml-auto shrink-0 text-xl leading-none text-slate-300">
+                  ›
+                </span>
               </button>
             </div>
           </div>

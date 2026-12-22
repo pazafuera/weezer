@@ -988,7 +988,10 @@ export default function StepSongless() {
     // An "interrupted" context (iOS: calls, Siri, switching
     // apps) never recovers in place — drop it so this press
     // builds a fresh one.
-    if (ctxRef.current && ctxRef.current.state === 'interrupted') {
+    if (
+      ctxRef.current &&
+      (ctxRef.current.state as string) === 'interrupted'
+    ) {
       stopClipSource();
       ctxRef.current = null;
     }

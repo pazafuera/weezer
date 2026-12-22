@@ -357,6 +357,15 @@ export default function StepSongless() {
   const [boardView, setBoardView] = useState<'today' | 'alltime'>(
     'today'
   );
+  const [winnersExpanded, setWinnersExpanded] = useState(false);
+  // The Daily board's countdown to the midnight close —
+  // ticks only while the board is open on the Daily view.
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (phase !== 'board' || boardView !== 'today') return;
+    const t = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [phase, boardView]);
   const [submitted, setSubmitted] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [extraSec, setExtraSec] = useState(0);
@@ -2530,7 +2539,7 @@ export default function StepSongless() {
           )}
 
           {phase === 'board' && (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <h2 className="px-1 text-2xl font-black text-[#0C1220]">
                 Leaderboard
               </h2>
@@ -2551,9 +2560,28 @@ export default function StepSongless() {
                 ))}
               </div>
               {boardView === 'today' && (
-                <div className="px-1 text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
-                  Daily Challenge #{dailyEdition(localDay())} ·{' '}
-                  {dailyDateLabel(localDay())}
+                <div className="px-1">
+                  <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
+                    Daily Challenge #{dailyEdition(localDay())} ·{' '}
+                    {dailyDateLabel(localDay())}
+                  </div>
+                  <div className="mt-1 text-[13px] font-bold tabular-nums text-[#3D4A63]">
+                    {dailyRows !== null &&
+                      `${dailyRows.length} played today · `}
+                    Closes in{' '}
+                    {(() => {
+                      const end = new Date();
+                      end.setHours(24, 0, 0, 0);
+                      const secs = Math.max(
+                        0,
+                        Math.floor((end.getTime() - nowTick) / 1000)
+                      );
+                      const h = Math.floor(secs / 3600);
+                      const m = Math.floor((secs % 3600) / 60);
+                      const s = secs % 60;
+                      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                    })()}
+                  </div>
                 </div>
               )}
               {(() => {
@@ -2618,6 +2646,15 @@ export default function StepSongless() {
                           <div className="mt-1 text-[10px] font-black uppercase tracking-widest text-[#94B2CD]">
                             {isToday ? 'Score' : 'Best score'}
                           </div>
+                          {isToday && viewRows.length > 1 && (
+                            <div className="mt-2 text-[13px] font-bold tabular-nums text-[#94B2CD]">
+                              {(
+                                viewRows[0].bestScore -
+                                viewRows[1].bestScore
+                              ).toLocaleString()}{' '}
+                              ahead of @{viewRows[1].username}
+                            </div>
+                          )}
                           {!isToday && (
                           <div className="mt-4 grid grid-cols-3 border-t border-white/10 pt-4">
                             <div>
@@ -2733,10 +2770,53 @@ export default function StepSongless() {
                                     {row.runs === 1 ? 'play' : 'plays'}
                                   </p>
                                   )}
+                                  {isToday &&
+                                    isLeader &&
+                                    i + 1 < listRows.length && (
+                                      <p className="mt-0.5 pl-14 text-xs font-medium tabular-nums text-[#94B2CD]">
+                                        {(
+                                          row.bestScore -
+                                          listRows[i + 1].bestScore
+                                        ).toLocaleString()}{' '}
+                                        ahead of @
+                                        {listRows[i + 1].username}
+                                      </p>
+                                    )}
                                 </div>
                               );
                             })}
                           </div>
+                        </div>
+                      )}
+                      {ownRow && ownIdx > 0 && (
+                        <div
+                          className={`rounded-2xl bg-white px-5 py-4 ${CARD_SHADOW}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-11 shrink-0 text-center text-[22px] font-black leading-none tabular-nums text-[#0C1220]">
+                              {ownIdx + 1}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[10px] font-black uppercase tracking-widest text-[#3D4A63]">
+                                Your position
+                              </span>
+                              <span className="block truncate text-[15px] font-bold text-[#0C1220]">
+                                @{ownRow.username} · you
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-[15px] font-black tabular-nums text-[#0072CE]">
+                              {ownRow.bestScore.toLocaleString()}
+                            </span>
+                          </div>
+                          <p className="mt-1 pl-14 text-xs font-medium tabular-nums text-[#3D4A63]">
+                            {viewRows[ownIdx - 1].bestScore ===
+                            ownRow.bestScore
+                              ? `Tied with @${viewRows[ownIdx - 1].username}`
+                              : `${(
+                                  viewRows[ownIdx - 1].bestScore -
+                                  ownRow.bestScore
+                                ).toLocaleString()} behind @${viewRows[ownIdx - 1].username}`}
+                          </p>
                         </div>
                       )}
                       {ownRow &&
@@ -2778,7 +2858,10 @@ export default function StepSongless() {
                     Past winners
                   </div>
                   <div className="mt-1">
-                    {pastWinners.map((w, i) => (
+                    {(winnersExpanded
+                      ? pastWinners
+                      : pastWinners.slice(0, 5)
+                    ).map((w, i) => (
                       <div
                         key={w.day}
                         className={`flex items-baseline justify-between gap-3 py-2 ${
@@ -2801,6 +2884,17 @@ export default function StepSongless() {
                       </div>
                     ))}
                   </div>
+                  {pastWinners.length > 5 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setWinnersExpanded((v) => !v)
+                      }
+                      className="mt-1 w-full cursor-pointer py-1 text-center text-[13px] font-black text-[#0072CE]"
+                    >
+                      {winnersExpanded ? 'Show less' : 'Show all'}
+                    </button>
+                  )}
                 </div>
               )}
               <button

@@ -1723,7 +1723,7 @@ export default function StepSongless() {
                 }`}
               >
                 {mode === 'daily'
-                  ? 'Daily Challenge'
+                  ? `Daily Challenge #${dailyEdition(runDay)} · ${dailyDateLabel(runDay)}`
                   : mode === 'challenge'
                     ? 'Challenge'
                     : 'Free Play'}

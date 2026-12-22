@@ -2447,7 +2447,7 @@ export default function StepLore() {
                     Can you get
                   </span>
                   <span
-                    className={`font-black mt-3.5 block whitespace-nowrap text-[min(8.6vw,42px)] uppercase leading-[1.04] text-white`}
+                    className={`font-black mt-3.5 block whitespace-nowrap text-[min(7.4vw,42px)] uppercase leading-[1.04] text-white`}
                   >
                     Back to the Shack?
                   </span>

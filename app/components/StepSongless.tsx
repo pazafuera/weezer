@@ -938,6 +938,43 @@ export default function StepSongless() {
     setPlayhead(startAt);
     spawnSource(buffer, startAt, capRef.current);
     setIsPlaying(true);
+    // Stall watchdog (Mark hit this in the Weezer game too,
+    // Dec 21, 2026): the context is created when the round is
+    // dealt — outside a press — and can sit suspended, so the
+    // source schedules on a clock that never advances and the
+    // song is silent, +1s extensions included. If the clock
+    // hasn't moved shortly after starting, retry resume once,
+    // then fall back to the element player for this press.
+    const session = sessionRef.current;
+    const wctx = ctxRef.current;
+    if (session && wctx) {
+      const t0 = wctx.currentTime;
+      window.setTimeout(() => {
+        if (sessionRef.current !== session) return;
+        const c = ctxRef.current;
+        if (!c) return;
+        if (c.state === 'running' && c.currentTime > t0 + 0.03)
+          return;
+        try {
+          const r = c.resume() as unknown as
+            | Promise<void>
+            | undefined;
+          if (r) r.catch(() => undefined);
+        } catch {
+          /* resume is best-effort */
+        }
+        window.setTimeout(() => {
+          if (sessionRef.current !== session) return;
+          const c2 = ctxRef.current;
+          if (!c2) return;
+          if (c2.state === 'running' && c2.currentTime > t0 + 0.03)
+            return;
+          stopClipSource();
+          setIsPlaying(false);
+          void playViaElement();
+        }, 350);
+      }, 450);
+    }
   };
 
   const togglePlay = async () => {
@@ -948,6 +985,13 @@ export default function StepSongless() {
     }
     window.dispatchEvent(new Event('kill-all-audio'));
     const seq = ++playSeqRef.current;
+    // An "interrupted" context (iOS: calls, Siri, switching
+    // apps) never recovers in place — drop it so this press
+    // builds a fresh one.
+    if (ctxRef.current && ctxRef.current.state === 'interrupted') {
+      stopClipSource();
+      ctxRef.current = null;
+    }
     const ctx = getCtx();
     if (ctx) {
       try {
@@ -1463,11 +1507,11 @@ export default function StepSongless() {
                 </svg>
               </button>
             )}
-            <p className="text-[21px] font-black leading-none tracking-tight text-white">
+            <p className="shrink-0 whitespace-nowrap text-[21px] font-black leading-none tracking-tight text-white">
               My Name Is{' '}
               <span className="relative inline-block pb-[6px]">
                 <span className="sr-only">___</span>
-                <span className="inline-block w-[84px]" aria-hidden />
+                <span className="inline-block w-[64px]" aria-hidden />
                 <span
                   className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#FFC72C]"
                   aria-hidden
@@ -1475,7 +1519,7 @@ export default function StepSongless() {
               </span>
             </p>
             <div
-              className="ml-auto flex h-7 items-end gap-[2px]"
+              className="ml-auto flex h-7 min-w-0 flex-1 items-end justify-end gap-[2px] overflow-hidden"
               aria-hidden
             >
               {HEADER_BARS.map((h, i) => (

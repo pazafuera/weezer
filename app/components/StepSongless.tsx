@@ -2613,24 +2613,6 @@ export default function StepSongless() {
                   </button>
                 ))}
               </div>
-              {boardView === 'today' && (
-                <div className="px-1">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
-                      Daily Challenge #{dailyEdition(localDay())} ·{' '}
-                      {dailyDateLabel(localDay())}
-                    </div>
-                    <span className="shrink-0 rounded-full bg-[#FFC72C] px-3 py-1 text-[12px] font-black tabular-nums text-[#0C1220]">
-                      Closes in {closesLabel}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[13px] font-bold text-[#3D4A63]">
-                    {dailyRows !== null
-                      ? `${dailyRows.length} played today`
-                      : ''}
-                  </div>
-                </div>
-              )}
               {(() => {
                 const isToday = boardView === 'today';
                 const viewRows = isToday ? dailyRows : boardRows;
@@ -2706,11 +2688,32 @@ export default function StepSongless() {
                             ? 'Play the Daily Challenge'
                             : 'Play a Random Game'}
                         </button>
+                        {isToday && (
+                          <div className="mt-3 text-[13px] font-bold tabular-nums text-[#94B2CD]">
+                            Closes in {closesLabel}
+                          </div>
+                        )}
                       </div>
                     )}
                     <div
                       className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
                     >
+                      {isToday && (
+                        <div className="border-b border-slate-100 px-1 pb-3">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <span className="text-[17px] font-black text-[#0C1220]">
+                              Daily Challenge #
+                              {dailyEdition(localDay())}
+                            </span>
+                            <span className="shrink-0 text-sm font-bold text-[#3D4A63]">
+                              {dailyDateLabel(localDay())}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[13px] font-bold text-[#3D4A63]">
+                            {viewRows.length} played today
+                          </div>
+                        </div>
+                      )}
                       <div>
                         {viewRows.map((row, i) => {
                           const rank = i + 1;

@@ -31,6 +31,19 @@
   .foot{ text-align:center; font-size:11px; color:#7A8AA0; font-weight:600; padding:26px 0 4px; }
 
   .card{ background:#fff; border-radius:16px; box-shadow:0 14px 30px rgba(12,18,32,.08); }
+  .lb-card{ padding:18px; margin-top:12px; }
+  .lb-toggle{ display:flex; background:#EEF2F7; border-radius:999px; padding:4px; gap:4px; }
+  .lb-toggle button{ flex:1; border:none; background:transparent; padding:9px 4px; border-radius:999px; font-size:13px; font-weight:900; color:#5B6B82; cursor:pointer; font-family:inherit; }
+  .lb-toggle button.on{ background:#fff; color:var(--ink); box-shadow:0 2px 8px rgba(12,18,32,.12); }
+  .lb-dateline{ margin-top:12px; font-size:11px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:#5B6B82; }
+  .lb-row{ display:flex; align-items:center; gap:12px; padding:11px 8px; border-bottom:1px solid #EEF2F7; }
+  .lb-row:last-child{ border-bottom:none; }
+  .lb-row.you{ background:#E6F4F3; border-radius:12px; }
+  .lb-rank{ font-size:20px; font-weight:900; width:30px; text-align:center; font-variant-numeric:tabular-nums; }
+  .lb-name{ flex:1; min-width:0; font-size:15px; font-weight:800; display:flex; flex-direction:column; }
+  .lb-name small{ font-size:11px; font-weight:600; color:#5B6B82; margin-top:1px; }
+  .lb-score{ font-size:16px; font-weight:900; color:#0E7C7B; font-variant-numeric:tabular-nums; }
+  .lb-empty{ text-align:center; color:#5B6B82; font-size:14px; font-weight:600; padding:26px 10px; }
   .shadow{ box-shadow:0 14px 30px rgba(12,18,32,.08); }
 
   /* hero */
@@ -359,7 +372,7 @@ function stopAudio() {
 function setPlayUI() {
   const b = document.getElementById("playBtn");
   if (b) {
-    b.textContent = isPlaying ? "❚❚  Pause" : "▶  Play " + fmtClipLen(clipLen());
+    b.textContent = isPlaying ? "❚❚  Pause · " + fmtClipLen(clipLen()) : "▶  Play " + fmtClipLen(clipLen());
     b.classList.toggle("playing", isPlaying);
   }
   const bar = document.getElementById("trackFill");
@@ -461,6 +474,26 @@ function startWebClip(buffer) {
   spawnSource(buffer, startAt, clipLen());
   isPlaying = true;
   setPlayUI();
+  // Stall watchdog (Ashley report, Dec 21, 2026): a context
+  // created at deal time — outside a tap — can sit suspended
+  // forever; the source is scheduled but its clock never
+  // advances and the song is silent. If the clock hasn't
+  // moved shortly after starting, retry resume once, then
+  // fall back to the element player for this press.
+  const sess = clipSession, t0 = actx ? actx.currentTime : 0;
+  setTimeout(() => {
+    if (clipSession !== sess || !actx) return;
+    if (actx.state === "running" && actx.currentTime > t0 + 0.03) return;
+    try { const r = actx.resume(); if (r && r.catch) r.catch(() => {}); } catch {}
+    setTimeout(() => {
+      if (clipSession !== sess || !actx) return;
+      if (actx.state === "running" && actx.currentTime > t0 + 0.03) return;
+      stopClipSource();
+      if (webInt) { clearInterval(webInt); webInt = null; }
+      isPlaying = false;
+      playViaElement();
+    }, 350);
+  }, 450);
   if (webInt) clearInterval(webInt);
   webInt = setInterval(() => {
     const session = clipSession, ctx = actx;
@@ -486,6 +519,9 @@ async function togglePlay() {
   if (isPlaying) { stopAudio(); setPlayUI(); return; }
   stopReveal();
   const seq = ++playSeq;
+  // An "interrupted" context (iOS webviews, calls, Siri) never
+  // recovers in place — drop it so this tap builds a fresh one.
+  if (actx && actx.state === "interrupted") { stopClipSource(); actx = null; }
   const ctx = getCtx();
   if (ctx) {
     try { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch {}
@@ -814,6 +850,7 @@ function renderStart() {
   h += '<div style="display:flex;justify-content:flex-end;padding:0 4px;">'
      + '<button class="share-link" onclick="shareDaily(this)">Challenge a friend &rarr;</button></div>';
   h += '<div class="center"><button class="btn-white" onclick="startFree()">Play a Random Game</button></div>';
+  h += '<div class="center"><button class="btn-white" onclick="renderBoard()">Leaderboard</button></div>';
   h += "</div>";
   screen.innerHTML = h;
 }
@@ -865,8 +902,12 @@ function renderGuess() {
     clearBtn.addEventListener("click", () => { input.value = ""; renderMatches(); input.focus(); });
   }
   input.addEventListener("focus", () => {
-    setTimeout(() => input.scrollIntoView({ block: "end" }), 350);
-    setTimeout(() => input.scrollIntoView({ block: "end" }), 750);
+    // Keep the field clear of the keyboard: once its
+    // animation settles, ease the play card to center.
+    const card = input.closest(".playcard");
+    [300, 650].forEach((ms) => setTimeout(() => {
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, ms));
   });
 }
 /* Re-render just the guess-phase bits that change on unlock /
@@ -953,8 +994,115 @@ function renderSummary() {
     + (S.mode !== "daily"
         ? '<button class="btn-ink" onclick="shareChallenge(this)">Challenge a friend to this run</button>' : "")
     + '<button class="btn-white shadow" style="align-self:center;" onclick="startFree()">Play a Random Game</button>'
+    + (LS.get("mcmahon-name", "")
+        ? '<button class="btn-white shadow" style="align-self:center;" onclick="renderBoard()">Leaderboard</button>'
+        : '<button class="btn-white shadow" style="align-self:center;" onclick="joinBoard()">Join the Leaderboard</button>')
     + '<button class="share-link" style="align-self:center;" onclick="exitToStart()">Back to start</button>'
     + "</div></div>";
+  submitToBoards();
+}
+
+
+/* ---------- leaderboard (Supabase — same project as the
+   Weezer boards; RPC-only access, fail-silent until the
+   20261221_sidegame_leaderboards migration has run) ---------- */
+const SB_URL = "https://qjzusagaxuwpleybxqzg.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqenVzYWdheHV3cGxleWJ4cXpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA3MDUzODAsImV4cCI6MjEwNjI4MTM4MH0.gPDjybkFUApfys8iyiRT69J0fEcZyLBYnq498WklOUU";
+const LB_GAME = "mcmahon";
+function deviceId() {
+  let d = LS.get("mcmahon-device", "");
+  if (!d) {
+    d = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : "d-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    LS.set("mcmahon-device", d);
+  }
+  return d;
+}
+async function sbRpc(fn, body) {
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: {
+        apikey: SB_KEY,
+        Authorization: "Bearer " + SB_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+function boardName() { return LS.get("mcmahon-name", ""); }
+function joinBoard() {
+  if (!boardName()) {
+    const n = (window.prompt("Your name for the leaderboard:", "") || "").trim().slice(0, 40);
+    if (!n) return;
+    LS.set("mcmahon-name", n);
+  }
+  submitToBoards();
+  renderSummary();
+}
+let lbLastSig = "";
+function submitToBoards() {
+  const name = boardName();
+  if (!name) return;
+  const t = total();
+  const sig = localDay() + "|" + t + "|" + S.songs.map((s) => s.i).join(",");
+  if (sig === lbLastSig) return;
+  lbLastSig = sig;
+  sbRpc("submit_" + LB_GAME + "_score", { p_device: deviceId(), p_name: name, p_score: t });
+  if (S.mode === "daily") {
+    sbRpc("submit_" + LB_GAME + "_daily", { p_device: deviceId(), p_name: name, p_day: localDay(), p_score: t });
+  }
+}
+let boardView = "daily";
+function setBoardView(v) { boardView = v; renderBoard(); }
+function renderBoard() {
+  S.phase = "board";
+  stopAudio(); stopReveal();
+  const day = localDay();
+  screen.innerHTML = '<div class="game-head"><button class="exit" onclick="exitToStart()" aria-label="Exit">&times;</button>'
+    + "<h2>Leaderboard</h2></div>"
+    + '<div class="card lb-card">'
+    + '<div class="lb-toggle">'
+    + '<button class="' + (boardView === "daily" ? "on" : "") + '" onclick="setBoardView(\'daily\')">Daily Challenge</button>'
+    + '<button class="' + (boardView === "all" ? "on" : "") + '" onclick="setBoardView(\'all\')">All-Time</button>'
+    + "</div>"
+    + '<div class="lb-dateline">' + (boardView === "daily"
+        ? "Daily Challenge #" + dailyEdition(day) + " &middot; " + dailyDateLabel(day)
+        : "All-time best scores") + "</div>"
+    + '<div id="lbBody"><div class="lb-empty">Loading&hellip;</div></div>'
+    + "</div>"
+    + (boardName() ? "" : '<div class="center"><button class="btn-white" onclick="joinBoardFromBoard()">Join the Leaderboard</button></div>')
+    + '<div class="center"><button class="share-link" onclick="exitToStart()">Back to start</button></div>';
+  loadBoard();
+}
+function joinBoardFromBoard() {
+  if (!boardName()) {
+    const n = (window.prompt("Your name for the leaderboard:", "") || "").trim().slice(0, 40);
+    if (!n) return;
+    LS.set("mcmahon-name", n);
+  }
+  submitToBoards();
+  renderBoard();
+}
+async function loadBoard() {
+  const rows = boardView === "daily"
+    ? await sbRpc("get_" + LB_GAME + "_daily_board", { p_day: localDay(), p_device: deviceId() })
+    : await sbRpc("get_" + LB_GAME + "_board", { p_device: deviceId() });
+  const el = document.getElementById("lbBody");
+  if (!el) return;
+  if (rows === null) { el.innerHTML = '<div class="lb-empty">The board isn&rsquo;t live yet.</div>'; return; }
+  if (!rows.length) { el.innerHTML = '<div class="lb-empty">No scores yet — be the first.</div>'; return; }
+  el.innerHTML = rows.map((r, i) =>
+    '<div class="lb-row' + (r.is_you ? " you" : "") + '">'
+    + '<span class="lb-rank">' + (i + 1) + "</span>"
+    + '<span class="lb-name">' + esc(r.name) + (boardView === "all"
+        ? "<small>Low " + fmt(r.low_score) + " &middot; Avg " + fmt(r.avg_score) + " &middot; " + r.runs + (r.runs === 1 ? " play" : " plays") + "</small>" : "") + "</span>"
+    + '<span class="lb-score">' + fmt(boardView === "daily" ? r.score : r.best_score) + "</span>"
+    + "</div>").join("");
 }
 
 /* ---------- boot ---------- */

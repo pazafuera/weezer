@@ -116,6 +116,41 @@ export default function AppShell({
 
   const closeMenu = () => setMenuOpen(false);
 
+  // SHEET MOTION (Mark, Dec 21, 2026) — native-app feel: the
+  // panel rides the iOS sheet spring curve in AND out (closing
+  // used to just vanish), the backdrop fades with it and tracks
+  // the drag, the page underneath scales down a touch with
+  // rounded corners, and the rows stagger in.
+  const SHEET_CURVE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  const [sheetEntered, setSheetEntered] = useState(false);
+  const [sheetClosing, setSheetClosing] = useState(false);
+  const sheetActive = menuOpen || gamesOpen;
+  useEffect(() => {
+    if (!sheetActive) {
+      setSheetEntered(false);
+      return;
+    }
+    setSheetClosing(false);
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => setSheetEntered(true));
+    });
+    const fallback = window.setTimeout(() => setSheetEntered(true), 600);
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+      window.clearTimeout(fallback);
+    };
+  }, [sheetActive]);
+  const closeSheetAnimated = (which: 'menu' | 'games') => {
+    setSheetClosing(true);
+    window.setTimeout(() => {
+      if (which === 'games') setGamesOpen(false);
+      else setMenuOpen(false);
+      setSheetClosing(false);
+    }, 340);
+  };
+
   // SWIPE-DOWN-TO-DISMISS for the bottom sheets (Mark, Dec 20,
   // 2026). Native non-passive listeners, not React props: with
   // React's passive touch handling the browser claimed the
@@ -130,8 +165,8 @@ export default function AppShell({
   const sheetPanelRef = useRef<HTMLDivElement | null>(null);
   const sheetCloseRef = useRef<() => void>(() => {});
   sheetCloseRef.current = gamesOpen
-    ? () => setGamesOpen(false)
-    : closeMenu;
+    ? () => closeSheetAnimated('games')
+    : () => closeSheetAnimated('menu');
   useEffect(() => {
     const el = sheetPanelRef.current;
     if (!el || (!menuOpen && !gamesOpen)) return;
@@ -171,8 +206,42 @@ export default function AppShell({
       el.removeEventListener('touchcancel', onEnd);
     };
   }, [menuOpen, gamesOpen]);
-  const sheetDragStyle = sheetDragY
-    ? { transform: `translateY(${sheetDragY}px)` }
+  const sheetPanelStyle: React.CSSProperties = {
+    transform:
+      sheetClosing || !sheetEntered
+        ? 'translateY(102%)'
+        : sheetDragY
+          ? `translateY(${sheetDragY}px)`
+          : 'translateY(0px)',
+    transition: sheetDragY
+      ? 'none'
+      : `transform 540ms ${SHEET_CURVE}`,
+  };
+  const sheetBackdropStyle: React.CSSProperties = {
+    opacity:
+      sheetClosing || !sheetEntered
+        ? 0
+        : sheetDragY
+          ? Math.max(0, 0.4 * (1 - sheetDragY / 420))
+          : 0.4,
+    transition: sheetDragY ? 'none' : 'opacity 420ms ease',
+  };
+  const sheetRowStyle = (delayMs: number): React.CSSProperties => ({
+    opacity: sheetEntered && !sheetClosing ? 1 : 0,
+    transform:
+      sheetEntered && !sheetClosing
+        ? 'translateY(0px)'
+        : 'translateY(10px)',
+    transition: `opacity 380ms ease ${delayMs}ms, transform 460ms ${SHEET_CURVE} ${delayMs}ms`,
+  });
+  const pageFxStyle: React.CSSProperties | undefined = sheetActive
+    ? {
+        transform: sheetClosing ? 'scale(1)' : 'scale(0.965)',
+        borderRadius: sheetClosing ? 0 : 26,
+        overflow: 'hidden',
+        transition: `transform 540ms ${SHEET_CURVE}, border-radius 540ms ${SHEET_CURVE}`,
+        transformOrigin: '50% 0%',
+      }
     : undefined;
 
   // OPEN HELP — the help sheet below is owned here, but one of
@@ -242,8 +311,8 @@ export default function AppShell({
       if (e.key !== 'Escape' || accountDrawerOpen) return;
       if (bucketsOpen) setBucketsOpen(false);
       else if (helpOpen) setHelpOpen(false);
-      else if (gamesOpen) setGamesOpen(false);
-      else if (menuOpen) setMenuOpen(false);
+      else if (gamesOpen) closeSheetAnimated('games');
+      else if (menuOpen) closeSheetAnimated('menu');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -413,6 +482,7 @@ export default function AppShell({
         backgroundSize: '22px 22px',
       }}
     >
+      <div className="flex flex-1 flex-col" style={pageFxStyle}>
       {/* WEEZER BLUE TOP HEADER (SCALED UP FOR DESKTOP) */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-6 sm:px-6 lg:px-8 h-14 lg:h-16 flex items-center justify-between">
@@ -524,6 +594,7 @@ export default function AppShell({
           </p>
         </div>
       </footer>
+      </div>
 
       {/* MORE SHEET — rethought (Mark, Dec 20, 2026): the tab
           bar, the Games sheet, the dashboard, and the header
@@ -534,19 +605,20 @@ export default function AppShell({
           anywhere on the sheet to dismiss it. */}
       {menuOpen && (
         <div
-          className="fixed inset-x-0 top-0 z-50 animate-in fade-in duration-200"
+          className="fixed inset-x-0 top-0 z-50"
           style={{
             bottom: 'calc(62px + env(safe-area-inset-bottom))',
           }}
         >
           <div
-            onClick={closeMenu}
-            className="absolute inset-0 bg-slate-950/40"
+            onClick={() => closeSheetAnimated('menu')}
+            className="absolute inset-0 bg-slate-950"
+            style={sheetBackdropStyle}
           />
           <div
             ref={sheetPanelRef}
-            style={sheetDragStyle}
-            className="absolute inset-x-0 bottom-0 max-h-full overflow-y-auto overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
+            style={sheetPanelStyle}
+            className="absolute inset-x-0 bottom-0 max-h-full overflow-y-auto overscroll-contain rounded-t-[24px] bg-white shadow-2xl"
           >
             <div className="rounded-t-[24px] bg-[#0072CE] px-5 pb-3.5 pt-2.5">
               <div className="mx-auto h-1 w-9 rounded-full bg-white/30" />
@@ -557,7 +629,7 @@ export default function AppShell({
                 <button
                   type="button"
                   aria-label="Close menu"
-                  onClick={closeMenu}
+                  onClick={() => closeSheetAnimated('menu')}
                   className="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/15 text-[13px] font-black text-white transition-colors hover:bg-white/25"
                 >
                   ✕
@@ -606,9 +678,10 @@ export default function AppShell({
                     ? [{ label: 'Fan Friends', step: 'friends' as AppStep }]
                     : []),
                   { label: 'Shareables', step: 'shareables' as AppStep },
-                ].map((item) => (
+                ].map((item, i) => (
                   <button
                     key={item.label}
+                    style={sheetRowStyle(50 + Math.min(i, 6) * 45)}
                     disabled={item.disabled}
                     onClick={() => {
                       if (item.disabled) return;
@@ -653,19 +726,20 @@ export default function AppShell({
           games, nothing else. */}
       {gamesOpen && (
         <div
-          className="fixed inset-x-0 top-0 z-50 animate-in fade-in duration-200"
+          className="fixed inset-x-0 top-0 z-50"
           style={{
             bottom: 'calc(62px + env(safe-area-inset-bottom))',
           }}
         >
           <div
-            onClick={() => setGamesOpen(false)}
-            className="absolute inset-0 bg-slate-950/40"
+            onClick={() => closeSheetAnimated('games')}
+            className="absolute inset-0 bg-slate-950"
+            style={sheetBackdropStyle}
           />
           <div
             ref={sheetPanelRef}
-            style={sheetDragStyle}
-            className="absolute inset-x-0 bottom-0 overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
+            style={sheetPanelStyle}
+            className="absolute inset-x-0 bottom-0 overscroll-contain rounded-t-[24px] bg-white shadow-2xl"
           >
             <div className="rounded-t-[24px] bg-[#0C1220] px-5 pb-3.5 pt-2.5">
               <div className="mx-auto h-1 w-9 rounded-full bg-white/25" />
@@ -694,7 +768,7 @@ export default function AppShell({
                 <button
                   type="button"
                   aria-label="Close games"
-                  onClick={() => setGamesOpen(false)}
+                  onClick={() => closeSheetAnimated('games')}
                   className="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-[13px] font-black text-white transition-colors hover:bg-white/20"
                 >
                   ✕
@@ -708,6 +782,7 @@ export default function AppShell({
                   navigateTo('lore');
                 }}
                 className="flex w-full cursor-pointer items-center gap-3 py-[18px] text-left"
+                style={sheetRowStyle(70)}
               >
                 <span className="min-w-0">
                   <span className="block text-[17px] font-black leading-tight text-[#0C1220]">
@@ -727,6 +802,7 @@ export default function AppShell({
                   navigateTo('songless');
                 }}
                 className="flex w-full cursor-pointer items-center gap-3 py-[18px] text-left"
+                style={sheetRowStyle(140)}
               >
                 <span className="min-w-0">
                   <span className="block text-[17px] font-black leading-tight text-[#0C1220]">

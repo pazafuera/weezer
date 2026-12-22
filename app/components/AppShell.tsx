@@ -533,7 +533,12 @@ export default function AppShell({
           Fan Friends, Shareables, and Help. Swipe down
           anywhere on the sheet to dismiss it. */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 animate-in fade-in duration-200">
+        <div
+          className="fixed inset-x-0 top-0 z-50 animate-in fade-in duration-200"
+          style={{
+            bottom: 'calc(62px + env(safe-area-inset-bottom))',
+          }}
+        >
           <div
             onClick={closeMenu}
             className="absolute inset-0 bg-slate-950/40"
@@ -541,7 +546,7 @@ export default function AppShell({
           <div
             ref={sheetPanelRef}
             style={sheetDragStyle}
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
+            className="absolute inset-x-0 bottom-0 max-h-full overflow-y-auto overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
           >
             <div className="relative px-5 pt-2.5">
               <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
@@ -642,7 +647,12 @@ export default function AppShell({
       {/* GAMES SHEET — the bottom bar's Games tab: the two
           games, nothing else. */}
       {gamesOpen && (
-        <div className="fixed inset-0 z-50 animate-in fade-in duration-200">
+        <div
+          className="fixed inset-x-0 top-0 z-50 animate-in fade-in duration-200"
+          style={{
+            bottom: 'calc(62px + env(safe-area-inset-bottom))',
+          }}
+        >
           <div
             onClick={() => setGamesOpen(false)}
             className="absolute inset-0 bg-slate-950/40"

@@ -732,7 +732,7 @@ export default function AppShell({
             }}
           />
           <nav
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0C1220]"
             style={{
               paddingBottom: 'env(safe-area-inset-bottom)',
             }}
@@ -813,15 +813,15 @@ export default function AppShell({
                   onClick={tab.onClick}
                   className={`flex flex-1 cursor-pointer flex-col items-center gap-0.5 pb-2 pt-2 transition-colors ${
                     tab.active
-                      ? 'text-[#0072CE]'
-                      : 'text-slate-500 hover:text-[#0072CE]'
+                      ? 'text-[#35B6FF]'
+                      : 'text-slate-300 hover:text-[#35B6FF]'
                   }`}
                 >
                   <svg
                     className="h-6 w-6"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.9"
+                    strokeWidth="2.1"
                     viewBox="0 0 24 24"
                     aria-hidden
                   >

@@ -327,6 +327,7 @@ export default function StepSongless() {
     username: string;
     score: number;
   } | null>(null);
+  const [dailyRank, setDailyRank] = useState<number | null>(null);
   const [resumableDaily, setResumableDaily] = useState(false);
   const [eliteTop, setEliteTop] = useState<
     { username: string; best: number }[]
@@ -516,6 +517,16 @@ export default function StepSongless() {
             ? { username: rows[0].username, score: rows[0].score }
             : null
         );
+      }
+      if (userId) {
+        const own = await fetchOwnDaily(userId, localDay());
+        if (!cancelled) {
+          setDailyRank(
+            own !== null
+              ? rows.filter((r) => r.score > own).length + 1
+              : null
+          );
+        }
       }
       const board = await fetchSonglessBoard();
       if (!cancelled) {
@@ -1658,7 +1669,15 @@ export default function StepSongless() {
                     </span>
                   </div>
                   <p className="mt-1.5 pl-[38px] text-[13px] font-medium text-[#3D4A63]">
-                    Done for today.
+                    {dailyRank === 1 ? (
+                      <span className="font-black text-[#0C1220]">
+                        You&rsquo;re leading today.
+                      </span>
+                    ) : dailyRank !== null && dailyRank > 1 ? (
+                      <>You&rsquo;re #{dailyRank} today.</>
+                    ) : (
+                      'Done for today.'
+                    )}
                   </p>
                 </div>
               )}
@@ -1718,11 +1737,13 @@ export default function StepSongless() {
                 className={`flex w-full cursor-pointer items-start gap-3 rounded-2xl bg-white p-4 text-left ${CARD_SHADOW} transition hover:bg-slate-50 active:scale-[0.98]`}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[17px] font-black text-[#0C1220]">
-                    Leaderboard
-                  </span>
-                  <span className="mt-0.5 block text-[13px] font-medium text-[#3D4A63]">
-                    Check out the leaderboard
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="text-[17px] font-black text-[#0C1220]">
+                      Leaderboard
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[#E9F4FC] px-2 py-1 text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
+                      All-Time
+                    </span>
                   </span>
                   {eliteTop.length > 0 && (
                     <span className="mt-3 block border-t border-slate-100">

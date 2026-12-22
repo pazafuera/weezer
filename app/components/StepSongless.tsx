@@ -289,6 +289,25 @@ function decodeRunChallenge(raw: string): RunChallenge | null {
   }
 }
 
+function CrownIcon() {
+  return (
+    <svg
+      width="18"
+      height="14"
+      viewBox="0 0 24 18"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path
+        d="M2 15 L1 4.5 L6.8 8.6 L12 2.5 L17.2 8.6 L23 4.5 L22 15 Z"
+        fill="#FFC72C"
+      />
+      <rect x="2" y="15.8" width="20" height="1.8" rx="0.9" fill="#FFC72C" />
+    </svg>
+  );
+}
+
 export default function StepSongless() {
   const {
     navigateTo,
@@ -366,6 +385,18 @@ export default function StepSongless() {
     const t = window.setInterval(() => setNowTick(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, [phase, boardView]);
+  const closesLabel = (() => {
+    const end = new Date();
+    end.setHours(24, 0, 0, 0);
+    const secs = Math.max(
+      0,
+      Math.floor((end.getTime() - nowTick) / 1000)
+    );
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  })();
   const [submitted, setSubmitted] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [extraSec, setExtraSec] = useState(0);
@@ -408,6 +439,29 @@ export default function StepSongless() {
   );
 
   const ownUsername = userProfile?.username ?? null;
+  // The player's board card: when it sits below the fold,
+  // the board opens with it centered (Mark, Dec 21, 2026).
+  const ownCardRef = useRef<HTMLDivElement | null>(null);
+  const boardCenterKeyRef = useRef('');
+  useEffect(() => {
+    if (phase !== 'board') return;
+    const rows = boardView === 'today' ? dailyRows : boardRows;
+    if (!rows || rows.length === 0 || ownUsername === null) return;
+    const idx = rows.findIndex((r) => r.username === ownUsername);
+    if (idx < 0) return;
+    const key = `${boardView}:${idx}:${rows.length}`;
+    if (boardCenterKeyRef.current === key) return;
+    boardCenterKeyRef.current = key;
+    const t = window.setTimeout(() => {
+      const el = ownCardRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top > window.innerHeight * 0.45) {
+        el.scrollIntoView({ block: 'center' });
+      }
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [phase, boardView, dailyRows, boardRows, ownUsername]);
 
   // A challenge link lands here: ?step=songless&challenge=…
   useEffect(() => {
@@ -2561,26 +2615,19 @@ export default function StepSongless() {
               </div>
               {boardView === 'today' && (
                 <div className="px-1">
-                  <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
-                    Daily Challenge #{dailyEdition(localDay())} ·{' '}
-                    {dailyDateLabel(localDay())}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-[13px] font-black uppercase tracking-widest text-[#3D4A63]">
+                      Daily Challenge #{dailyEdition(localDay())} ·{' '}
+                      {dailyDateLabel(localDay())}
+                    </div>
+                    <span className="shrink-0 rounded-full bg-[#FFC72C] px-3 py-1 text-[12px] font-black tabular-nums text-[#0C1220]">
+                      Closes in {closesLabel}
+                    </span>
                   </div>
-                  <div className="mt-1 text-[13px] font-bold tabular-nums text-[#3D4A63]">
-                    {dailyRows !== null &&
-                      `${dailyRows.length} played today · `}
-                    Closes in{' '}
-                    {(() => {
-                      const end = new Date();
-                      end.setHours(24, 0, 0, 0);
-                      const secs = Math.max(
-                        0,
-                        Math.floor((end.getTime() - nowTick) / 1000)
-                      );
-                      const h = Math.floor(secs / 3600);
-                      const m = Math.floor((secs % 3600) / 60);
-                      const s = secs % 60;
-                      return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-                    })()}
+                  <div className="mt-1 text-[13px] font-bold text-[#3D4A63]">
+                    {dailyRows !== null
+                      ? `${dailyRows.length} played today`
+                      : ''}
                   </div>
                 </div>
               )}
@@ -2611,244 +2658,192 @@ export default function StepSongless() {
                     </div>
                   );
                 }
-                {
-                  const ownIdx =
-                    ownUsername !== null
-                      ? viewRows.findIndex(
-                          (r) => r.username === ownUsername
-                        )
-                      : -1;
-                  const ownRow = ownIdx >= 0 ? viewRows[ownIdx] : null;
-                  const hero = ownIdx === 0;
-                  const listRows = hero
-                    ? viewRows.slice(1)
-                    : viewRows;
-                  return (
-                    <>
-                      {hero && ownRow && (
-                        <div
-                          className={`rounded-2xl bg-[#0C1220] p-5 text-center ${CARD_SHADOW}`}
-                        >
-                          <div className="text-[15px] font-black uppercase tracking-[0.14em] text-[#FFC72C]">
-                            You&rsquo;re #1
-                          </div>
-                          <div className="mt-1 text-2xl font-black text-white">
-                            @{ownRow.username}
-                          </div>
-                          <span className="mt-3 inline-block rounded-full border-[1.5px] border-[#FFC72C] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FFC72C]">
-                            {isToday
-                              ? 'Daily Challenge'
-                              : 'You · All-Time'}
-                          </span>
-                          <div className="mt-4 text-5xl font-black tabular-nums text-white">
-                            {ownRow.bestScore.toLocaleString()}
-                          </div>
-                          <div className="mt-1 text-[10px] font-black uppercase tracking-widest text-[#94B2CD]">
-                            {isToday ? 'Score' : 'Best score'}
-                          </div>
-                          {isToday && viewRows.length > 1 && (
-                            <div className="mt-2 text-[13px] font-bold tabular-nums text-[#94B2CD]">
-                              {(
-                                viewRows[0].bestScore -
-                                viewRows[1].bestScore
-                              ).toLocaleString()}{' '}
-                              ahead of @{viewRows[1].username}
-                            </div>
-                          )}
-                          {!isToday && (
-                          <div className="mt-4 grid grid-cols-3 border-t border-white/10 pt-4">
-                            <div>
-                              <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
-                                Lowest
-                              </div>
-                              <div className="mt-1 text-base font-black tabular-nums text-white">
-                                {ownRow.lowScore?.toLocaleString() ??
-                                  '—'}
-                              </div>
-                            </div>
-                            <div>
-                              <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
-                                Average
-                              </div>
-                              <div className="mt-1 text-base font-black tabular-nums text-white">
-                                {ownRow.avgScore.toLocaleString()}
-                              </div>
-                            </div>
-                            <div>
-                              <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
-                                Plays
-                              </div>
-                              <div className="mt-1 text-base font-black tabular-nums text-white">
-                                {ownRow.runs}
-                              </div>
-                            </div>
-                          </div>
-                          )}
-                        </div>
-                      )}
-                      {listRows.length > 0 && (
-                        <div
-                          className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
-                        >
-                          <div>
-                            {listRows.map((row, i) => {
-                              const rank = i + (hero ? 2 : 1);
-                              const isYou =
-                                ownUsername !== null &&
-                                row.username === ownUsername;
-                              // Board A (Mark's pick, Dec 20, 2026):
-                              // the leader's row is the reveal
-                              // card's ink strip — giant white
-                              // numeral, gold score. Other rows
-                              // get the bigger numerals; your row
-                              // keeps its pale highlight.
-                              const isLeader = rank === 1;
-                              const prev = i > 0 ? listRows[i - 1] : null;
-                              const prevRank = hero ? i + 1 : i;
-                              const prevSpecial =
-                                prev !== null &&
-                                (prevRank === 1 ||
-                                  (ownUsername !== null &&
-                                    prev.username === ownUsername));
-                              const hairline =
-                                i > 0 && !isLeader && !isYou && !prevSpecial;
-                              return (
-                                <div
-                                  key={row.username}
-                                  className={
-                                    isLeader
-                                      ? '-mx-2 rounded-xl bg-[#0C1220] px-4 py-3'
-                                      : isYou
-                                        ? '-mx-2 rounded-xl bg-[#DBEEFC] px-4 py-2.5'
-                                        : `px-1 py-2.5 ${hairline ? 'border-t border-slate-100' : ''}`
-                                  }
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <span
-                                      className={
-                                        isLeader
-                                          ? 'w-11 shrink-0 text-center text-[34px] font-black leading-none tabular-nums text-white'
-                                          : 'w-11 shrink-0 text-center text-[22px] font-black leading-none tabular-nums text-[#0C1220]'
-                                      }
-                                    >
-                                      {rank}
-                                    </span>
-                                    <span
-                                      className={`min-w-0 flex-1 truncate text-[15px] font-bold ${
-                                        isLeader
-                                          ? 'text-white'
-                                          : 'text-[#0C1220]'
-                                      }`}
-                                    >
-                                      @{row.username}
-                                      {isYou ? ' · you' : ''}
-                                    </span>
-                                    <span
-                                      className={`shrink-0 tabular-nums ${
-                                        isLeader
-                                          ? 'text-base font-black text-[#FFC72C]'
-                                          : 'text-[15px] font-black text-[#0072CE]'
-                                      }`}
-                                    >
-                                      {row.bestScore.toLocaleString()}
-                                    </span>
-                                  </div>
-                                  {!isToday && (
-                                  <p
-                                    className={`mt-0.5 pl-14 text-xs font-medium tabular-nums ${
-                                      isLeader
-                                        ? 'text-[#94B2CD]'
-                                        : 'text-[#3D4A63]'
-                                    }`}
-                                  >
-                                    Low{' '}
-                                    {row.lowScore?.toLocaleString() ??
-                                      '—'}{' '}
-                                    · Avg{' '}
-                                    {row.avgScore.toLocaleString()} ·{' '}
-                                    {row.runs}{' '}
-                                    {row.runs === 1 ? 'play' : 'plays'}
-                                  </p>
-                                  )}
-                                  {isToday &&
-                                    isLeader &&
-                                    i + 1 < listRows.length && (
-                                      <p className="mt-0.5 pl-14 text-xs font-medium tabular-nums text-[#94B2CD]">
-                                        {(
-                                          row.bestScore -
-                                          listRows[i + 1].bestScore
-                                        ).toLocaleString()}{' '}
-                                        ahead of @
-                                        {listRows[i + 1].username}
-                                      </p>
-                                    )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                      {ownRow && ownIdx > 0 && (
-                        <div
-                          className={`rounded-2xl bg-white px-5 py-4 ${CARD_SHADOW}`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="w-11 shrink-0 text-center text-[22px] font-black leading-none tabular-nums text-[#0C1220]">
-                              {ownIdx + 1}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-[10px] font-black uppercase tracking-widest text-[#3D4A63]">
-                                Your position
-                              </span>
-                              <span className="block truncate text-[15px] font-bold text-[#0C1220]">
-                                @{ownRow.username} · you
-                              </span>
-                            </span>
-                            <span className="shrink-0 text-[15px] font-black tabular-nums text-[#0072CE]">
-                              {ownRow.bestScore.toLocaleString()}
-                            </span>
-                          </div>
-                          <p className="mt-1 pl-14 text-xs font-medium tabular-nums text-[#3D4A63]">
-                            {viewRows[ownIdx - 1].bestScore ===
-                            ownRow.bestScore
-                              ? `Tied with @${viewRows[ownIdx - 1].username}`
-                              : `${(
-                                  viewRows[ownIdx - 1].bestScore -
-                                  ownRow.bestScore
-                                ).toLocaleString()} behind @${viewRows[ownIdx - 1].username}`}
-                          </p>
-                        </div>
-                      )}
-                      {ownRow &&
-                        (isToday ? (
-                          <button
-                            type="button"
-                            onClick={handleStart}
-                            className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
-                          >
-                            Play a Random Game
-                          </button>
-                        ) : (
-                          <>
-                            <p className="pt-1 text-center text-[15px] font-bold text-[#3D4A63]">
-                              {hero
-                                ? 'Top spot is yours. Defend it.'
-                                : 'Think you can take the top spot?'}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={handleStart}
-                              className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
-                            >
-                              {boardReturn === 'summary'
-                                ? 'Play Again'
-                                : 'LET’S PLAY'}
-                            </button>
-                          </>
-                        ))}
-                    </>
-                  );
+                const ownIdx =
+                  ownUsername !== null
+                    ? viewRows.findIndex(
+                        (r) => r.username === ownUsername
+                      )
+                    : -1;
+                const ownRow = ownIdx >= 0 ? viewRows[ownIdx] : null;
+                // The player's card wears the haze of their
+                // own #1 song — the reveal card's treatment.
+                // No ranked songs yet -> plain ink.
+                let topCover: string | null = null;
+                if (ownRow) {
+                  try {
+                    const ranked = getRankedSongs(
+                      masterList,
+                      triageMap
+                    );
+                    if (ranked.length > 0)
+                      topCover = coverFor(ranked[0]);
+                  } catch {
+                    topCover = null;
+                  }
                 }
+                let prevPlain = false;
+                return (
+                  <>
+                    {!ownRow && (
+                      <div
+                        className={`rounded-2xl bg-[#0C1220] p-5 ${CARD_SHADOW}`}
+                      >
+                        <div className="text-xl font-black text-white">
+                          {isToday
+                            ? "You haven't played today"
+                            : "You haven't played yet"}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            isToday
+                              ? startRun('daily')
+                              : handleStart()
+                          }
+                          className="mt-3 cursor-pointer rounded-full bg-[#FFC72C] px-5 py-2.5 text-[15px] font-black text-[#0C1220] transition active:scale-[0.98]"
+                        >
+                          {isToday
+                            ? 'Play the Daily Challenge'
+                            : 'Play a Random Game'}
+                        </button>
+                      </div>
+                    )}
+                    <div
+                      className={`rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+                    >
+                      <div>
+                        {viewRows.map((row, i) => {
+                          const rank = i + 1;
+                          const isYou =
+                            ownUsername !== null &&
+                            row.username === ownUsername;
+                          if (isYou) {
+                            prevPlain = false;
+                            return (
+                              <div
+                                key={row.username}
+                                ref={ownCardRef}
+                                className="relative my-2 overflow-hidden rounded-xl"
+                                style={{
+                                  backgroundColor: topCover
+                                    ? CARD_GRAY
+                                    : '#0C1220',
+                                }}
+                              >
+                                {topCover && (
+                                  <GhostCover cover={topCover} />
+                                )}
+                                <div className="relative flex items-center gap-4 px-4 py-4">
+                                  <span className="w-14 shrink-0 text-center text-[64px] font-black leading-none text-white">
+                                    {rank}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-[11px] font-black uppercase tracking-widest text-[#FFC72C]">
+                                      You&rsquo;re #{rank}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 text-lg font-black leading-tight text-white">
+                                      <span className="truncate">
+                                        @{row.username}
+                                      </span>
+                                      {rank === 1 && <CrownIcon />}
+                                    </div>
+                                    <div className="text-[28px] font-black leading-tight tabular-nums text-[#FFC72C]">
+                                      {row.bestScore.toLocaleString()}
+                                    </div>
+                                  </div>
+                                </div>
+                                {!isToday && (
+                                  <div className="relative grid grid-cols-3 border-t border-white/15 px-4 py-3">
+                                    <div>
+                                      <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
+                                        Lowest
+                                      </div>
+                                      <div className="mt-0.5 text-[15px] font-black tabular-nums text-white">
+                                        {row.lowScore?.toLocaleString() ??
+                                          '—'}
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
+                                        Average
+                                      </div>
+                                      <div className="mt-0.5 text-[15px] font-black tabular-nums text-white">
+                                        {row.avgScore.toLocaleString()}
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <div className="text-[9px] font-black uppercase tracking-widest text-[#94B2CD]">
+                                        Plays
+                                      </div>
+                                      <div className="mt-0.5 text-[15px] font-black tabular-nums text-white">
+                                        {row.runs}
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          }
+                          const hairline = prevPlain;
+                          prevPlain = true;
+                          return (
+                            <div
+                              key={row.username}
+                              className={`px-1 py-2.5 ${
+                                hairline
+                                  ? 'border-t border-slate-100'
+                                  : ''
+                              }`}
+                            >
+                              <div className="flex items-center gap-3">
+                                <span className="w-11 shrink-0 text-center text-[22px] font-black leading-none tabular-nums text-[#0C1220]">
+                                  {rank}
+                                </span>
+                                <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[15px] font-bold text-[#0C1220]">
+                                  <span className="truncate">
+                                    @{row.username}
+                                  </span>
+                                  {rank === 1 && <CrownIcon />}
+                                </span>
+                                <span className="shrink-0 text-[15px] font-black tabular-nums text-[#0072CE]">
+                                  {row.bestScore.toLocaleString()}
+                                </span>
+                              </div>
+                              {!isToday && (
+                                <p className="mt-0.5 pl-14 text-xs font-medium tabular-nums text-[#3D4A63]">
+                                  Low{' '}
+                                  {row.lowScore?.toLocaleString() ??
+                                    '—'}{' '}
+                                  · Avg {row.avgScore.toLocaleString()}{' '}
+                                  · {row.runs}{' '}
+                                  {row.runs === 1 ? 'play' : 'plays'}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    {ownRow && (
+                      <>
+                        <p className="pt-1 text-center text-[15px] font-bold text-[#3D4A63]">
+                          {ownIdx === 0
+                            ? 'Top spot is yours. Defend it.'
+                            : 'Think you can take the top spot?'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleStart}
+                          className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3.5 text-lg font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                        >
+                          {boardReturn === 'summary'
+                            ? 'Play Again'
+                            : 'Play a Random Game'}
+                        </button>
+                      </>
+                    )}
+                  </>
+                );
               })()}
               {boardView === 'today' && pastWinners.length > 0 && (
                 <div

@@ -1424,8 +1424,9 @@ export default function StepSongless() {
             stills): a delineated ink band on every game
             screen. The back chevron lives inside it; the
             start screen is the game's home, so no chevron
-            there. The name renders with the blank filled —
-            Jonas, in gold, underlined. */}
+            there. The name keeps its blank — a gold line
+            where the name goes (Mark, Dec 21, 2026: the
+            game is called My Name Is ___, not Jonas). */}
         <div className="-mx-6 -mt-4 mb-4 bg-[#0C1220] sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
           <div className="flex items-center gap-3 px-6 py-3 sm:px-6 lg:px-8">
             {phase !== 'start' && (
@@ -1453,8 +1454,9 @@ export default function StepSongless() {
             )}
             <p className="text-[21px] font-black leading-none tracking-tight text-white">
               My Name Is{' '}
-              <span className="relative inline-block pb-[6px] text-[#FFC72C]">
-                Jonas
+              <span className="relative inline-block pb-[6px]">
+                <span className="sr-only">___</span>
+                <span className="inline-block w-[84px]" aria-hidden />
                 <span
                   className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#FFC72C]"
                   aria-hidden

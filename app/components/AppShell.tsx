@@ -144,11 +144,15 @@ export default function AppShell({
   }, [sheetActive]);
   const closeSheetAnimated = (which: 'menu' | 'games') => {
     setSheetClosing(true);
+    // The unmount waits out the 540ms transitions — at
+    // 340ms the panel vanished mid-slide and the page
+    // snapped back to full size (Mark's recording,
+    // Dec 21, 2026).
     window.setTimeout(() => {
       if (which === 'games') setGamesOpen(false);
       else setMenuOpen(false);
       setSheetClosing(false);
-    }, 340);
+    }, 560);
   };
 
   // SWIPE-DOWN-TO-DISMISS for the bottom sheets (Mark, Dec 20,
@@ -605,7 +609,7 @@ export default function AppShell({
           anywhere on the sheet to dismiss it. */}
       {menuOpen && (
         <div
-          className="fixed inset-x-0 top-0 z-50"
+          className="fixed inset-x-0 top-0 z-50 overflow-hidden"
           style={{
             bottom: 'calc(62px + env(safe-area-inset-bottom))',
           }}
@@ -726,7 +730,7 @@ export default function AppShell({
           games, nothing else. */}
       {gamesOpen && (
         <div
-          className="fixed inset-x-0 top-0 z-50"
+          className="fixed inset-x-0 top-0 z-50 overflow-hidden"
           style={{
             bottom: 'calc(62px + env(safe-area-inset-bottom))',
           }}
@@ -841,7 +845,7 @@ export default function AppShell({
               paddingBottom: 'env(safe-area-inset-bottom)',
             }}
           >
-            <div className="mx-auto flex max-w-7xl px-2 lg:px-8">
+            <div className="mx-auto flex h-[62px] max-w-7xl items-center px-2 lg:px-8">
               {(
                 [
                   {
@@ -915,7 +919,7 @@ export default function AppShell({
                 <button
                   key={tab.label}
                   onClick={tab.onClick}
-                  className={`flex flex-1 cursor-pointer flex-col items-center gap-0.5 pb-2 pt-2 transition-colors ${
+                  className={`flex h-full flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 transition-colors ${
                     tab.active
                       ? 'text-[#35B6FF]'
                       : 'text-slate-300 hover:text-[#35B6FF]'

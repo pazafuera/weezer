@@ -223,7 +223,12 @@ interface RoundResult {
   clipLabel: string;
   points: number;
   correct: boolean;
+  leftMidSong?: boolean;
 }
+
+// Anti-cheat (Mark, Dec 21, 2026): the device remembers
+// that the mid-song-leaving warning has been shown.
+const LEAVE_WARN_KEY = 'weezer-songless-leave-warned';
 
 const CARD_SHADOW = 'shadow-[0_14px_30px_rgba(12,18,32,0.08)]';
 
@@ -329,6 +334,9 @@ export default function StepSongless() {
   } | null>(null);
   const [dailyRank, setDailyRank] = useState<number | null>(null);
   const [confirmBail, setConfirmBail] = useState(false);
+  const [leaveWarn, setLeaveWarn] = useState(false);
+  const leaveWarnedRef = useRef(false);
+  const leftMidSongRef = useRef(false);
   const [resumableDaily, setResumableDaily] = useState(false);
   const [eliteTop, setEliteTop] = useState<
     { username: string; best: number }[]
@@ -1193,6 +1201,62 @@ export default function StepSongless() {
     setPhase('reveal');
   };
 
+  // Leaving the game mid-song (app switch, tab switch —
+  // the Spotify lookup trip): the clip stops. On return,
+  // the first time is a warning; after that the song is
+  // voided as a skip. Leaving during the reveal costs
+  // nothing — the song is already scored.
+  useEffect(() => {
+    try {
+      leaveWarnedRef.current =
+        window.localStorage.getItem(LEAVE_WARN_KEY) === '1';
+    } catch {
+      /* storage unavailable */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (phaseRef.current === 'guess') {
+          leftMidSongRef.current = true;
+          stopAudio();
+        }
+        return;
+      }
+      if (!leftMidSongRef.current) return;
+      leftMidSongRef.current = false;
+      if (phaseRef.current !== 'guess' || !song) return;
+      if (!leaveWarnedRef.current) {
+        leaveWarnedRef.current = true;
+        try {
+          window.localStorage.setItem(LEAVE_WARN_KEY, '1');
+        } catch {
+          /* storage unavailable */
+        }
+        setLeaveWarn(true);
+        return;
+      }
+      stopAudio();
+      playReveal(song);
+      setResults((prev) => [
+        ...prev,
+        {
+          song,
+          clipLabel: fmtClipLen(clipLen),
+          points: 0,
+          correct: false,
+          leftMidSong: true,
+        },
+      ]);
+      setPhase('reveal');
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () =>
+      document.removeEventListener('visibilitychange', onVisibility);
+  });
+
   const handleNext = () => {
     stopAudio();
     setQuery('');
@@ -1636,6 +1700,29 @@ export default function StepSongless() {
                     End run
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+          {leaveWarn && (
+            <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/50 p-4 pb-10 sm:items-center">
+              <div
+                className={`w-full max-w-sm rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+              >
+                <p className="text-[19px] font-black text-[#0C1220]">
+                  No looking it up
+                </p>
+                <p className="mt-1.5 text-[14px] font-medium leading-relaxed text-[#3D4A63]">
+                  You left the game mid-song. This one&rsquo;s a
+                  warning — leave mid-song again and that song
+                  counts as a skip.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setLeaveWarn(false)}
+                  className="mt-4 w-full cursor-pointer rounded-full bg-[#FFC72C] px-4 py-3 text-[15px] font-black text-[#0C1220] transition hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  Got it
+                </button>
               </div>
             </div>
           )}
@@ -2205,7 +2292,9 @@ export default function StepSongless() {
                     <span className="text-sm font-black tabular-nums text-[#3D4A63]">
                       {lastResult.correct
                         ? `${lastResult.clipLabel} clip`
-                        : 'Skipped'}
+                        : lastResult.leftMidSong
+                          ? 'Left mid-song — skipped'
+                          : 'Skipped'}
                     </span>
                     <span
                       className={`text-[22px] font-black tabular-nums ${

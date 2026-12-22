@@ -548,16 +548,21 @@ export default function AppShell({
             style={sheetDragStyle}
             className="absolute inset-x-0 bottom-0 max-h-full overflow-y-auto overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
           >
-            <div className="relative px-5 pt-2.5">
-              <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
-              <button
-                type="button"
-                aria-label="Close menu"
-                onClick={closeMenu}
-                className="absolute right-4 top-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"
-              >
-                ✕
-              </button>
+            <div className="rounded-t-[24px] bg-[#0072CE] px-5 pb-3.5 pt-2.5">
+              <div className="mx-auto h-1 w-9 rounded-full bg-white/30" />
+              <div className="mt-2 flex items-center gap-3">
+                <span className="text-[17px] font-black tracking-tight text-white">
+                  More
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  onClick={closeMenu}
+                  className="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/15 text-[13px] font-black text-white transition-colors hover:bg-white/25"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <div className="px-5 pb-8 pt-3">
               {!userId && !loadingUser && (
@@ -662,16 +667,39 @@ export default function AppShell({
             style={sheetDragStyle}
             className="absolute inset-x-0 bottom-0 overscroll-contain rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom duration-300"
           >
-            <div className="relative px-5 pt-2.5">
-              <div className="mx-auto h-1 w-9 rounded-full bg-slate-300" />
-              <button
-                type="button"
-                aria-label="Close games"
-                onClick={() => setGamesOpen(false)}
-                className="absolute right-4 top-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"
-              >
-                ✕
-              </button>
+            <div className="rounded-t-[24px] bg-[#0C1220] px-5 pb-3.5 pt-2.5">
+              <div className="mx-auto h-1 w-9 rounded-full bg-white/25" />
+              <div className="mt-2 flex items-center gap-3">
+                <span className="text-[17px] font-black tracking-tight text-white">
+                  Games
+                </span>
+                <span
+                  className="flex h-5 items-end gap-[2px]"
+                  aria-hidden
+                >
+                  {[7, 12, 17, 21, 24, 18, 12, 8, 13, 18, 22, 24, 19, 13, 9, 14, 18, 11].map(
+                    (h, i) => (
+                      <span
+                        key={i}
+                        className="w-[3px] rounded-full"
+                        style={{
+                          height: `${h}px`,
+                          background:
+                            'linear-gradient(to top, #FFAA28, #35B6FF)',
+                        }}
+                      />
+                    )
+                  )}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close games"
+                  onClick={() => setGamesOpen(false)}
+                  className="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-[13px] font-black text-white transition-colors hover:bg-white/20"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <div className="divide-y divide-slate-100 px-5 pb-8 pt-3">
               <button

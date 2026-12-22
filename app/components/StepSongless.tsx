@@ -328,6 +328,7 @@ export default function StepSongless() {
     score: number;
   } | null>(null);
   const [dailyRank, setDailyRank] = useState<number | null>(null);
+  const [confirmBail, setConfirmBail] = useState(false);
   const [resumableDaily, setResumableDaily] = useState(false);
   const [eliteTop, setEliteTop] = useState<
     { username: string; best: number }[]
@@ -1370,6 +1371,24 @@ export default function StepSongless() {
   }, []);
 
   const exitToStart = () => {
+    // Bailing mid-run counts (Mark, Dec 21, 2026): once a
+    // song is scored, leaving a free-play or challenge run
+    // records the score so far — but the player is warned
+    // and confirms first. The Daily is exempt: leaving just
+    // parks the attempt, resumable, nothing recorded.
+    if (
+      (phase === 'guess' || phase === 'reveal') &&
+      mode !== 'daily' &&
+      results.length > 0 &&
+      !submitted
+    ) {
+      setConfirmBail(true);
+      return;
+    }
+    exitToStartNow();
+  };
+
+  const exitToStartNow = () => {
     // When the game owns the top history entry, leaving via
     // the ✕ consumes it through history.back() so the stack
     // and the screen never disagree; the popstate listener
@@ -1381,6 +1400,31 @@ export default function StepSongless() {
     stopAudio();
     setQuery('');
     setPhase('start');
+  };
+
+  // The confirmed bail: submit the partial run exactly like
+  // a finished one (all-time aggregates — best, low, average),
+  // then leave.
+  const confirmBailEnd = () => {
+    setConfirmBail(false);
+    setSubmitted(true);
+    noteLocalSonglessRun();
+    void (async () => {
+      let uid = userId;
+      if (!uid) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          uid = data.session?.user.id ?? null;
+        } catch {
+          uid = null;
+        }
+      }
+      if (!uid) return;
+      await submitSonglessRun(uid, score);
+      const own = await fetchOwnSonglessBest(uid);
+      if (own) setOwnScore(own);
+    })();
+    exitToStartNow();
   };
 
   // The board's exits: back to the summary keeps the run's
@@ -1560,6 +1604,41 @@ export default function StepSongless() {
             </div>
           )}
 
+          {confirmBail && (
+            <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/50 p-4 pb-10 sm:items-center">
+              <div
+                className={`w-full max-w-sm rounded-2xl bg-white p-5 ${CARD_SHADOW}`}
+              >
+                <p className="text-[19px] font-black text-[#0C1220]">
+                  End this run?
+                </p>
+                <p className="mt-1.5 text-[14px] font-medium leading-relaxed text-[#3D4A63]">
+                  Your score so far is{' '}
+                  <span className="font-black tabular-nums text-[#0C1220]">
+                    {score.toLocaleString()}
+                  </span>{' '}
+                  — it&rsquo;ll count on the leaderboard, just like
+                  a finished run.
+                </p>
+                <div className="mt-4 flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBail(false)}
+                    className="flex-1 cursor-pointer rounded-full border-[1.5px] border-slate-200 bg-white px-4 py-3 text-[15px] font-black text-[#0C1220] transition hover:bg-slate-50 active:scale-[0.98]"
+                  >
+                    Keep playing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={confirmBailEnd}
+                    className="flex-1 cursor-pointer rounded-full bg-[#FFC72C] px-4 py-3 text-[15px] font-black text-[#0C1220] transition hover:-translate-y-0.5 active:translate-y-0"
+                  >
+                    End run
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
           {phase === 'start' && (
             <div className="space-y-4">
               <div

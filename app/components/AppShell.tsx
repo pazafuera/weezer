@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useWeezer, AppStep, getProgressState, countCategorizedSongs } from '../context/WeezerContext';
+import { useWeezer, AppStep, getProgressState, countCategorizedSongs, countBucketedSongs } from '../context/WeezerContext';
 import {
   saveNoticeCopy,
   isSaveIndicatorStep,
@@ -324,6 +324,11 @@ export default function AppShell({
 
   // UNIFIED PROGRESSION STATE — one rule shared with dashboard, navigateTo, URL guard.
   const progress = getProgressState(triageMap, masterList);
+  // Sorted yet? Drives the Sort/Rank tab (Mark, Dec 22,
+  // 2026): no songs sorted -> the tab is Sort and lands on
+  // Orientation; once sorting has started the tab is Rank
+  // and lands on the ranking flow.
+  const sortedCount = countBucketedSongs(triageMap);
 
   // RANKING PROJECT COMPLETION — drives where the "The Ranking
   // Project" group sits in the menu (see the nav render below).
@@ -624,8 +629,8 @@ export default function AppShell({
             style={sheetPanelStyle}
             className="absolute inset-x-0 bottom-0 max-h-full overflow-y-auto overscroll-contain rounded-t-[24px] bg-white shadow-2xl"
           >
-            <div className="rounded-t-[24px] bg-[#0072CE] px-5 pb-3.5 pt-2.5">
-              <div className="mx-auto h-1 w-9 rounded-full bg-white/30" />
+            <div className="rounded-t-[24px] bg-[#0C1220] px-5 pb-3.5 pt-2.5">
+              <div className="mx-auto h-1 w-9 rounded-full bg-white/25" />
               <div className="mt-2 flex items-center gap-3">
                 <span className="text-[17px] font-black tracking-tight text-white">
                   More
@@ -634,7 +639,7 @@ export default function AppShell({
                   type="button"
                   aria-label="Close menu"
                   onClick={() => closeSheetAnimated('menu')}
-                  className="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/15 text-[13px] font-black text-white transition-colors hover:bg-white/25"
+                  className="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-[13px] font-black text-white transition-colors hover:bg-white/20"
                 >
                   ✕
                 </button>
@@ -783,17 +788,17 @@ export default function AppShell({
               <button
                 onClick={() => {
                   setGamesOpen(false);
-                  navigateTo('lore');
+                  navigateTo('songless');
                 }}
                 className="flex w-full cursor-pointer items-center gap-3 py-[18px] text-left"
                 style={sheetRowStyle(70)}
               >
                 <span className="min-w-0">
                   <span className="block text-[17px] font-black leading-tight text-[#0C1220]">
-                    Back to the Shack
+                    My Name Is ___
                   </span>
-                  <span className="mt-1.5 inline-block rounded-full bg-amber-100 px-2.5 py-[3px] text-[10px] font-black uppercase tracking-widest text-amber-800">
-                    Trivia
+                  <span className="mt-1.5 inline-block rounded-full bg-[#E9F4FC] px-2.5 py-[3px] text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
+                    Name That Tune
                   </span>
                 </span>
                 <span className="ml-auto shrink-0 text-xl leading-none text-slate-300">
@@ -803,17 +808,17 @@ export default function AppShell({
               <button
                 onClick={() => {
                   setGamesOpen(false);
-                  navigateTo('songless');
+                  navigateTo('lore');
                 }}
                 className="flex w-full cursor-pointer items-center gap-3 py-[18px] text-left"
                 style={sheetRowStyle(140)}
               >
                 <span className="min-w-0">
                   <span className="block text-[17px] font-black leading-tight text-[#0C1220]">
-                    My Name Is ___
+                    Back to the Shack
                   </span>
-                  <span className="mt-1.5 inline-block rounded-full bg-[#E9F4FC] px-2.5 py-[3px] text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
-                    Name That Tune
+                  <span className="mt-1.5 inline-block rounded-full bg-amber-100 px-2.5 py-[3px] text-[10px] font-black uppercase tracking-widest text-amber-800">
+                    Trivia
                   </span>
                 </span>
                 <span className="ml-auto shrink-0 text-xl leading-none text-slate-300">
@@ -862,14 +867,18 @@ export default function AppShell({
                     ),
                   },
                   {
-                    label: 'Sort',
+                    label: sortedCount > 0 ? 'Rank' : 'Sort',
                     active: [
                       'orientation',
                       'instant',
                       'triage',
                       'rank_buckets',
+                      'master',
                     ].includes(step),
-                    onClick: () => navigateTo('triage'),
+                    onClick: () =>
+                      navigateTo(
+                        sortedCount > 0 ? 'rank_buckets' : 'orientation'
+                      ),
                     icon: (
                       <path
                         strokeLinecap="round"
@@ -879,20 +888,8 @@ export default function AppShell({
                     ),
                   },
                   {
-                    label: 'Games',
-                    active: step === 'lore' || step === 'songless',
-                    onClick: () => setGamesOpen(true),
-                    icon: (
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M6.5 8h11A5.5 5.5 0 0 1 23 13.5c0 2.5-2 4.5-4.5 4.5-1.2 0-2.3-.5-3.1-1.3L14.5 15h-5l-.9 1.7c-.8.8-1.9 1.3-3.1 1.3C3 18 1 16 1 13.5A5.5 5.5 0 0 1 6.5 8ZM7 11v4M5 13h4M17.5 11.5h.01M20 14.5h.01"
-                      />
-                    ),
-                  },
-                  {
-                    label: 'My List',
-                    active: step === 'final',
+                    label: 'My Rankings',
+                    active: step === 'final' || step === 'list_empty',
                     onClick: () => navigateTo('final'),
                     icon: (
                       <path
@@ -903,9 +900,27 @@ export default function AppShell({
                     ),
                   },
                   {
+                    label: 'Games',
+                    active: step === 'lore' || step === 'songless',
+                    onClick: () => {
+                      setMenuOpen(false);
+                      setGamesOpen(true);
+                    },
+                    icon: (
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6.5 8h11A5.5 5.5 0 0 1 23 13.5c0 2.5-2 4.5-4.5 4.5-1.2 0-2.3-.5-3.1-1.3L14.5 15h-5l-.9 1.7c-.8.8-1.9 1.3-3.1 1.3C3 18 1 16 1 13.5A5.5 5.5 0 0 1 6.5 8ZM7 11v4M5 13h4M17.5 11.5h.01M20 14.5h.01"
+                      />
+                    ),
+                  },
+                  {
                     label: 'More',
                     active: menuOpen,
-                    onClick: () => setMenuOpen(true),
+                    onClick: () => {
+                      setGamesOpen(false);
+                      setMenuOpen(true);
+                    },
                     icon: (
                       <path
                         strokeLinecap="round"

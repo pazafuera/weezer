@@ -2052,7 +2052,7 @@ export default function StepSongless() {
                       Leaderboard
                     </span>
                     <span className="shrink-0 rounded-full bg-[#E9F4FC] px-2 py-1 text-[10px] font-black uppercase tracking-widest text-[#0072CE]">
-                      All-Time
+                      All-Time High Scores
                     </span>
                   </span>
                   {eliteTop.length > 0 && (
@@ -2863,11 +2863,11 @@ export default function StepSongless() {
                     </div>
                     {ownRow && (
                       <>
-                        <p className="pt-1 text-center text-[15px] font-bold text-[#3D4A63]">
-                          {ownIdx === 0
-                            ? 'Top spot is yours. Defend it.'
-                            : 'Think you can take the top spot?'}
-                        </p>
+                        {ownIdx > 0 && (
+                          <p className="pt-1 text-center text-[15px] font-bold text-[#3D4A63]">
+                            Think you can take the top spot?
+                          </p>
+                        )}
                         <button
                           type="button"
                           onClick={handleStart}

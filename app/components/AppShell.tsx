@@ -394,7 +394,7 @@ export default function AppShell({
       group: 'ranking',
     },
     {
-      label: 'My Rankings',
+      label: 'My Ranks',
       step: 'final',
       disabled: !progress.isMasterUnlocked,
       unlockHint: 'Unlocks after Refine',
@@ -888,7 +888,7 @@ export default function AppShell({
                     ),
                   },
                   {
-                    label: 'My Rankings',
+                    label: 'My Ranks',
                     active: step === 'final' || step === 'list_empty',
                     onClick: () => navigateTo('final'),
                     icon: (

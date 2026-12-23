@@ -891,6 +891,51 @@ export default function StepSongless() {
     }
   };
 
+  // Decode WITHOUT the playback context. A real AudioContext
+  // created before a user gesture starts suspended on iOS,
+  // and its clock may never advance even after resume() —
+  // every press then waited out the stall watchdog and fell
+  // back to the slow element player (~2s hang before the
+  // song started, Dec 22, 2026). An OfflineAudioContext
+  // decodes under no gesture rules, and its buffers play
+  // fine in a regular context created later, inside a press.
+  const decodeBytes = (
+    bytes: ArrayBuffer
+  ): Promise<AudioBuffer | null> => {
+    const Offline =
+      window.OfflineAudioContext ??
+      (
+        window as unknown as {
+          webkitOfflineAudioContext?: typeof OfflineAudioContext;
+        }
+      ).webkitOfflineAudioContext;
+    if (Offline) {
+      try {
+        return new Offline(1, 1, 44100)
+          .decodeAudioData(bytes)
+          .catch(() => null);
+      } catch {
+        /* fall through to the context decode */
+      }
+    }
+    const ctx = getCtx();
+    if (!ctx) return Promise.resolve(null);
+    return new Promise<AudioBuffer | null>((resolve) => {
+      try {
+        const pr = ctx.decodeAudioData(
+          bytes.slice(0),
+          (b) => resolve(b),
+          () => resolve(null)
+        );
+        if (pr && typeof pr.catch === 'function') {
+          pr.catch(() => resolve(null));
+        }
+      } catch {
+        resolve(null);
+      }
+    });
+  };
+
   const ensureBuffer = (
     target: Song
   ): Promise<AudioBuffer | null> => {
@@ -899,29 +944,13 @@ export default function StepSongless() {
     const inflight = bufferLoadsRef.current.get(target.id);
     if (inflight) return inflight;
     const url = PREVIEW_MAP[target.id]?.previewUrl;
-    const ctx = getCtx();
-    if (!url || !ctx) return Promise.resolve(null);
+    if (!url) return Promise.resolve(null);
     const load = (async (): Promise<AudioBuffer | null> => {
       try {
         const res = await fetch(url);
         if (!res.ok) return null;
         const bytes = await res.arrayBuffer();
-        const buffer = await new Promise<AudioBuffer | null>(
-          (resolve) => {
-            try {
-              const p = ctx.decodeAudioData(
-                bytes,
-                (b) => resolve(b),
-                () => resolve(null)
-              );
-              if (p && typeof p.catch === 'function') {
-                p.catch(() => resolve(null));
-              }
-            } catch {
-              resolve(null);
-            }
-          }
-        );
+        const buffer = await decodeBytes(bytes);
         if (buffer) {
           bufferCacheRef.current.set(target.id, buffer);
           // A decoded preview is ~10MB — keep the cache small.
@@ -1044,8 +1073,8 @@ export default function StepSongless() {
           stopClipSource();
           setIsPlaying(false);
           void playViaElement();
-        }, 350);
-      }, 450);
+        }, 250);
+      }, 300);
     }
   };
 
@@ -1069,13 +1098,18 @@ export default function StepSongless() {
     }
     const ctx = getCtx();
     if (ctx) {
-      try {
-        const r = ctx.resume() as unknown as
-          | Promise<void>
-          | undefined;
-        if (r) r.catch(() => undefined);
-      } catch {
-        /* resume is best-effort */
+      // The playback context is first created here, inside
+      // the press, so it starts running. If it still isn't,
+      // give the resume a brief moment before scheduling.
+      if (ctx.state !== 'running') {
+        try {
+          await Promise.race([
+            ctx.resume(),
+            new Promise((r) => window.setTimeout(r, 350)),
+          ]);
+        } catch {
+          /* resume is best-effort */
+        }
       }
       const buffer = await ensureBuffer(song);
       // Stopped or superseded while the buffer loaded.

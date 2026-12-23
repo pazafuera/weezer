@@ -403,25 +403,42 @@ function getCtx() {
     return actx;
   } catch { return null; }
 }
+function decodeBytes(bytes) {
+  // Decode WITHOUT the playback context. A real AudioContext
+  // created before a user gesture starts suspended on iOS,
+  // and its clock may never advance even after resume() —
+  // every press then waited out the stall watchdog and fell
+  // back to the slow element player (~2s hang before the
+  // song started, Dec 22, 2026). An OfflineAudioContext
+  // decodes under no gesture rules, and its buffers play
+  // fine in a regular context created later, inside a tap.
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (Offline) {
+    try { return new Offline(1, 1, 44100).decodeAudioData(bytes).catch(() => null); }
+    catch {}
+  }
+  const ctx = getCtx();
+  if (!ctx) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const pr = ctx.decodeAudioData(bytes, (b) => resolve(b), () => resolve(null));
+      if (pr && typeof pr.catch === "function") pr.catch(() => resolve(null));
+    } catch { resolve(null); }
+  });
+}
 function ensureBuffer(s) {
   if (!s) return Promise.resolve(null);
   const cached = bufferCache.get(s.i);
   if (cached) return Promise.resolve(cached);
   const inflight = bufferLoads.get(s.i);
   if (inflight) return inflight;
-  const ctx = getCtx();
-  if (!ctx || !s.u) return Promise.resolve(null);
+  if (!s.u) return Promise.resolve(null);
   const load = (async () => {
     try {
       const res = await fetch(s.u);
       if (!res.ok) return null;
       const bytes = await res.arrayBuffer();
-      const buffer = await new Promise((resolve) => {
-        try {
-          const pr = ctx.decodeAudioData(bytes, (b) => resolve(b), () => resolve(null));
-          if (pr && typeof pr.catch === "function") pr.catch(() => resolve(null));
-        } catch { resolve(null); }
-      });
+      const buffer = await decodeBytes(bytes);
       if (buffer) {
         bufferCache.set(s.i, buffer);
         while (bufferCache.size > 8) bufferCache.delete(bufferCache.keys().next().value);
@@ -492,8 +509,8 @@ function startWebClip(buffer) {
       if (webInt) { clearInterval(webInt); webInt = null; }
       isPlaying = false;
       playViaElement();
-    }, 350);
-  }, 450);
+    }, 250);
+  }, 300);
   if (webInt) clearInterval(webInt);
   webInt = setInterval(() => {
     const session = clipSession, ctx = actx;
@@ -524,7 +541,17 @@ async function togglePlay() {
   if (actx && actx.state === "interrupted") { stopClipSource(); actx = null; }
   const ctx = getCtx();
   if (ctx) {
-    try { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch {}
+    // The playback context is first created here, inside
+    // the tap, so it starts running. If it still isn't,
+    // give the resume a brief moment before scheduling.
+    if (ctx.state !== "running") {
+      try {
+        await Promise.race([
+          ctx.resume(),
+          new Promise((r) => setTimeout(r, 350)),
+        ]);
+      } catch {}
+    }
     const buffer = await ensureBuffer(s);
     if (playSeq !== seq) return;
     if (buffer) { startWebClip(buffer); return; }

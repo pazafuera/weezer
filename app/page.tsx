@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useWeezer, countCategorizedSongs, hasCompletedRefineProcess } from './context/WeezerContext';
+import { useWeezer, countCategorizedSongs, countBucketedSongs, hasCompletedRefineProcess } from './context/WeezerContext';
 import { BUCKET_CONFIG, FULL_SONG_POOL } from './data/constants';
 import {
   loadSortPath,
@@ -296,6 +296,48 @@ export default function WeezerRankerPage() {
           triageMap={triageMap}
           setStep={(s) => navigateTo(s)}
         />
+      )}
+
+      {/* LIST SPLASH (Mark, Dec 22, 2026): the list tab lands
+          here until a ranked list exists — it says the list
+          gets made after you sort and rank, and points at the
+          next step. Routed by the guard in WeezerContext. */}
+      {step === 'list_empty' && (
+        <div className="refine-stage-in relative mx-auto w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-[0_14px_30px_rgba(12,18,32,0.08)]">
+          <h2 className="text-2xl font-black tracking-tight text-[#0C1220]">
+            Your list will live here
+          </h2>
+          {countBucketedSongs(triageMap) === 0 ? (
+            <>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-500">
+                Sort the songs, rank your favorites, and your
+                list shows up here.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigateTo('orientation')}
+                className="mt-5 w-full cursor-pointer rounded-full bg-[#FFC72C] py-3.5 text-base font-black text-[#0C1220] transition-transform active:scale-[0.98]"
+              >
+                Start Sorting
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-500">
+                You&rsquo;ve sorted{' '}
+                {countBucketedSongs(triageMap)} songs. Rank them
+                and your list shows up here.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigateTo('rank_buckets')}
+                className="mt-5 w-full cursor-pointer rounded-full bg-[#FFC72C] py-3.5 text-base font-black text-[#0C1220] transition-transform active:scale-[0.98]"
+              >
+                Rank Your Songs
+              </button>
+            </>
+          )}
+        </div>
       )}
 
       {step === 'master' && (

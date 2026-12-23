@@ -114,6 +114,7 @@ export type AppStep =
   | 'rank_buckets'
   | 'master'
   | 'final'
+  | 'list_empty'
   | 'wrapped'
   | 'fan_stats'
   | 'friends'
@@ -149,6 +150,7 @@ const KNOWN_APP_STEPS: readonly AppStep[] = [
   'rank_buckets',
   'master',
   'final',
+  'list_empty',
   'wrapped',
   'fan_stats',
   'friends',
@@ -278,8 +280,13 @@ export function resolveGuardedStep(
   switch (requested) {
     case 'rank_buckets':
       return progress.isRefineUnlocked ? requested : 'triage';
-    case 'master':
     case 'final':
+      // The list tab (Mark, Dec 22, 2026): before a ranked
+      // list exists, the list lands on its own splash — your
+      // list will be made after you sort and rank — instead
+      // of being bounced into the sort/rank flow.
+      return progress.isMasterUnlocked ? requested : 'list_empty';
+    case 'master':
     case 'wrapped':
       if (progress.isMasterUnlocked) return requested;
       return progress.isRefineUnlocked ? 'rank_buckets' : 'triage';

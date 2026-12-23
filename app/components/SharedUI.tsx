@@ -188,6 +188,9 @@ export function GuardNotice({
   onDismiss: () => void;
 }) {
   if (!notice) return null;
+  // The list splash says why you're there on its own page —
+  // a banner repeating it would just be noise.
+  if (notice.landed === 'list_empty') return null;
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 shadow-xs flex items-start gap-2 mb-4">
       <p className="flex-1 text-xs sm:text-sm font-semibold text-amber-900 leading-relaxed">

@@ -224,6 +224,13 @@ interface RoundResult {
   points: number;
   correct: boolean;
   leftMidSong?: boolean;
+  // Fractional speed bonus (Mark, Dec 24, 2026): up to 4
+  // points a song for a fast correct guess, measured from
+  // the round's first play press and gone by 20 seconds.
+  // Never shown during play; the rounded run total appears
+  // as one line on the summary. Its real job is breaking
+  // ties between identical runs.
+  speed?: number;
 }
 
 // Anti-cheat (Mark, Dec 21, 2026): the device remembers
@@ -431,11 +438,16 @@ export default function StepSongless() {
   const clipStartRef = useRef(0);
   const capTimerRef = useRef<number | null>(null);
   const watchdogRef = useRef<number | null>(null);
+  const firstPlayAtRef = useRef<number | null>(null);
 
+  const speedBonus = Math.round(
+    results.reduce((sum, r) => sum + (r.speed ?? 0), 0)
+  );
   const score = Math.max(
     0,
     results.reduce((sum, r) => sum + r.points, 0) -
-      WRONG_GUESS_COST * wrongTotal
+      WRONG_GUESS_COST * wrongTotal +
+      speedBonus
   );
 
   const ownUsername = userProfile?.username ?? null;
@@ -547,6 +559,7 @@ export default function StepSongless() {
           clipLabel: r.clipLabel,
           points: r.points,
           correct: r.correct,
+          speed: r.speed,
         })),
         wrongTotal,
         wrongIds,
@@ -1084,6 +1097,9 @@ export default function StepSongless() {
       stopAudio();
       return;
     }
+    if (firstPlayAtRef.current === null) {
+      firstPlayAtRef.current = Date.now();
+    }
     window.dispatchEvent(new Event('kill-all-audio'));
     const seq = ++playSeqRef.current;
     // An "interrupted" context (iOS: calls, Siri, switching
@@ -1271,6 +1287,13 @@ export default function StepSongless() {
     if (guess.id === song.id) {
       stopAudio();
       playReveal(song);
+      const speed =
+        firstPlayAtRef.current === null
+          ? 0
+          : Math.max(
+              0,
+              4 * (1 - (Date.now() - firstPlayAtRef.current) / 20000)
+            );
       setResults((prev) => [
         ...prev,
         {
@@ -1278,6 +1301,7 @@ export default function StepSongless() {
           clipLabel: fmtClipLen(clipLen),
           points: currentPoints,
           correct: true,
+          speed,
         },
       ]);
       setPhase('reveal');
@@ -1356,6 +1380,7 @@ export default function StepSongless() {
 
   const handleNext = () => {
     stopAudio();
+    firstPlayAtRef.current = null;
     setQuery('');
     setWrongIds([]);
     setStepIdx(0);
@@ -1400,6 +1425,7 @@ export default function StepSongless() {
                     clipLabel: r.clipLabel,
                     points: r.points,
                     correct: r.correct,
+                    speed: r.speed,
                   },
                 ]
               : [];
@@ -1416,6 +1442,7 @@ export default function StepSongless() {
         return;
       }
     }
+    firstPlayAtRef.current = null;
     setRunSongs(
       nextMode === 'daily'
         ? buildDailyRun(day)
@@ -2558,6 +2585,14 @@ export default function StepSongless() {
                   </span>
                 </div>
               )}
+              {speedBonus > 0 && (
+                <div className="flex items-center justify-between text-sm font-black tabular-nums">
+                  <span className="text-[#3D4A63]">Speed bonus</span>
+                  <span className="text-[#0072CE]">
+                    +{speedBonus.toLocaleString()}
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() =>
@@ -2566,7 +2601,9 @@ export default function StepSongless() {
                     'songless_score',
                     mode === 'daily'
                       ? `I scored ${score.toLocaleString()} on Daily Challenge #${dailyEdition(runDay)} · ${dailyDateLabel(runDay)} of My Name Is ___. Think you can beat it?`
-                      : `I scored ${score.toLocaleString()} out of ${MAX_SCORE.toLocaleString()} on My Name Is ___. Think you can beat it?`
+                      : speedBonus > 0
+                        ? `I scored ${score.toLocaleString()} on My Name Is ___. Think you can beat it?`
+                        : `I scored ${score.toLocaleString()} out of ${MAX_SCORE.toLocaleString()} on My Name Is ___. Think you can beat it?`
                   )
                 }
                 className="w-full cursor-pointer rounded-full bg-[#FFC72C] px-6 py-3 text-base font-black text-[#0C1220] shadow-[0_14px_30px_rgba(12,18,32,0.08)] transition-all hover:-translate-y-0.5 active:translate-y-0"

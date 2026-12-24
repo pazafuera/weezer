@@ -175,6 +175,7 @@ export interface DailyProgress {
     clipLabel: string;
     points: number;
     correct: boolean;
+    speed?: number;
   }[];
   wrongTotal: number;
   wrongIds: string[];

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Book of Mormillion — the rare-answer game</title>
+<style>
+  :root{
+    --ink:#0C1220; --accent:#D9A441; --gold:#FFC72C; --mist:#94B2CD;
+    --blue:#0072CE; --rose:#FB7185; --card-shadow:0 14px 30px rgba(12,18,32,.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background:#E9F4FC radial-gradient(circle, rgba(0,114,206,.14) 1.2px, transparent 1.3px) 0 0/22px 22px;
+    color:var(--ink); min-height:100vh;
+  }
+  #app{max-width:430px; margin:0 auto; padding:18px 16px 40px;}
+  .g-head{display:flex; align-items:center; gap:10px; margin:4px 0 2px;}
+  .g-head h1{font-size:19px; font-weight:900; letter-spacing:.2px; margin:0; flex:1; text-align:center;}
+  .x-btn{width:34px; height:34px; border-radius:999px; border:none; background:#fff; color:var(--ink);
+    font-size:15px; font-weight:800; box-shadow:var(--card-shadow); cursor:pointer; flex:0 0 auto;}
+  .x-btn.ghost{visibility:hidden;}
+  .masthead{background:var(--ink); color:#fff; border-radius:16px; padding:22px 20px 18px; box-shadow:var(--card-shadow);}
+  .eyebrow{color:var(--gold); font-size:11px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; text-align:center;}
+  .masthead h2{margin:8px 0 4px; font-size:30px; font-weight:900; text-align:center; line-height:1.08;}
+  .masthead .sub{color:var(--mist); font-size:14px; font-weight:600; text-align:center; margin:0;}
+  .route{display:flex; align-items:flex-start; margin:20px 2px 2px;}
+  .route .stop{flex:1; text-align:center; position:relative;}
+  .route .stop::before{content:""; position:absolute; top:5px; left:-50%; width:100%; height:2px; background:rgba(255,255,255,.18);}
+  .route .stop:first-child::before{display:none;}
+  .route .dot{width:12px; height:12px; border-radius:999px; background:#2A3550; margin:0 auto; position:relative; z-index:1; border:2px solid rgba(255,255,255,.25);}
+  .route .stop.hit .dot{background:var(--gold); border-color:var(--gold);}
+  .route .lab{font-size:9.5px; font-weight:800; color:var(--mist); margin-top:6px; letter-spacing:.04em; text-transform:uppercase;}
+  .card{background:#fff; border-radius:16px; box-shadow:var(--card-shadow); padding:18px; margin-top:14px;}
+  .btn{display:block; width:100%; border:none; cursor:pointer; border-radius:999px; padding:15px 18px;
+    font-size:16px; font-weight:900; text-align:center; transition:transform .06s ease;}
+  .btn:active{transform:scale(.98);}
+  .btn-gold{background:var(--gold); color:var(--ink);}
+  .btn-ink{background:var(--ink); color:#fff;}
+  .btn-blue{background:var(--blue); color:#fff;}
+  .btn[disabled]{opacity:.45; cursor:default;}
+  .btn + .btn{margin-top:10px;}
+  .statsrow{display:flex; gap:10px; margin-top:14px;}
+  .stat{flex:1; background:#fff; border-radius:16px; box-shadow:var(--card-shadow); padding:12px 8px; text-align:center;}
+  .stat .v{font-size:19px; font-weight:900;}
+  .stat .k{font-size:10px; font-weight:800; color:#64748B; letter-spacing:.08em; text-transform:uppercase; margin-top:2px;}
+  .howto{font-size:14px; line-height:1.5; color:#334155; margin:0;}
+  .howto b{color:var(--ink);}
+  .tiers{margin:12px 0 0; padding:0; list-style:none;}
+  .tiers li{display:flex; justify-content:space-between; padding:7px 0; border-top:1px solid rgba(12,18,32,.06); font-size:14px; font-weight:700;}
+  .tiers li:first-child{border-top:none;}
+  .tiers .pts{font-weight:900; color:var(--blue);}
+  .pill{display:inline-block; padding:5px 12px; border-radius:999px; font-size:11px; font-weight:900; letter-spacing:.1em; text-transform:uppercase;}
+  .pill.daily{background:#FFF3D6; color:#92600A;}
+  .pill.practice{background:#E9F4FC; color:var(--blue);}
+  .qn{text-align:center; font-size:12px; font-weight:900; color:#64748B; letter-spacing:.14em; text-transform:uppercase; margin:14px 0 8px;}
+  .segments{display:flex; gap:5px; margin:0 2px 12px;}
+  .segments i{flex:1; height:6px; border-radius:999px; background:#CBD5E1;}
+  .segments i.done{background:var(--blue);}
+  .segments i.now{background:var(--gold);}
+  .playcard{background:var(--ink); color:#fff; border-radius:16px; box-shadow:var(--card-shadow); padding:20px 18px;}
+  .prompt{font-size:23px; font-weight:900; line-height:1.25; margin:2px 0 4px;}
+  .prule{color:var(--mist); font-size:13px; font-weight:600; margin:0 0 14px;}
+  .timerbar{height:8px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden;}
+  .timerbar i{display:block; height:100%; background:linear-gradient(90deg, var(--gold), var(--accent)); border-radius:999px;}
+  .timerow{display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:var(--mist); margin-top:6px;}
+  .answer{width:100%; margin-top:16px; background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.16);
+    border-radius:12px; color:#fff; font-size:17px; font-weight:700; padding:13px 14px; outline:none;}
+  .answer:focus{border-color:var(--gold);}
+  .answer::placeholder{color:rgba(148,178,205,.7);}
+  .dive-btn{margin-top:12px;}
+  .depthrow{display:flex; justify-content:space-between; align-items:baseline; margin-top:16px;}
+  .depthrow .lab{font-size:11px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--mist);}
+  .depthrow .num{font-size:20px; font-weight:900; color:#fff;}
+  .depthrow .num small{color:var(--mist); font-size:12px; font-weight:800;}
+  .reveal{text-align:center; padding:26px 18px;}
+  .reveal .your{font-size:13px; font-weight:800; color:#64748B; letter-spacing:.06em; text-transform:uppercase;}
+  .reveal .ans{font-size:27px; font-weight:900; margin:6px 0 12px; line-height:1.15;}
+  .tierpill{display:inline-block; padding:8px 16px; border-radius:999px; font-size:14px; font-weight:900; color:#fff;}
+  .reveal .pts{font-size:44px; font-weight:900; margin:14px 0 0; line-height:1;}
+  .reveal .pts small{font-size:16px; font-weight:800; color:#64748B;}
+  .reveal .miles{color:var(--blue); font-weight:900; font-size:15px; margin-top:6px;}
+  .reveal .note{color:#64748B; font-size:13.5px; font-weight:600; margin:12px 0 0; line-height:1.45;}
+  .sumrow{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:10px 0; border-top:1px solid rgba(12,18,32,.06);}
+  .sumrow:first-of-type{border-top:none;}
+  .sumrow .q{font-size:13px; font-weight:700; color:#475569; flex:1;}
+  .sumrow .a{font-size:14px; font-weight:800; text-align:right;}
+  .sumrow .p{font-size:14px; font-weight:900; color:var(--blue); min-width:38px; text-align:right;}
+  .sumhead{text-align:center; padding:8px 0 2px;}
+  .sumhead .big{font-size:40px; font-weight:900; line-height:1;}
+  .sumhead .big small{font-size:15px; color:#64748B; font-weight:800;}
+  .footline{text-align:center; color:#64748B; font-size:12px; font-weight:600; margin-top:18px;}
+  .copied{color:#059669; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ================= DATA =================
+   Rarity is preset per answer, Krillion-style: the obvious
+   answers sit in the low tiers, the deep cuts up top. */
+const TIERS = [
+  { pts: 0,   name: "Miss",                 color: "#64748B" },
+  { pts: 10,  name: "Sunday School Answer", color: "#7FB3D5" },
+  { pts: 15,  name: "Seminary Answer",      color: "#35B6FF" },
+  { pts: 30,  name: "Institute Answer",     color: "#0072CE" },
+  { pts: 60,  name: "Scriptorian",          color: "#7B4FA6" },
+  { pts: 85,  name: "Brass Plates",         color: "#B5541E" },
+  { pts: 100, name: "One in a Mormillion",  color: "#D9A441" }
+];
+const PROMPTS = [
+ { q: "Name a Book of Mormon prophet", answers: [
+   [10,"Nephi"],[10,"Alma"],[10,"Mormon"],[15,"Moroni"],[15,"Helaman"],
+   [30,"Samuel the Lamanite",["samuel"]],[30,"Jacob"],[30,"Isaiah"],
+   [60,"Abinadi"],[60,"Ether"],[60,"Lehi"],[60,"Benjamin"],
+   [85,"Enos"],[85,"Omni"],[100,"Amaleki"],[100,"Zenock"],[100,"Zenos"],[100,"Neum"],[100,"Ezias"],[100,"Chemish"] ] },
+ { q: "Name a Book of Mormon city", answers: [
+   [10,"Zarahemla"],[15,"Bountiful"],[30,"Gideon"],[30,"Ammonihah"],
+   [60,"Moroni"],[60,"Nephihah"],[60,"Lehi"],[85,"Manti"],[85,"Judea"],[85,"Antiparah"],
+   [100,"Onidah"],[100,"Middoni"],[100,"Jerusalem"],[100,"Morianton"],[100,"Gid"],[100,"Cumeni"] ] },
+ { q: "Name one of the books in the Book of Mormon", answers: [
+   [10,"Alma"],[10,"1 Nephi",["first nephi","nephi"]],[10,"Mosiah"],
+   [15,"Helaman"],[15,"Moroni"],[15,"2 Nephi",["second nephi"]],[15,"3 Nephi",["third nephi"]],
+   [30,"Jacob"],[30,"Mormon"],[30,"Ether"],[60,"4 Nephi",["fourth nephi"]],
+   [85,"Enos"],[85,"Omni"],[100,"Jarom"],[100,"Words of Mormon"] ] },
+ { q: "Name a Book of Mormon king", answers: [
+   [10,"Benjamin"],[10,"Noah"],[15,"Mosiah"],[15,"Lamoni"],
+   [30,"Limhi"],[30,"Coriantumr"],[60,"Zeniff"],
+   [85,"Anti-Nephi-Lehi"],[85,"Omer"],[85,"Jared"],
+   [100,"Riplakish"],[100,"Shule"],[100,"Kish"],[100,"Akish"] ] },
+ { q: "Name a weapon or tool from the Book of Mormon", answers: [
+   [10,"Liahona",["the liahona","compass"]],[10,"Sword",["a sword"]],
+   [15,"Sword of Laban",["labans sword","the sword of laban"]],
+   [30,"Sling"],[30,"Bow"],[30,"Arrows",["arrow"]],
+   [60,"Breastplate"],[60,"Spear"],[85,"Cimeter",["scimitar"]],[85,"Steel bow",["bow of steel","nephis bow"]],
+   [100,"Interpreters",["urim and thummim","the interpreters","seer stones"]],[100,"Spindles",["the spindles"]] ] },
+ { q: "Name an animal mentioned in the Book of Mormon", answers: [
+   [10,"Horse"],[10,"Sheep"],[15,"Cow",["cattle"]],[30,"Ox",["oxen"]],[30,"Goat"],[30,"Swine",["pig","pigs"]],
+   [60,"Ass",["donkey"]],[60,"Dog"],[60,"Lion"],[60,"Wolf"],
+   [85,"Elephant"],[85,"Bee",["deseret","bees"]],[100,"Curelom",["cureloms"]],[100,"Cumom",["cumoms"]] ] },
+ { q: "Name a woman in the Book of Mormon", rule: "Named or described in the text", answers: [
+   [10,"Sariah"],[15,"Mary",["mary mother of jesus","mother of jesus"]],
+   [30,"Eve"],[60,"Abish"],[60,"Sarah"],
+   [85,"Lamoni's wife",["lamonis wife","the queen","queen"]],
+   [100,"Isabel",["the harlot isabel","harlot isabel"]] ] },
+ { q: "Name a people or group in the Book of Mormon", answers: [
+   [10,"Nephites"],[10,"Lamanites"],[15,"Jaredites"],
+   [15,"Stripling Warriors",["sons of helaman","two thousand stripling warriors","stripling sons"]],
+   [30,"Zoramites"],[30,"Gadianton robbers",["gadianton","gadiantons"]],
+   [60,"Mulekites",["people of mulek","mulekites people of Zarahemla"]],
+   [85,"Anti-Nephi-Lehies",["people of ammon"]],[85,"Amalekites"],
+   [100,"Amulonites"],[100,"King-men",["kingmen"]],[100,"Ishmaelites"] ] },
+ { q: "Name a river, sea, or body of water in the Book of Mormon", answers: [
+   [10,"Red Sea"],[30,"Sidon",["river sidon"]],[30,"Jordan",["river jordan"]],
+   [60,"Waters of Mormon"],[85,"Irreantum"],[85,"River Laman",["river laman in the valley of lemuel"]],
+   [100,"Ripliancum",["waters of ripliancum"]] ] },
+ { q: "Name one of the sons of Mosiah", answers: [
+   [10,"Ammon"],[15,"Aaron"],[85,"Omner"],[100,"Himni"] ] },
+ { q: "Name a Book of Mormon military leader", answers: [
+   [10,"Captain Moroni",["moroni","chief captain moroni"]],[15,"Helaman"],
+   [30,"Amalickiah"],[60,"Teancum"],[60,"Ammoron"],
+   [85,"Lehi",["captain lehi"]],[100,"Zerahemnah"],[100,"Antipus"],[100,"Gid"] ] },
+ { q: "Name something from Lehi's dream of the tree of life", answers: [
+   [10,"Iron Rod",["rod of iron","the iron rod"]],
+   [15,"Tree of Life",["the tree","tree"]],[15,"Great and Spacious Building",["great and spacious building","spacious building"]],
+   [30,"Fruit",["white fruit","fruit of the tree"]],
+   [60,"Mist of Darkness",["mists of darkness","mist"]],
+   [85,"River of Filthy Water",["filthy water","river of water","fountain of filthy water"]],
+   [100,"Spacious Field",["great and spacious field"]],[100,"Strait and Narrow Path",["straight and narrow path","the path","path"]] ] },
+ { q: "Name one of the twelve disciples chosen by Jesus in 3 Nephi", answers: [
+   [15,"Nephi"],[30,"Timothy"],[85,"Jonas"],[85,"Mathoni"],
+   [100,"Mathonihah"],[100,"Kumen"],[100,"Kumenonhi"],[100,"Jeremiah"],[100,"Sadoki"],[100,"Zedekiah"],[100,"Isaiah"],[100,"Shemnon"] ] },
+ { q: "Name a Book of Mormon missionary", answers: [
+   [10,"Ammon"],[10,"Alma the Younger",["alma"]],[15,"Aaron"],
+   [30,"Samuel the Lamanite",["samuel"]],[30,"Nephi"],
+   [60,"Lehi"],[60,"Shiblon"],[85,"Corianton"],[85,"Zeezrom"],[100,"Omner"],[100,"Himni"] ] },
+ { q: "Name a Jaredite", answers: [
+   [10,"Brother of Jared",["the brother of jared"]],[15,"Ether"],
+   [30,"Jared"],[30,"Coriantumr"],[60,"Omer"],[60,"Emer"],
+   [85,"Akish"],[85,"Morianton"],[100,"Riplakish"],[100,"Lib"],[100,"Nimrah"],[100,"Gilgal"] ] },
+ { q: "Name a land or region in the Book of Mormon", answers: [
+   [10,"Zarahemla"],[10,"Promised Land",["the promised land"]],[15,"Bountiful"],
+   [30,"Land of Nephi",["nephi"]],[60,"Land of Manti",["manti"]],[60,"Land of Ishmael",["ishmael"]],
+   [85,"Land of Jershon",["jershon"]],[85,"Cumorah"],
+   [100,"Land of Desolation",["desolation"]],[100,"Land of Heth",["heth"]],[100,"Hermounts"] ] },
+ { q: "Name a Nephite record keeper", answers: [
+   [10,"Nephi"],[15,"Mormon"],[15,"Jacob"],[60,"Enos"],[60,"Helaman"],
+   [85,"Ammaron"],[85,"Omni"],[100,"Chemish"],[100,"Abinadom"],[100,"Amaleki"] ] },
+ { q: "Name a title of Jesus Christ used in the Book of Mormon", answers: [
+   [10,"Savior",["the savior"]],[10,"Redeemer",["the redeemer"]],
+   [15,"Messiah"],[15,"Lamb of God"],
+   [30,"Holy One of Israel",["holy one","holy one of israel"]],[30,"Creator"],
+   [60,"Jehovah"],[60,"Advocate"],[60,"Mediator"],
+   [85,"Great Spirit",["the great spirit"]],[100,"Alpha and Omega"] ] }
+];
+</script>
+<script>
+"use strict";
+/* ================= ENGINE ================= */
+const $app = document.getElementById("app");
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("mormillion-" + k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("mormillion-" + k, JSON.stringify(v)); }catch(e){} }
+};
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function norm(s){
+  return String(s || "").toLowerCase()
+    .replace(/[’‘]/g, "'").replace(/'/g, "").replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ").trim().replace(/^the /, "");
+}
+const ANSWER_INDEX = PROMPTS.map(p => {
+  const m = new Map();
+  for (const [pts, canon, aliases] of p.answers){
+    m.set(norm(canon), { pts, canon });
+    for (const a of (aliases || [])) m.set(norm(a), { pts, canon });
+  }
+  return m;
+});
+function tierFor(pts){ return TIERS.find(t => t.pts === pts) || TIERS[0]; }
+function obviousAnswer(pi){
+  const a = PROMPTS[pi].answers.find(x => x[0] === 10) || PROMPTS[pi].answers[0];
+  return a[1];
+}
+/* daily: same 7 prompts for everyone, seeded by date */
+function hashSeed(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry32(a){ return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function localDay(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+const DAILY_EPOCH = "2026-12-24";
+function dailyEdition(day){
+  const p = day.split("-").map(Number), e = DAILY_EPOCH.split("-").map(Number);
+  return Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(e[0], e[1] - 1, e[2])) / 86400000) + 1;
+}
+function pickPrompts(rand){
+  const idx = PROMPTS.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--){ const j = Math.floor(rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx.slice(0, 7);
+}
+function stats(){ return store.get("stats", { dives: 0, best: 0, total: 0 }); }
+function saveStats(total){
+  const s = stats(); s.dives += 1; s.total += total; s.best = Math.max(s.best, total);
+  store.set("stats", s);
+}
+
+/* ================= STATE ================= */
+let mode = "daily";           // "daily" | "practice"
+let runPrompts = [];          // prompt indices
+let qi = 0;                   // current question
+let results = [];             // {pi, given, canon, pts}
+let timerId = null, timeLeft = 25;
+
+function stopTimer(){ if (timerId){ clearInterval(timerId); timerId = null; } }
+function totalPts(){ return results.reduce((a, r) => a + r.pts, 0); }
+function routeHTML(){
+  const stops = ["Jerusalem", "Wilderness", "Bountiful", "The Crossing", "Promised Land"];
+  const legs = Math.min(4, Math.floor(totalPts() / 140));
+  return `<div class="route">${stops.map((s, i) =>
+    `<div class="stop ${i <= legs && totalPts() > 0 ? "hit" : ""}"><div class="dot"></div><div class="lab">${s}</div></div>`).join("")}</div>`;
+}
+function startScreen(){
+  stopTimer();
+  const s = stats();
+  const day = localDay();
+  const done = store.get("daily", null);
+  const doneToday = done && done.day === day;
+  $app.innerHTML = `
+    <div class="masthead">
+      <div class="eyebrow">The rare-answer game</div>
+      <h2>Book of Mormillion</h2>
+      <p class="sub">Anyone can name Nephi. Can you name someone rarer?</p>
+      ${routeHTML()}
+    </div>
+    <div class="card">
+      <p class="howto">Seven prompts. Twenty-five seconds each. Type one answer per prompt —
+      the <b>rarer</b> your correct answer, the <b>more it scores</b> and the further you travel.
+      A perfect journey is 700 points — 7,000 miles, Jerusalem to the Promised Land.</p>
+      <ul class="tiers">
+        ${TIERS.slice(1).reverse().map(t => `<li><span>${t.name}</span><span class="pts">${t.pts} pts</span></li>`).join("")}
+      </ul>
+    </div>
+    <div class="card">
+      ${doneToday
+        ? `<button class="btn btn-gold" disabled>Today's dive done · ${done.total} pts</button>`
+        : `<button class="btn btn-gold" id="dailyBtn">Play today's dive · #${dailyEdition(day)}</button>`}
+      <button class="btn btn-ink" id="practiceBtn">Practice dive</button>
+    </div>
+    ${s.dives ? `<div class="statsrow">
+      <div class="stat"><div class="v">${s.dives}</div><div class="k">Dives</div></div>
+      <div class="stat"><div class="v">${(s.best * 10).toLocaleString()} mi</div><div class="k">Best journey</div></div>
+      <div class="stat"><div class="v">${Math.round(s.total / s.dives)}</div><div class="k">Avg points</div></div>
+    </div>` : ""}
+    <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>`;
+  const d = document.getElementById("dailyBtn");
+  if (d) d.addEventListener("click", () => startRun("daily"));
+  document.getElementById("practiceBtn").addEventListener("click", () => startRun("practice"));
+}
+function startRun(m){
+  mode = m;
+  runPrompts = m === "daily"
+    ? pickPrompts(mulberry32(hashSeed("mormillion-daily-" + localDay())))
+    : pickPrompts(Math.random);
+  qi = 0; results = [];
+  renderPrompt();
+}
+function renderPrompt(){
+  stopTimer();
+  const pi = runPrompts[qi];
+  const p = PROMPTS[pi];
+  const segs = runPrompts.map((_, i) =>
+    `<i class="${i < qi ? "done" : i === qi ? "now" : ""}"></i>`).join("");
+  $app.innerHTML = `
+    <div class="g-head">
+      <button class="x-btn" id="exitBtn" aria-label="Exit">✕</button>
+      <h1>Book of Mormillion</h1>
+      <span class="x-btn ghost"></span>
+    </div>
+    <div style="text-align:center"><span class="pill ${mode}">${mode === "daily" ? "Daily Dive #" + dailyEdition(localDay()) : "Practice Dive"}</span></div>
+    <div class="qn">Prompt ${qi + 1} of 7</div>
+    <div class="segments">${segs}</div>
+    <div class="playcard">
+      <div class="prompt">${esc(p.q)}</div>
+      ${p.rule ? `<p class="prule">${esc(p.rule)}</p>` : ""}
+      <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
+      <div class="timerow"><span id="timerNum">25</span><span>seconds</span></div>
+      <input class="answer" id="answerInput" type="text" placeholder="Type one answer…" autocomplete="off" autocapitalize="off">
+      <button class="btn btn-gold dive-btn" id="diveBtn">Dive</button>
+      <div class="depthrow"><span class="lab">Journey so far</span><span class="num">${(totalPts() * 10).toLocaleString()} <small>miles</small></span></div>
+    </div>`;
+  document.getElementById("exitBtn").addEventListener("click", startScreen);
+  document.getElementById("diveBtn").addEventListener("click", submitAnswer);
+  const input = document.getElementById("answerInput");
+  input.addEventListener("keydown", e => { if (e.key === "Enter") submitAnswer(); });
+  setTimeout(() => { try{ input.focus(); }catch(e){} }, 60);
+  timeLeft = 25;
+  const fill = document.getElementById("timerFill");
+  const num = document.getElementById("timerNum");
+  timerId = setInterval(() => {
+    timeLeft = Math.max(0, timeLeft - 0.1);
+    if (fill) fill.style.width = (timeLeft / 25 * 100) + "%";
+    if (num) num.textContent = Math.ceil(timeLeft);
+    if (timeLeft <= 0){ stopTimer(); submitAnswer(true); }
+  }, 100);
+}
+function submitAnswer(timedOut){
+  stopTimer();
+  const pi = runPrompts[qi];
+  const input = document.getElementById("answerInput");
+  const given = timedOut ? "" : (input ? input.value.trim() : "");
+  const hit = given ? ANSWER_INDEX[pi].get(norm(given)) : null;
+  results.push({ pi, given, canon: hit ? hit.canon : null, pts: hit ? hit.pts : 0 });
+  renderReveal();
+}
+function renderReveal(){
+  const r = results[results.length - 1];
+  const t = tierFor(r.pts);
+  const last = qi >= runPrompts.length - 1;
+  $app.innerHTML = `
+    <div class="g-head">
+      <button class="x-btn" id="exitBtn" aria-label="Exit">✕</button>
+      <h1>Book of Mormillion</h1>
+      <span class="x-btn ghost"></span>
+    </div>
+    <div class="qn">Prompt ${qi + 1} of 7</div>
+    <div class="card reveal">
+      <div class="your">${r.given ? "You said" : "Time ran out"}</div>
+      <div class="ans">${r.given ? esc(r.canon || r.given) : "—"}</div>
+      <span class="tierpill" style="background:${t.color}">${t.name}</span>
+      <div class="pts">${r.pts}<small> pts</small></div>
+      <div class="miles">+${(r.pts * 10).toLocaleString()} miles · ${(totalPts() * 10).toLocaleString()} total</div>
+      <p class="note">${r.pts === 0
+        ? (r.given ? "Not in the record for this prompt. " : "") + "The Sunday School answer was " + esc(obviousAnswer(r.pi)) + "."
+        : r.pts >= 85 ? "Deep water. Almost nobody goes there."
+        : r.pts >= 30 ? "Past the obvious — nicely done."
+        : "Correct — but that's the one everyone says."}</p>
+    </div>
+    <div class="card">
+      <button class="btn btn-gold" id="nextBtn">${last ? "See your journey" : "Next prompt"}</button>
+    </div>`;
+  document.getElementById("exitBtn").addEventListener("click", startScreen);
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    qi += 1;
+    if (qi < runPrompts.length) renderPrompt(); else renderSummary();
+  });
+}
+function renderSummary(){
+  stopTimer();
+  const total = totalPts();
+  if (mode === "daily") store.set("daily", { day: localDay(), total });
+  saveStats(total);
+  const land = total >= 700 ? "You reached the Promised Land."
+    : total >= 500 ? "You can see the Promised Land from here."
+    : total >= 300 ? "Well past Bountiful — the ship held together."
+    : total >= 150 ? "Out of Jerusalem and into the wilderness."
+    : "Still packing in Jerusalem. The deep cuts are out there.";
+  $app.innerHTML = `
+    <div class="masthead">
+      <div class="eyebrow">${mode === "daily" ? "Daily Dive #" + dailyEdition(localDay()) : "Practice Dive"}</div>
+      <h2>${(total * 10).toLocaleString()} miles</h2>
+      <p class="sub">${total} points · ${land}</p>
+      ${routeHTML()}
+    </div>
+    <div class="card">
+      ${results.map(r => {
+        const t = tierFor(r.pts);
+        return `<div class="sumrow"><span class="q">${esc(PROMPTS[r.pi].q)}</span>
+          <span class="a">${r.given ? esc(r.canon || r.given) : "—"}<br><span style="color:${t.color}; font-size:12px">${t.name}</span></span>
+          <span class="p">${r.pts}</span></div>`;
+      }).join("")}
+    </div>
+    <div class="card">
+      <button class="btn btn-blue" id="shareBtn">Share your journey</button>
+      <div class="copied" id="copied"></div>
+      <button class="btn btn-ink" id="againBtn">${mode === "daily" ? "Practice dive" : "Dive again"}</button>
+      <button class="btn btn-gold" id="homeBtn">Back to start</button>
+    </div>
+    <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>`;
+  document.getElementById("shareBtn").addEventListener("click", shareOut);
+  document.getElementById("againBtn").addEventListener("click", () => startRun("practice"));
+  document.getElementById("homeBtn").addEventListener("click", startScreen);
+}
+function shareOut(){
+  const total = totalPts();
+  const text = `Book of Mormillion — I traveled ${(total * 10).toLocaleString()} miles (${total}/700) toward the Promised Land. How deep is your Book of Mormon knowledge?`;
+  const url = location.origin + location.pathname;
+  const done = () => { const c = document.getElementById("copied"); if (c) c.textContent = "Link copied"; };
+  if (navigator.share){ navigator.share({ title: "Book of Mormillion", text, url }).catch(() => {}); }
+  else if (navigator.clipboard){ navigator.clipboard.writeText(text + " " + url).then(done).catch(done); }
+  else done();
+}
+startScreen();
+</script>
+</body>
+</html>

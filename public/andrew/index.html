@@ -326,6 +326,10 @@ function decodeRunChallenge(raw) {
 }
 
 /* ---------- local storage ---------- */
+/* iOS: declare media playback so the silent switch does
+   not mute the game (Safari 17+ AudioSession API; the same
+   fix that shipped in the Weezer game Dec 24, 2026). */
+try{ if (navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
 const LS = {
   get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -905,7 +909,7 @@ function renderGuess() {
     '<button class="chip' + (i === S.stepIdx ? " now" : i < S.stepIdx ? " unlocked" : "")
     + '" onclick="unlockStep(' + i + ')">' + st.label + "</button>").join("");
   const wrongLine = S.wrongIds.length
-    ? S.wrongIds.length + " wrong &middot; &minus;" + fmt(S.wrongIds.length * WRONG_COST)
+    ? "Wrong guesses &minus;" + fmt(S.wrongIds.length * WRONG_COST)
     : "";
   screen.innerHTML = gameHead()
     + '<div class="playcard">'

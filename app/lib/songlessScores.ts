@@ -215,6 +215,20 @@ export function loadDailyProgress(day: string): DailyProgress | null {
   }
 }
 
+/** Forget this device's "daily done" marker (support
+ *  resets — e.g. the Dec 24, 2026 silent-switch morning,
+ *  where a player's finished daily was played in silence
+ *  and support deleted the database row to let them replay;
+ *  the device marker would otherwise keep the start screen
+ *  showing the run as done). */
+export function clearLocalDaily(): void {
+  try {
+    window.localStorage.removeItem(LOCAL_DAILY_KEY);
+  } catch {
+    /* private mode — nothing to clear */
+  }
+}
+
 export function clearDailyProgress(): void {
   try {
     window.localStorage.removeItem(LOCAL_DAILY_PROGRESS_KEY);

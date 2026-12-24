@@ -432,6 +432,7 @@ export default function StepSongless() {
   const audioUrlRef = useRef<string | null>(null);
   const playSeqRef = useRef(0);
   const revealAudioRef = useRef<HTMLAudioElement | null>(null);
+  const revealSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const revealSeqRef = useRef(0);
   const capRef = useRef(clipLen);
   capRef.current = clipLen;
@@ -705,6 +706,25 @@ export default function StepSongless() {
   // player; the reveal card's button pauses/resumes it.
   const stopRevealAudio = () => {
     revealSeqRef.current++;
+    const rs = revealSourceRef.current;
+    revealSourceRef.current = null;
+    if (rs) {
+      try {
+        rs.onended = null;
+        rs.stop();
+      } catch {
+        /* already stopped */
+      }
+      try {
+        rs.disconnect();
+      } catch {
+        /* noop */
+      }
+    }
+    // A reveal paused via ctx.suspend() must not leave the
+    // shared context frozen for whatever plays next.
+    const ctx = ctxRef.current;
+    if (ctx && ctx.state === 'suspended') void ctx.resume();
     if (revealAudioRef.current && !revealAudioRef.current.paused) {
       revealAudioRef.current.pause();
     }
@@ -716,22 +736,80 @@ export default function StepSongless() {
     if (!preview?.previewUrl) return;
     window.dispatchEvent(new Event('kill-all-audio'));
     const seq = ++revealSeqRef.current;
-    const audio = new Audio(preview.previewUrl);
-    revealAudioRef.current = audio;
-    const startAt = previewOnset(target.id);
-    const seek = () => {
-      try {
-        audio.currentTime = startAt;
-      } catch {
-        /* metadata not ready — the listener below retries */
-      }
-    };
-    seek();
-    audio.addEventListener('loadedmetadata', seek);
-    audio.addEventListener('ended', () => {
-      if (revealSeqRef.current === seq) setRevealPlaying(false);
-    });
     void (async () => {
+      // Web Audio first (Mark, Dec 24, 2026): an <audio>
+      // element obeys the iPhone silent switch, so with the
+      // ringer off the reveal played in silence — the game's
+      // most common "no sound" complaint. Web Audio output
+      // ignores the switch. The buffer is normally already
+      // decoded from the guess phase, so this starts at
+      // once; the element below survives as the fallback
+      // for when no buffer or context is available.
+      const buffer = await ensureBuffer(target);
+      if (revealSeqRef.current !== seq) return;
+      if (buffer) {
+        if (
+          ctxRef.current &&
+          (ctxRef.current.state as string) === 'interrupted'
+        ) {
+          ctxRef.current = null;
+        }
+        const ctx = getCtx();
+        if (ctx) {
+          if (ctx.state !== 'running') {
+            try {
+              await Promise.race([
+                ctx.resume(),
+                new Promise((r) => window.setTimeout(r, 350)),
+              ]);
+            } catch {
+              /* resume is best-effort */
+            }
+          }
+          if (revealSeqRef.current !== seq) return;
+          if (ctx.state === 'running') {
+            const srcNode = ctx.createBufferSource();
+            srcNode.buffer = buffer;
+            srcNode.connect(ctx.destination);
+            srcNode.onended = () => {
+              if (revealSeqRef.current === seq) {
+                if (revealSourceRef.current === srcNode) {
+                  revealSourceRef.current = null;
+                }
+                setRevealPlaying(false);
+              }
+            };
+            const startAt = Math.min(
+              previewOnset(target.id),
+              Math.max(0, buffer.duration - 0.05)
+            );
+            try {
+              srcNode.start(0, startAt);
+              revealSourceRef.current = srcNode;
+              setRevealPlaying(true);
+              return;
+            } catch {
+              /* fall through to the element player */
+            }
+          }
+        }
+      }
+      if (revealSeqRef.current !== seq) return;
+      const audio = new Audio(preview.previewUrl);
+      revealAudioRef.current = audio;
+      const startAt = previewOnset(target.id);
+      const seek = () => {
+        try {
+          audio.currentTime = startAt;
+        } catch {
+          /* metadata not ready — the listener below retries */
+        }
+      };
+      seek();
+      audio.addEventListener('loadedmetadata', seek);
+      audio.addEventListener('ended', () => {
+        if (revealSeqRef.current === seq) setRevealPlaying(false);
+      });
       try {
         await audio.play();
         if (revealSeqRef.current === seq) setRevealPlaying(true);
@@ -742,6 +820,20 @@ export default function StepSongless() {
   };
 
   const toggleReveal = () => {
+    // Web Audio reveal: buffer sources can't pause, so
+    // pause = freeze the context clock, resume = restart
+    // it. Nothing else is playing during the reveal.
+    const ctx = ctxRef.current;
+    if (revealSourceRef.current && ctx) {
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
+        setRevealPlaying(true);
+      } else {
+        void ctx.suspend();
+        setRevealPlaying(false);
+      }
+      return;
+    }
     const audio = revealAudioRef.current;
     if (!audio || !lastResult) {
       if (lastResult) playReveal(lastResult.song);
@@ -771,6 +863,23 @@ export default function StepSongless() {
     return () => window.removeEventListener('kill-all-audio', handleKillAudio);
   }, []);
 
+  // iOS treats page audio as ringer-class sound unless the
+  // page declares itself media playback — the silent switch
+  // then mutes even the element fallback. Where the
+  // AudioSession API exists (Safari 17+), declare playback;
+  // everywhere else the Web Audio paths already ignore the
+  // switch (Mark, Dec 24, 2026).
+  useEffect(() => {
+    try {
+      const nav = navigator as unknown as {
+        audioSession?: { type: string };
+      };
+      if (nav.audioSession) nav.audioSession.type = 'playback';
+    } catch {
+      /* unsupported — Web Audio still covers it */
+    }
+  }, []);
+
   // Unmount cleanup — BOTH players. The reveal player was
   // added after this cleanup was written and wasn't in it:
   // leaving the game (e.g. the reveal card's rank link) left
@@ -791,6 +900,15 @@ export default function StepSongless() {
       if (revealAudioRef.current) {
         revealAudioRef.current.pause();
         revealAudioRef.current = null;
+      }
+      if (revealSourceRef.current) {
+        try {
+          revealSourceRef.current.onended = null;
+          revealSourceRef.current.stop();
+        } catch {
+          /* noop */
+        }
+        revealSourceRef.current = null;
       }
       if (sourceRef.current) {
         try {

@@ -19,6 +19,7 @@ import {
   fetchSonglessBoard,
   dailyStreak,
   localDaily,
+  clearLocalDaily,
   clearDailyProgress,
   loadDailyProgress,
   noteLocalDaily,
@@ -662,6 +663,25 @@ export default function StepSongless() {
       cancelled = true;
     };
   }, [phase]);
+
+  // Support reset link (?resetdaily=1): clears this
+  // device's daily-done marker and any in-progress save, so
+  // a player whose database row support deleted can play
+  // today's daily again. Declared before the played-check
+  // below so the marker is gone before it is read.
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get('resetdaily')) {
+        clearLocalDaily();
+        clearDailyProgress();
+        setOwnDaily(null);
+        setResumableDaily(false);
+      }
+    } catch {
+      /* no-op */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Has today's daily been played? The database row is the
   // truth; the device marker covers the pre-migration window

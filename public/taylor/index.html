@@ -100,7 +100,7 @@
   .matches button:last-child{border-bottom:none;}
   .matches button small{color:var(--mist); font-weight:500; font-size:12px;}
   .matches button.wronged{color:#64748B; text-decoration:line-through; cursor:default;}
-  .wrongline{margin-top:12px; font-size:13px; font-weight:700; color:#FB7185; min-height:18px;}
+  .wrongline{margin-top:12px; font-size:12px; font-weight:800; color:#FB7185; min-height:18px; text-align:right;}
   .lb-card{padding:18px;}
   .lb-toggle{display:flex; background:#EEF2F7; border-radius:999px; padding:4px; gap:4px;}
   .lb-toggle button{flex:1; border:none; background:transparent; padding:9px 4px; border-radius:999px; font-size:13px; font-weight:900; color:#5B6B82; cursor:pointer; font-family:inherit;}
@@ -269,6 +269,11 @@ const store = {
   del(k){ try{ localStorage.removeItem("taylorgame-" + k); }catch(e){} }
 };
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+/* iOS: declare media playback so the silent switch does
+   not mute the game (Safari 17+ AudioSession API; the same
+   fix that shipped in the Weezer game Dec 24, 2026). */
+try{ if (navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}
+
 function stats(){ return store.get("stats", { best: 0, runs: 0 }); }
 function dailyScore(){ const d = store.get("daily", null); return d && d.day === localDay() ? d.score : null; }
 
@@ -747,7 +752,7 @@ function renderGame(){
     return `<button class="step ${cls}" data-step="${i}">${st.label}</button>`;
   }).join("");
   const wrongLine = wrongIds.length
-    ? `${wrongIds.map(id => esc(BY_ID[id].t)).join(", ")} · −${(wrongIds.length * WRONG_GUESS_COST).toLocaleString()}`
+    ? `Wrong guesses −${(wrongIds.length * WRONG_GUESS_COST).toLocaleString()}`
     : "";
   $app.innerHTML = headerHTML() + `
     <div class="playcard">

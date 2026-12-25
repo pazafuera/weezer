@@ -36,7 +36,7 @@
   .chunk[disabled]{opacity:.5;}
   .card{background:#fff; color:var(--ink); border-radius:16px; box-shadow:0 14px 30px rgba(0,0,0,.35); padding:18px; margin-top:14px;}
   .glass{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); border-radius:16px; padding:18px; margin-top:14px;}
-  .secttl{font-size:9px; letter-spacing:.1em; color:var(--mist); text-transform:uppercase; margin:0 0 10px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .secttl{font-size:9px; letter-spacing:.1em; color:var(--mist); text-transform:uppercase; margin:0 0 10px; line-height:2; font-family:"Press Start 2P", ui-monospace, monospace;}
   /* start scene */
   .scene{height:290px; position:relative; overflow:hidden; border-radius:0 0 20px 20px;
     background:linear-gradient(#8ED8EE 0%, #6FC6E4 52%, #2E86AB 52.2%, #2E86AB 74%, #0B3B57 74.2%);}
@@ -19819,7 +19819,6 @@ function sceneHTML(ed){
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
-      <div class="cloud" style="bottom:70px; left:70px; width:120px; height:16px; opacity:.45;"></div>
       <div class="prop bob" style="left:18px; bottom:15px; font-size:30px;">🚶</div>
       <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:36px;">🌳</div>
     </div>`;
@@ -19899,12 +19898,12 @@ function startScreen(){
       return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
     }).join("");
     const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
-    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px;">Section ${si + 1} · ${esc(sx.name)} — ${sc} of 9</p><div class="chgrid">${cells}</div>`;
+    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px; margin-bottom:2px;">${esc(sx.name)}</p><p style="font-size:11px; font-weight:700; color:#5F7A8C; margin:0 0 8px;">Section ${si + 1} · ${sc} of 9 chapters</p><div class="chgrid">${cells}</div>`;
   }).join("");
   $app.innerHTML = `
     ${sceneHTML(complete ? 45 : nxt)}
     <div class="panel">
-      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:1.8;">${complete ? "THE JOURNEY IS COMPLETE" : `SECTION ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#5F7A8C;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
+      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2; margin-bottom:10px;">${complete ? "THE JOURNEY IS COMPLETE" : `SECTION ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#5F7A8C;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
       ${complete
         ? `<button class="btn chunk" disabled style="font-size:11px;">YOU PROSPERED IN THE LAND ✓</button>`
         : `<button class="btn chunk" id="chapBtn">${frame.begin}</button>

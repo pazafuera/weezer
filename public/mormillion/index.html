@@ -358,6 +358,7 @@ let runPrompts = [], qi = 0, results = [];
 let phase = "idle";               // pre | live | done
 let tickId = null, preId = null, screenId = null, deadline = 0;
 let pendingEntry = null;
+let testMode = false, practiceClock = true;
 function stopClocks(){
   if (tickId){ clearInterval(tickId); tickId = null; }
   if (preId){ clearInterval(preId); preId = null; }
@@ -373,7 +374,7 @@ function topbarHTML(depthM){
   }).join("");
   return `<div class="topbar">
     <div class="side"><div class="k">Depth</div><div class="v" id="depthVal">${depthM.toLocaleString()}m</div></div>
-    <div class="mid"><div class="squares">${squares}</div><div class="qn">Prompt ${Math.min(qi + 1, 7)} of 7</div></div>
+    <div class="mid"><div class="squares">${squares}</div><div class="qn">Prompt ${qi + 1} of ${runPrompts.length}</div></div>
     <div class="side right"><div class="k">Score</div><div class="v">${totalPts().toLocaleString()}</div></div>
   </div>`;
 }
@@ -449,7 +450,7 @@ function renderPrompt(){
     <div style="margin-bottom:8px;"><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
     ${topbarHTML(totalPts() * 10)}
     <div class="playcard">
-      <div class="peeb">Prompt ${qi + 1} of 7</div>
+      <div class="peeb">Prompt ${qi + 1} of ${runPrompts.length}</div>
       <div class="prompt">${esc(p.q)}</div>
       ${p.rule ? `<p class="prule">${esc(p.rule)}</p>` : ""}
       <div class="sink-note">▼ rarer answers sink deeper ▼</div>
@@ -465,7 +466,7 @@ function renderPrompt(){
       <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off" disabled>
       <button class="btn btn-gold dive-btn" id="diveBtn" disabled>Dive</button>
     </div>`;
-  document.getElementById("exitBtn").addEventListener("click", () => startScreen());
+  document.getElementById("exitBtn").addEventListener("click", () => homeFn());
   const input = document.getElementById("answerInput");
   const diveBtn = document.getElementById("diveBtn");
   diveBtn.addEventListener("click", () => submitAnswer());
@@ -477,6 +478,7 @@ function renderPrompt(){
       setStatus("", false);
     }
   });
+  if (mode === "solo"){ goLive(); return; }
   let beats = 3;
   preId = setInterval(() => {
     beats -= 1;
@@ -493,7 +495,14 @@ function goLive(){
   phase = "live";
   setStatus("", false);
   const input = document.getElementById("answerInput");
+  const diveBtn = document.getElementById("diveBtn");
   if (input){ input.disabled = false; setTimeout(() => { try{ input.focus(); }catch(e){} }, 40); }
+  if (diveBtn) diveBtn.disabled = !(input && input.value.trim());
+  if ((mode === "practice" || mode === "solo") && !practiceClock){
+    const num = document.getElementById("ringNum");
+    if (num) num.textContent = "∞";
+    return;
+  }
   deadline = Date.now() + 25000;
   const C = 163.36;
   tickId = setInterval(() => {
@@ -577,13 +586,23 @@ function renderReveal(){
         <p class="flav">the clock beat you to it.</p>`}
     </div>
     <div class="card" id="nextCard" style="visibility:hidden;">
-      <button class="btn btn-gold" id="nextBtn">${last ? "Surface ▲" : "Descend ▼"}</button>
+      ${mode === "solo" ? `
+      <button class="btn btn-gold" id="againBtn">↻ Same prompt again</button>
+      <button class="btn btn-ink" id="nextBtn">Next prompt →</button>
+      <button class="btn btn-blue" id="allBtn">All prompts</button>`
+      : `<button class="btn btn-gold" id="nextBtn">${last ? "Surface ▲" : "Descend ▼"}</button>`}
     </div>`;
-  document.getElementById("exitBtn").addEventListener("click", () => startScreen());
-  document.getElementById("nextBtn").addEventListener("click", () => {
-    qi += 1;
-    if (qi < runPrompts.length) renderPrompt(); else renderSummary();
-  });
+  document.getElementById("exitBtn").addEventListener("click", () => homeFn());
+  if (mode === "solo"){
+    document.getElementById("againBtn").addEventListener("click", () => { results = []; qi = 0; renderPrompt(); });
+    document.getElementById("allBtn").addEventListener("click", () => testHome());
+    document.getElementById("nextBtn").addEventListener("click", () => startSolo((runPrompts[0] + 1) % PROMPTS.length));
+  } else {
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      qi += 1;
+      if (qi < runPrompts.length) renderPrompt(); else renderSummary();
+    });
+  }
   const ladder = document.getElementById("ladder");
   const marker = document.getElementById("marker");
   const depthEl = document.getElementById("depthVal");
@@ -625,9 +644,9 @@ function renderReveal(){
 /* ================= SUMMARY ================= */
 function shareText(){
   const emojis = results.map(r => tierFor(r.pts).emoji).join("");
-  return mode === "daily"
-    ? `Book of Mormillion #${dailyEdition(etDay())} 🦐 ${totalPts()} · ${emojis}`
-    : `Book of Mormillion ∞ #${endlessNo} 🦐 ${totalPts()} · ${emojis}`;
+  if (mode === "daily") return `Book of Mormillion #${dailyEdition(etDay())} 🦐 ${totalPts()} · ${emojis}`;
+  if (mode === "practice") return `Book of Mormillion · practice 🦐 ${totalPts()} · ${emojis}`;
+  return `Book of Mormillion ∞ #${endlessNo} 🦐 ${totalPts()} · ${emojis}`;
 }
 function renderSummary(){
   stopClocks(); phase = "idle";
@@ -646,7 +665,7 @@ function renderSummary(){
       st.day = day;
       store.set("streak", st);
     }
-  } else {
+  } else if (mode === "endless") {
     store.set("endlessCount", endlessNo);
   }
   const s = dStats();
@@ -663,7 +682,7 @@ function renderSummary(){
   }).join("");
   $app.innerHTML = `
     <div class="masthead">
-      <div class="eyebrow">${mode === "daily" ? "Dive #" + dailyEdition(etDay()) + " Complete" : "Endless Dive #" + endlessNo + " Complete"}</div>
+      <div class="eyebrow">${mode === "daily" ? "Dive #" + dailyEdition(etDay()) + " Complete" : mode === "practice" ? "Practice Dive Complete" : "Endless Dive #" + endlessNo + " Complete"}</div>
       <div class="sumhead" style="margin-top:10px;">
         <div class="big">${total}</div>
         <div class="dep">-${(total * 10).toLocaleString()}m</div>
@@ -680,8 +699,13 @@ function renderSummary(){
     <div class="card">
       <button class="btn btn-blue" id="copyBtn">Copy Result</button>
       <div class="copied" id="copied"></div>
+      ${mode === "practice" ? `
+      <button class="btn btn-ink" id="againBtn">Another practice dive</button>
+      <button class="btn btn-gold" id="allBtn2">All prompts</button>
+      <button class="btn btn-gold" id="homeBtn">Exit test mode</button>`
+      : `
       <button class="btn btn-ink" id="againBtn">Keep Diving ∞</button>
-      <button class="btn btn-gold" id="homeBtn">Back to Start</button>
+      <button class="btn btn-gold" id="homeBtn">Back to Start</button>`}
       ${mode === "daily" ? `<div class="nextdive">NEXT DIVE IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
     </div>
     ${s.played ? `<div class="logbook">
@@ -699,8 +723,10 @@ function renderSummary(){
     else if (navigator.share) navigator.share({ text }).then(done).catch(() => {});
     else done();
   });
-  document.getElementById("againBtn").addEventListener("click", () => startRun("endless"));
-  document.getElementById("homeBtn").addEventListener("click", () => startScreen());
+  document.getElementById("againBtn").addEventListener("click", () => mode === "practice" ? startPracticeDive() : startRun("endless"));
+  document.getElementById("homeBtn").addEventListener("click", () => mode === "practice" ? (location.search = "") : startScreen());
+  const ab2 = document.getElementById("allBtn2");
+  if (ab2) ab2.addEventListener("click", () => testHome());
   if (mode === "daily"){
     screenId = setInterval(() => {
       const el = document.getElementById("cd");
@@ -708,7 +734,48 @@ function renderSummary(){
     }, 1000);
   }
 }
-startScreen();
+/* ================= TEST MODE (?test=1) ================= */
+function homeFn(){ if (testMode) testHome(); else startScreen(); }
+function startPracticeDive(){
+  stopClocks(); mode = "practice";
+  runPrompts = pickPrompts(Math.random);
+  qi = 0; results = [];
+  renderPrompt();
+}
+function startSolo(pi){
+  stopClocks(); mode = "solo";
+  runPrompts = [pi];
+  qi = 0; results = [];
+  renderPrompt();
+}
+function testHome(){
+  stopClocks(); phase = "idle";
+  const rows = PROMPTS.map((p, i) =>
+    `<div class="logrow"><div class="barwrap"><div class="q" style="flex:1;">${esc(p.q)}</div><button class="btn btn-blue" data-pi="${i}" style="width:auto; padding:8px 16px; font-size:13.5px;">Play</button></div></div>`).join("");
+  $app.innerHTML = `
+    <div class="masthead">
+      <div class="eyebrow">Test Mode</div>
+      <h2>Book of Mormillion</h2>
+      <p class="sub">Practice — nothing here counts</p>
+    </div>
+    <div class="card">
+      <button class="btn btn-gold" id="pracBtn">Random practice dive · 7 prompts</button>
+      <button class="btn btn-ink" id="clockBtn">Clock: ${practiceClock ? "25 seconds" : "off"}</button>
+      <p style="text-align:center; color:#64748B; font-size:12.5px; font-weight:600; margin:12px 0 0;">Solo prompts skip the countdown beat so you can test answers fast. The practice dive keeps it.</p>
+    </div>
+    <div class="card">
+      <p class="secttl">Every prompt · tap to test it solo</p>
+      ${rows}
+    </div>
+    <div class="card"><button class="btn btn-gold" id="exitTest">Exit test mode</button></div>`;
+  document.getElementById("pracBtn").addEventListener("click", () => startPracticeDive());
+  document.getElementById("clockBtn").addEventListener("click", () => { practiceClock = !practiceClock; testHome(); });
+  document.getElementById("exitTest").addEventListener("click", () => { location.search = ""; });
+  $app.querySelectorAll("button[data-pi]").forEach(b =>
+    b.addEventListener("click", () => startSolo(Number(b.getAttribute("data-pi")))));
+}
+if (new URLSearchParams(location.search).has("test")){ testMode = true; testHome(); }
+else startScreen();
 </script>
 </body>
 </html>

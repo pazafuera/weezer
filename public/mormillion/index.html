@@ -19,12 +19,12 @@
   }
   .px{font-family:"Press Start 2P", ui-monospace, Menlo, monospace;}
   #app{max-width:430px; margin:0 auto;}
-  .ocean{min-height:100dvh; padding:16px 16px 36px; position:relative; overflow:hidden; display:flex; flex-direction:column;}
+  .ocean{height:var(--app-h, 100dvh); padding:16px 16px 36px; position:relative; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column;}
   .zonewm{position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-16deg);
     font-size:27px; color:rgba(255,255,255,.055); white-space:nowrap; pointer-events:none; letter-spacing:.04em;}
   .ruler{position:absolute; right:7px; top:104px; bottom:96px; width:38px; border-right:2px solid rgba(255,255,255,.28); pointer-events:none;}
   .ruler .tick{position:absolute; right:5px; font-size:8px; font-weight:700; color:rgba(255,255,255,.55); transform:translateY(-50%);}
-  .ruler .you{position:absolute; right:-6px; transform:translateY(-50%); color:var(--pink); font-size:11px; font-weight:900; text-shadow:0 0 6px rgba(0,0,0,.5);}
+  .ruler .you{position:absolute; right:-6px; transform:translateY(-50%); font-size:13px; text-shadow:0 0 6px rgba(0,0,0,.5);}
   .btn{display:block; width:100%; border:none; cursor:pointer; border-radius:999px; padding:15px 18px;
     font-size:16px; font-weight:900; text-align:center; transition:transform .06s ease; font-family:inherit;}
   .btn:active{transform:scale(.98);}
@@ -43,9 +43,9 @@
   .sun{position:absolute; top:34px; right:44px; width:46px; height:46px; background:#FFE066; border-radius:8px; box-shadow:0 0 34px rgba(255,224,102,.8);}
   .cloud{position:absolute; background:#fff; border-radius:6px; opacity:.92;}
   .scene .krill{position:absolute; left:50%; bottom:16px; transform:translateX(-50%); font-size:30px;}
-  .gametitle{position:absolute; left:0; right:0; bottom:64px; text-align:center; color:#FF6B81;
-    font-size:19px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85); padding:0 12px;}
-  .gamesub{position:absolute; left:0; right:0; bottom:34px; text-align:center; color:#fff; font-size:8px; line-height:1.7; padding:0 16px; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
+  .titleblock{position:absolute; left:0; right:0; bottom:12px; text-align:center; padding:0 58px;}
+  .gametitle{color:#FF6B81; font-size:19px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85);}
+  .gamesub{margin-top:7px; color:#fff; font-size:8px; line-height:1.7; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
   .panel{padding:18px 16px 8px;}
   details.howto summary{cursor:pointer; font-weight:900; font-size:10px; letter-spacing:.08em; list-style:none; color:var(--teal); font-family:"Press Start 2P", ui-monospace, monospace;}
   details.howto summary::-webkit-details-marker{display:none;}
@@ -141,17 +141,17 @@
 <div id="app"></div>
 <script>
 "use strict";
-/* ================= TIERS (Krillion's, verbatim) =================
-   Points are fixed per tier. The 15-point tier is Too Clever:
+/* ================= TIERS =================
+   Points are fixed per tier. The 15-point tier is Great & Spacious:
    the go-to "obscure" pick that isn't actually obscure. It only
    exists on prompts that have a flagged trap answer. */
 const TIERS = [
   { pts: 100, name: "One in a Mormillion", icon: "🌟", color: "#D9A441", emoji: "🌟" },
-  { pts: 85,  name: "Deep Cut",   icon: "🏮", color: "#E06426", emoji: "🏮", flav: "True obscurity. Few go this deep." },
-  { pts: 60,  name: "Rare",       icon: "🦑", color: "#8E5EA2", emoji: "🦑", flav: "Genuinely uncommon. Nice pull." },
-  { pts: 30,  name: "Schooler",   icon: "🐟", color: "#35B6FF", emoji: "🐟", flav: "Solid — swims with the school." },
-  { pts: 15,  name: "Too Clever", icon: "🤡", color: "#E5537A", emoji: "🤡", flav: "A famously 'obscure' pick. Everyone reaches for it." },
-  { pts: 10,  name: "Plankton",   icon: "🫧", color: "#7FB3D5", emoji: "🫧", flav: "The answer everyone blurts out." },
+  { pts: 85,  name: "Scriptorian", icon: "📜", color: "#E06426", emoji: "📜", flav: "You read the appendix. And the footnotes to the appendix." },
+  { pts: 60,  name: "Institute",  icon: "🎓", color: "#8E5EA2", emoji: "🎓", flav: "Deep in the footnotes. Nice pull." },
+  { pts: 30,  name: "Seminary",   icon: "🌅", color: "#35B6FF", emoji: "🌅", flav: "Solid. Up before dawn for this one." },
+  { pts: 15,  name: "Great & Spacious", icon: "🏢", color: "#E5537A", emoji: "🏢", flav: "The pick that feels clever. The building is full of them." },
+  { pts: 10,  name: "Sunday School", icon: "📖", color: "#7FB3D5", emoji: "📖", flav: "The answer everyone gives in class." },
   { pts: 0,   name: "Miss",       icon: "⬛", color: "#64748B", emoji: "⬛" }
 ];
 function tierFor(pts){ return TIERS.find(t => t.pts === pts) || TIERS[TIERS.length - 1]; }
@@ -370,11 +370,11 @@ function pickPrompts(rand){
   return idx.slice(0, 7);
 }
 function bearingFor(t){
-  if (t >= 450) return "One in a mormillion. Trench dweller. Absurd.";
-  if (t >= 351) return "Deep cut. Seriously deep dive.";
-  if (t >= 251) return "Rare. Below the thermocline. Nice.";
-  if (t >= 151) return "Schooler. Swimming with the school.";
-  return "Plankton. Plenty of ocean left down there.";
+  if (t >= 450) return "One in a Mormillion. Journey's end. Absurd.";
+  if (t >= 351) return "Deep in the Record. Seriously deep in the record.";
+  if (t >= 251) return "Through the Mist. Further than most get. Nice.";
+  if (t >= 151) return "On the Path. Holding on. Keep pressing forward.";
+  return "First Steps. Plenty of journey left in front of you.";
 }
 /* ================= STATE ================= */
 let mode = "daily", endlessNo = 0;
@@ -401,21 +401,25 @@ function hexLerp(a, b, t){
    #2 the Path, #3 the Voyage, #4 Zarahemla, then it repeats. */
 const FRAMES = [
   { id: "barges", name: "The Barges", tag: "Buried in the deep — Ether 6",
+    begin: "BOARD THE BARGE ▼", next: "SINK ON ▼", end: "SURFACE ▲", diveBtn: "DIVE ↓", wait: "sinking", mark: "🔆",
     k: "DEPTH · M", unit: "m", verb: "SINK", neg: true, scene: "sea",
     stops: [[0, "#2E86AB", "#0B3B57"], [1000, "#17607F", "#07293F"], [3000, "#0B3D5C", "#041A30"], [5000, "#062540", "#020F1F"], [7000, "#020C1A", "#000409"]],
     stages: [[0, "THE SUNLIGHT ZONE"], [200, "THE TWILIGHT ZONE"], [1000, "THE MIDNIGHT ZONE"], [4000, "THE ABYSSAL ZONE"], [6000, "THE HADAL ZONE"]],
     landmarks: [[0, "the surface"], [200, "most sunlight stops here"], [332, "deepest scuba dive ever — 332m"], [700, "sperm whales hunt below here"], [1000, "anglerfish territory"], [2000, "the water is 2°C and utterly black"], [3800, "the Titanic rests here — 3,800m"], [6000, "named for Hades. fitting."], [7000, "the trench floor — a perfect dive ends here"]] },
   { id: "path", name: "The Path", tag: "Hold to the rod — 1 Nephi 8",
+    begin: "TAKE THE PATH ▼", next: "PRESS FORWARD ▼", end: "ARRIVE ▲", diveBtn: "ONWARD →", wait: "setting out", mark: "🚶",
     k: "THE PATH · STEPS", unit: " steps", verb: "FORWARD", neg: false, scene: "path",
     stops: [[0, "#3E5A74", "#1D2F42"], [200, "#4A6B8A", "#24384E"], [1000, "#5A6B78", "#2E3B47"], [4000, "#6B7683", "#39424E"], [6000, "#7A6A4F", "#4A3B28"], [7000, "#8A6D3B", "#5C4520"]],
     stages: [[0, "THE TRAILHEAD"], [200, "THE ROD OF IRON"], [1000, "THE MIST OF DARKNESS"], [4000, "THE RIVER"], [6000, "THE TREE OF LIFE"]],
     landmarks: [[0, "a large and spacious field"], [200, "the rod of iron runs beside the path"], [700, "the mist begins to close in"], [1000, "multitudes feeling their way toward the tree"], [2000, "the great and spacious building stands across the river"], [3800, "almost through the mist"], [4000, "the head of the fountain"], [6000, "the tree — its fruit most sweet"], [7000, "the fruit, desirable above all other fruit"]] },
   { id: "voyage", name: "Lehi's Voyage", tag: "Toward the promised land — 1 Nephi",
+    begin: "SET SAIL ▼", next: "SAIL ON ▼", end: "ARRIVE ▲", diveBtn: "SAIL →", wait: "casting off", mark: "🧭",
     k: "SAILED · MI", unit: " mi", verb: "SAIL", neg: false, scene: "sea",
     stops: [[0, "#C98F4A", "#7A4A21"], [200, "#B87A3A", "#6B3E1C"], [1000, "#3E7A8C", "#1D4A5C"], [3000, "#2E86AB", "#0B3B57"], [5000, "#17607F", "#07293F"], [7000, "#2E7A5C", "#0F3B2A"]],
     stages: [[0, "THE WILDERNESS"], [200, "THE RED SEA"], [1000, "NAHOM"], [3000, "BOUNTIFUL"], [5000, "THE GREAT DEEP"], [6500, "THE PROMISED LAND"]],
     landmarks: [[0, "the valley of Lemuel"], [200, "crossing the Red Sea"], [700, "the river Laman, in the valley"], [1000, "Nahom — Ishmael is buried here"], [2000, "eight years in the wilderness"], [3000, "Bountiful — the mountain of the Lord"], [4200, "the ship is launched upon Irreantum"], [5000, "driven back upon the waters"], [5800, "the tempest — four days, nearly swallowed up"], [6500, "land in sight"], [7000, "the promised land"]] },
   { id: "zarahemla", name: "Journey to Zarahemla", tag: "Out of bondage — Mosiah 24",
+    begin: "SET OUT ▼", next: "MARCH ON ▼", end: "ARRIVE ▲", diveBtn: "MARCH →", wait: "setting out", mark: "🗺️",
     k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "hills",
     stops: [[0, "#5C4A2E", "#33270F"], [1500, "#4A5C2E", "#26330F"], [3500, "#2E5C46", "#123324"], [5500, "#2E6B5C", "#123B33"], [7000, "#8A6D3B", "#4A3814"]],
     stages: [[0, "THE LAND OF NEPHI"], [1500, "THE WILDERNESS"], [3500, "THE LAND OF HELAM"], [5500, "THE VALLEY OF ALMA"], [6500, "ZARAHEMLA"]],
@@ -444,26 +448,26 @@ function landmarkFor(d){ return landmarkF(frame, d); }
 function rulerHTML(depthM){
   const ticks = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000].map(m =>
     `<span class="tick" style="top:${m / 70}%">${m === 0 ? "0" : (frame.neg ? "-" : "") + (m / 1000) + "k"}</span>`).join("");
-  return `<div class="ruler">${ticks}<span class="you" id="youMark" style="top:${Math.min(100, depthM / 70)}%">◆</span></div>`;
+  return `<div class="ruler">${ticks}<span class="you" id="youMark" style="top:${Math.min(100, depthM / 70)}%">${frame.mark}</span></div>`;
 }
-function sceneHTML(){
+function sceneHTML(ed){
+  const sub = `DAY ${ed} OF THE JOURNEY<br>7 prompts · 25 seconds each · ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"}`;
+  const tb = `<div class="titleblock"><div class="gametitle px">BOOK OF<br>MORMILLION</div><div class="gamesub px">${sub}</div></div>`;
   if (frame.scene === "path") return `
     <div class="scene" style="background:linear-gradient(#7A6A4F 0%, #5C5240 52%, #3E4A3A 52.2%, #3E4A3A 74%, #24382A 74.2%);">
       <div class="sun"></div>
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
-      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
-      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers go further</div>
-      <div class="krill" style="left:auto; right:22px; transform:none; font-size:38px;">🌳</div>
+      ${tb}
+      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:34px;">🌳</div>
     </div>`;
   if (frame.scene === "hills") return `
     <div class="scene" style="background:linear-gradient(#8A7A4A 0%, #6B7A3A 52%, #4A5C2E 52.2%, #4A5C2E 74%, #26330F 74.2%);">
       <div class="sun"></div>
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
-      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
-      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers go further</div>
-      <div class="krill" style="left:auto; right:22px; transform:none; font-size:34px;">⛰️</div>
+      ${tb}
+      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:30px;">⛰️</div>
     </div>`;
   return `
     <div class="scene">
@@ -471,17 +475,16 @@ function sceneHTML(){
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       <div class="cloud" style="top:20px; left:220px; width:58px; height:17px;"></div>
-      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
-      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers sink deeper</div>
-      <div class="krill" style="left:26px; transform:none;">🦐</div>
+      ${tb}
+      <div class="krill" style="left:16px; bottom:14px; transform:none; font-size:28px;">${frame.id === "voyage" ? "⛵" : "🔆"}</div>
     </div>`;
 }
 const BEARING_BANDS = [
-  [0, 150, "Plankton. Plenty of ocean left down there."],
-  [151, 250, "Schooler. Swimming with the school."],
-  [251, 350, "Rare. Below the thermocline. Nice."],
-  [351, 449, "Deep cut. Seriously deep dive."],
-  [450, 700, "One in a mormillion. Trench dweller. Absurd."]
+  [0, 150, "First Steps. Plenty of journey left in front of you."],
+  [151, 250, "On the Path. Holding on. Keep pressing forward."],
+  [251, 350, "Through the Mist. Further than most get. Nice."],
+  [351, 449, "Deep in the Record. Seriously deep in the record."],
+  [450, 700, "One in a Mormillion. Journey's end. Absurd."]
 ];
 function topbarHTML(depthM){
   const squares = runPrompts.map((_, i) => {
@@ -505,24 +508,24 @@ function startScreen(){
   const streak = store.get("streak", { day: "", n: 0 });
   if (!testMode) frame = frameForDay(day);
   $app.innerHTML = `
-    ${sceneHTML()}
+    ${sceneHTML(ed)}
     <div class="panel">
       <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:1.8;">TODAY'S WORLD: ${frame.name.toUpperCase()}<br><span style="color:#5F7A8C;">${esc(frame.tag)}</span></div>
       ${doneToday
-        ? `<button class="btn chunk" disabled>DIVE #${ed} COMPLETE · ${done.total} PTS</button>`
-        : `<button class="btn chunk" id="dailyBtn">BEGIN DESCENT ↓</button>
-           <div style="text-align:center; font-weight:900; color:#5F7A8C; font-size:12.5px; margin-top:10px;">DIVE #${ed}</div>`}
-      <button class="btn btn-light px" id="endlessBtn" style="font-size:11px; margin-top:12px;">ENDLESS DIVE ∞</button>
-      ${doneToday ? `<div class="nextdive">NEXT DIVE IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
+        ? `<button class="btn chunk" disabled style="font-size:11px;">DAY #${ed} COMPLETE · ${done.total} PTS</button>`
+        : `<button class="btn chunk" id="dailyBtn">${frame.begin}</button>
+           <div style="text-align:center; font-weight:900; color:#5F7A8C; font-size:12.5px; margin-top:10px;">DAY #${ed}</div>`}
+      <button class="btn btn-light px" id="endlessBtn" style="font-size:11px; margin-top:12px;">ENDLESS JOURNEY ∞</button>
+      ${doneToday ? `<div class="nextdive">NEXT DAY IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
       <div class="glass">
         <details class="howto">
           <summary>▸ HOW TO PLAY</summary>
           <p>7 PROMPTS A DAY. SAME FOR EVERYONE.<br>
           25 SECONDS TO NAME ONE THING.<br>
-          RARE ANSWERS SCORE BIG. OBVIOUS ONES FLOAT.<br>
-          THE PICK THAT FEELS CLEVER? THE SCHOOL THOUGHT OF IT TOO.<br>
-          EVERY POINT SINKS YOU 10 METRES. 700 IS THE TRENCH.<br>
-          ONE DIVE PER DAY. NO SECOND CHANCES.</p>
+          RARE ANSWERS TRAVEL FURTHER. OBVIOUS ONES STAY HOME.<br>
+          THE PICK THAT FEELS CLEVER? THE BUILDING IS FULL OF THEM.<br>
+          EVERY POINT CARRIES YOU FURTHER. 700 IS JOURNEY'S END.<br>
+          ONE DAY AT A TIME. NO SECOND CHANCES.</p>
         </details>
       </div>
       ${s.played ? `<div class="logbook">
@@ -554,6 +557,20 @@ function startRun(m){
   qi = 0; results = [];
   renderPrompt();
 }
+/* ================= VIEWPORT (keyboard-safe) ================= */
+function syncViewport(){
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty("--app-h", h + "px");
+}
+if (window.visualViewport){
+  window.visualViewport.addEventListener("resize", syncViewport);
+  window.visualViewport.addEventListener("scroll", syncViewport);
+}
+window.addEventListener("resize", syncViewport);
+new MutationObserver(syncViewport).observe($app, { childList: true });
+syncViewport();
+
 /* ================= PROMPT ================= */
 function renderPrompt(){
   stopClocks();
@@ -578,10 +595,10 @@ function renderPrompt(){
         <hr>
       </div>
       <div class="sink-note">▼ ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"} ▼</div>
-      <div class="statusline" id="statusLine">descending · the clock starts in 3</div>
+      <div class="statusline" id="statusLine">${frame.wait} · the clock starts in 3</div>
       <div class="answerrow" style="margin-right:22px;">
         <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off" disabled>
-        <button class="btn chunk dive-go" id="diveBtn" disabled>DIVE ↓</button>
+        <button class="btn chunk dive-go" id="diveBtn" disabled>${frame.diveBtn}</button>
       </div>
     </div>`;
   document.getElementById("exitBtn").addEventListener("click", () => homeFn());
@@ -601,7 +618,7 @@ function renderPrompt(){
   preId = setInterval(() => {
     beats -= 1;
     const st = document.getElementById("statusLine");
-    if (beats > 0){ if (st) st.textContent = "descending · the clock starts in " + beats; }
+    if (beats > 0){ if (st) st.textContent = frame.wait + " · the clock starts in " + beats; }
     else { clearInterval(preId); preId = null; goLive(); }
   }, 800);
 }
@@ -708,7 +725,7 @@ function renderReveal(){
         <button class="btn chunk" id="againBtn">↻ SAME PROMPT AGAIN</button>
         <button class="btn btn-light px" id="nextBtn" style="font-size:11px;">NEXT PROMPT →</button>
         <button class="btn btn-light px" id="allBtn" style="font-size:11px;">ALL PROMPTS</button>`
-        : `<button class="btn chunk" id="nextBtn">${last ? "SURFACE ▲" : "DESCEND ↓"}</button>`}
+        : `<button class="btn chunk" id="nextBtn">${last ? frame.end : frame.next}</button>`}
       </div>
     </div>`;
   document.getElementById("exitBtn").addEventListener("click", () => homeFn());
@@ -765,9 +782,9 @@ function renderReveal(){
 /* ================= SUMMARY ================= */
 function shareText(){
   const emojis = results.map(r => tierFor(r.pts).emoji).join("");
-  if (mode === "daily") return `Book of Mormillion #${dailyEdition(etDay())} 🦐 ${totalPts()} · ${emojis}`;
-  if (mode === "practice") return `Book of Mormillion · practice 🦐 ${totalPts()} · ${emojis}`;
-  return `Book of Mormillion ∞ #${endlessNo} 🦐 ${totalPts()} · ${emojis}`;
+  if (mode === "daily") return `Book of Mormillion — Day #${dailyEdition(etDay())} · ${totalPts()} · ${emojis}`;
+  if (mode === "practice") return `Book of Mormillion · practice · ${totalPts()} · ${emojis}`;
+  return `Book of Mormillion ∞ #${endlessNo} · ${totalPts()} · ${emojis}`;
 }
 function renderSummary(){
   stopClocks(); phase = "idle";
@@ -803,32 +820,32 @@ function renderSummary(){
   }).join("");
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(total * 10)}">
-      <div class="px" style="font-size:9px; color:var(--mist);">${mode === "daily" ? "DIVE #" + dailyEdition(etDay()) + " COMPLETE" : mode === "practice" ? "PRACTICE DIVE COMPLETE" : "ENDLESS DIVE #" + endlessNo + " COMPLETE"}</div>
+      <div class="px" style="font-size:9px; color:var(--mist);">${mode === "daily" ? "DAY #" + dailyEdition(etDay()) + " COMPLETE" : mode === "practice" ? "PRACTICE JOURNEY COMPLETE" : "ENDLESS JOURNEY #" + endlessNo + " COMPLETE"}</div>
       <div class="sumscore">
         <div class="big">${total}</div>
         <div class="dep">${frame.id === "barges" ? "-" + (total * 10).toLocaleString() + "m" : (total * 10).toLocaleString() + frame.unit}</div>
-        <div class="kr">🦐</div>
+        <div class="kr">${frame.mark}</div>
       </div>
       <div class="glass">
-        <p class="secttl">Dive Log — deeper = rarer</p>
+        <p class="secttl">The Record — further = rarer</p>
         ${logRows}
-        <div class="logscale"><span>0</span><span>-25</span><span>-50</span><span>-75</span><span>-100</span></div>
+        <div class="logscale"><span>0</span><span>${frame.neg ? "-25" : "25"}</span><span>${frame.neg ? "-50" : "50"}</span><span>${frame.neg ? "-75" : "75"}</span><span>${frame.neg ? "-100" : "100"}</span></div>
       </div>
       <div class="glass">
-        <p class="secttl">The Bearing</p>
+        <p class="secttl">Where You Stand</p>
         ${BEARING_BANDS.map(([lo, hi, text]) => `<div class="bearrow${total >= lo && total <= hi ? " hit" : ""}">${hi === 700 ? "450+" : lo + "–" + hi} · ${text}</div>`).join("")}
       </div>
       <div class="glass">
         <button class="btn btn-light" id="copyBtn">Copy Result</button>
         <div class="copied" id="copied"></div>
         ${mode === "practice" ? `
-        <button class="btn chunk" id="againBtn">ANOTHER PRACTICE DIVE</button>
+        <button class="btn chunk" id="againBtn">ANOTHER PRACTICE JOURNEY</button>
         <button class="btn btn-light px" id="allBtn2" style="font-size:11px;">ALL PROMPTS</button>
         <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">EXIT TEST MODE</button>`
         : `
-        <button class="btn chunk" id="againBtn">KEEP DIVING ∞</button>
+        <button class="btn chunk" id="againBtn">ENDLESS JOURNEY ∞</button>
         <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">BACK TO START</button>`}
-        ${mode === "daily" ? `<div class="nextdive">NEXT DIVE IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
+        ${mode === "daily" ? `<div class="nextdive">NEXT DAY IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
       </div>
       ${s.played ? `<div class="logbook">
         <div class="cell"><div class="v">${streak.n}</div><div class="k">Streak</div></div>

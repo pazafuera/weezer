@@ -9,16 +9,20 @@
 <style>
   :root{
     --ink:#0A1622; --yellow:#FFD23F; --paper:#F4F8FA; --teal:#57C7D9;
-    --pink:#FF7BAC; --mist:#9FB8C8; --gold:#FFC72C;
+    --pink:#FF7BAC; --mist:#C7D8E4; --gold:#FFC72C;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{margin:0; padding:0;}
+  html,body{margin:0; padding:0; overscroll-behavior:none;}
+  html{height:100%;}
   body{
     font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-    background:#020C1A; color:#fff; min-height:100vh;
+    background:#020C1A; color:#fff; height:var(--app-h, 100dvh); min-height:var(--app-h, 100dvh); overflow:hidden;
   }
   .px{font-family:"Press Start 2P", ui-monospace, Menlo, monospace;}
-  #app{max-width:430px; margin:0 auto;}
+  #app{max-width:430px; margin:0 auto; height:var(--app-h, 100dvh); overflow:hidden; background:#020C1A;}
+  .screen-scroll{height:var(--app-h, 100dvh); overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; background:#020C1A; display:flex; flex-direction:column;}
+  .screen-scroll .panel{flex:1 0 auto;}
+  .screen-scroll .scene{flex:0 0 auto; width:100%;}
   .ocean{height:var(--app-h, 100dvh); padding:16px 16px 36px; position:relative; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column;}
   .zonewm{position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-16deg);
     font-size:27px; color:rgba(255,255,255,.055); white-space:nowrap; pointer-events:none; letter-spacing:.04em;}
@@ -51,23 +55,23 @@
   .titleblock{position:absolute; left:0; right:0; bottom:12px; text-align:center; padding:0 58px;}
   .gametitle{color:#FF6B81; font-size:19px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85);}
   .gamesub{margin-top:7px; color:#fff; font-size:8px; line-height:1.7; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
-  .panel{padding:18px 16px 8px;}
+  .panel{padding:18px 16px 8px; background:#020C1A; color:#fff;}
   details.howto summary{cursor:pointer; font-weight:900; font-size:10px; letter-spacing:.08em; list-style:none; color:var(--teal); font-family:"Press Start 2P", ui-monospace, monospace;}
   details.howto summary::-webkit-details-marker{display:none;}
   details.howto p{margin:12px 0 0; font-size:13.5px; font-weight:700; line-height:1.9; color:#D7E6EF; letter-spacing:.02em;}
   .logbook{display:flex; gap:8px; margin-top:14px;}
   .brow{display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px dashed rgba(255,255,255,.08);}
   .brow .rk{width:24px; font-weight:900; color:var(--gold); font-size:15px;}
-  .tin{background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.18); border-radius:10px; color:#fff; padding:12px 13px; font:inherit; font-weight:700; font-size:15px; width:100%;}
-  .tin::placeholder{color:#5F7A8C; font-weight:600;}
+  .tin{background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.18); border-radius:10px; color:#fff; padding:12px 13px; font:inherit; font-weight:700; font-size:16px; width:100%;}
+  .tin::placeholder{color:#A9C2D4; font-weight:600;}
   .chgrid{display:grid; grid-template-columns:repeat(5, 1fr); gap:8px;}
   .pmeter{position:relative; height:14px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; margin:10px 0 8px;}
   .pmeter i{display:block; height:100%; background:linear-gradient(90deg,#B87A3A,#FFD23F); border-radius:99px;}
   .pmeter .ptick{position:absolute; top:0; bottom:0; width:2px; background:rgba(2,12,26,.45);}
-  .chcell{border-radius:12px; padding:9px 2px 7px; text-align:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); color:#5F7A8C;}
-  .chcell .n{font-size:15px; font-weight:900; color:#8FA6B5;}
+  .chcell{border-radius:12px; padding:9px 2px 7px; text-align:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); color:#A9C2D4;}
+  .chcell .n{font-size:15px; font-weight:900; color:#C7D8E4;}
   .chcell .s{font-size:9px; font-weight:800; letter-spacing:.04em; margin-top:1px;}
-  .chcell.done{background:#8A6D1F; border-color:#8A6D1F; color:#FFE9A8;}
+  .chcell.done{background:#8A6D1F; border-color:#8A6D1F; color:#FFFFFF;}
   .chcell.done .n{color:#fff;}
   .chcell.now{border-color:var(--yellow); color:var(--yellow); cursor:pointer;}
   .chcell.now .n{color:var(--yellow);}
@@ -77,7 +81,7 @@
   .logbook .k{font-size:9.5px; font-weight:800; color:var(--mist); letter-spacing:.08em; text-transform:uppercase; margin-top:2px;}
   .nextdive{text-align:center; font-weight:900; font-size:13px; margin-top:14px; color:var(--mist);}
   .nextdive b{color:var(--teal);}
-  .footline{text-align:center; color:#5F7A8C; font-size:12px; font-weight:600; margin-top:18px;}
+  .footline{text-align:center; color:#A9C2D4; font-size:12px; font-weight:600; margin-top:18px;}
   /* top bar */
   .topbar{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; position:relative; z-index:2;}
   .topbar .side{min-width:88px;}
@@ -89,7 +93,7 @@
   .squares i{width:15px; height:15px; border-radius:3px; border:2px solid rgba(255,255,255,.65); display:block;}
   .squares i.now{background:var(--pink); border-color:var(--pink);}
   .topbar .qn{font-size:8px; color:var(--mist); margin-top:6px; font-family:"Press Start 2P", ui-monospace, monospace;}
-  .landmark{text-align:center; color:rgba(159,184,200,.75); font-size:11.5px; font-weight:600; font-style:italic; margin-top:8px; position:relative; z-index:2;}
+  .landmark{text-align:center; color:#B9CFDD; font-size:11.5px; font-weight:600; font-style:italic; margin-top:8px; position:relative; z-index:2;}
   .x-btn{width:32px; height:32px; border-radius:999px; border:none; background:rgba(255,255,255,.10); color:#fff;
     font-size:14px; font-weight:800; cursor:pointer; border:1px solid rgba(255,255,255,.18);}
   /* prompt */
@@ -112,7 +116,7 @@
   .answer{flex:1; min-width:0; background:#0A1B2A; border:2px solid rgba(255,255,255,.25);
     border-radius:10px; color:#fff; font-size:16px; font-weight:700; padding:13px 14px; outline:none; font-family:inherit;}
   .answer:focus{border-color:var(--yellow);}
-  .answer::placeholder{color:rgba(159,184,200,.6);}
+  .answer::placeholder{color:#A9C2D4;}
   .answer[disabled]{opacity:.55;}
   .dive-go{flex:0 0 31%; font-size:13px; padding:13px 6px;}
   .shake{animation:shk .3s ease;}
@@ -151,8 +155,8 @@
   .logrow .bar i{display:block; height:100%; border-radius:999px;}
   .logrow .a{font-size:13.5px; font-weight:800; min-width:104px; text-align:right; color:#fff;}
   .logrow .a small{display:block; font-size:11.5px; color:var(--mist); font-weight:700;}
-  .logscale{display:flex; justify-content:space-between; font-size:9.5px; color:#5F7A8C; font-weight:800; margin-top:2px;}
-  .bearrow{font-size:14.5px; font-weight:700; color:#7E99AC; padding:6px 0; line-height:1.45;}
+  .logscale{display:flex; justify-content:space-between; font-size:9.5px; color:#A9C2D4; font-weight:800; margin-top:2px;}
+  .bearrow{font-size:14.5px; font-weight:700; color:#B9CFDD; padding:6px 0; line-height:1.45;}
   .bearrow.hit{color:var(--yellow); font-weight:900;}
   .copied{color:#34D399; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
   .btn-light{background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.18);}
@@ -19558,12 +19562,36 @@ const CHAPTERS = [[192,247,285,265,172,191,17],[18,5,304,4,211,286,212],[241,0,2
 /* ================= ENGINE ================= */
 const $app = document.getElementById("app");
 /* ---- app height: track the real visible viewport (keyboard, Safari chrome) ---- */
+function resetWinScroll(){ try{ window.scrollTo(0, 0); }catch(e){} try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){} }
+function keepAnswerVisible(){
+  resetWinScroll();
+  const oc = document.querySelector(".ocean");
+  const row = document.querySelector(".answerrow");
+  if (oc && row){
+    const r = row.getBoundingClientRect(), o = oc.getBoundingClientRect();
+    if (r.bottom > o.bottom - 4 || r.top < o.top) oc.scrollTop += (r.bottom - o.bottom) + 12;
+  }
+}
 function syncAppH(){
   const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
   if (h) document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+  resetWinScroll();
 }
-if (window.visualViewport) window.visualViewport.addEventListener("resize", syncAppH);
+if (window.visualViewport){
+  window.visualViewport.addEventListener("resize", () => { syncAppH(); keepAnswerVisible(); });
+  window.visualViewport.addEventListener("scroll", () => { resetWinScroll(); });
+}
 window.addEventListener("resize", syncAppH);
+window.addEventListener("scroll", () => { if (window.scrollY) resetWinScroll(); }, { passive: true });
+document.addEventListener("focusin", e => {
+  const el = e.target;
+  if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")){
+    resetWinScroll();
+    setTimeout(() => { syncAppH(); keepAnswerVisible(); }, 50);
+    setTimeout(keepAnswerVisible, 300);
+    setTimeout(keepAnswerVisible, 600);
+  }
+});
 window.addEventListener("orientationchange", () => setTimeout(syncAppH, 250));
 new MutationObserver(() => { syncAppH(); setTimeout(syncAppH, 350); setTimeout(syncAppH, 900); }).observe($app, { childList: true });
 syncAppH();
@@ -19793,12 +19821,10 @@ function frameBG(f, v){
   return `background:linear-gradient(${last[1]}, ${last[2]})`;
 }
 function oceanBG(v){
-  try{
-    const st = frame.stops;
-    if (st && st.length) document.body.style.background = st[st.length - 1][1];
-  }catch(e){}
+  try{ document.body.style.background = "#020C1A"; }catch(e){}
   return frameBG(frame, v);
 }
+function inkBG(){ try{ document.body.style.background = "#020C1A"; }catch(e){} return "background:#020C1A"; }
 function stageFor(f, v){ let s = f.stages[0][1]; for (const [m, t] of f.stages) if (v >= m) s = t; return s; }
 function zoneFor(d){ return stageFor(frame, d); }
 function stageIdxFor(f, v){ let s = 0; f.stages.forEach(([m], i) => { if (v >= m) s = i; }); return s; }
@@ -19898,16 +19924,18 @@ function startScreen(){
       return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
     }).join("");
     const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
-    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px; margin-bottom:2px;">${esc(sx.name)}</p><p style="font-size:11px; font-weight:700; color:#5F7A8C; margin:0 0 8px;">Section ${si + 1} · ${sc} of 9 chapters</p><div class="chgrid">${cells}</div>`;
+    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px; margin-bottom:2px;">${esc(sx.name)}</p><p style="font-size:11px; font-weight:700; color:#A9C2D4; margin:0 0 8px;">Section ${si + 1} · ${sc} of 9 chapters</p><div class="chgrid">${cells}</div>`;
   }).join("");
+  try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
+    <div class="screen-scroll">
     ${sceneHTML(complete ? 45 : nxt)}
     <div class="panel">
-      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2; margin-bottom:10px;">${complete ? "THE JOURNEY IS COMPLETE" : `SECTION ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#5F7A8C;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
+      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2; margin-bottom:10px;">${complete ? "THE JOURNEY IS COMPLETE" : `SECTION ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#A9C2D4;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
       ${complete
         ? `<button class="btn chunk" disabled style="font-size:11px;">YOU PROSPERED IN THE LAND ✓</button>`
         : `<button class="btn chunk" id="chapBtn">${frame.begin}</button>
-           <div style="text-align:center; font-weight:900; color:#5F7A8C; font-size:12.5px; margin-top:10px;">CHAPTER ${nxt} OF 45</div>`}
+           <div style="text-align:center; font-weight:900; color:#A9C2D4; font-size:12.5px; margin-top:10px;">CHAPTER ${nxt} OF 45</div>`}
       <div class="glass">
         <p class="secttl">Prospering in the Land</p>
         ${meterHTML(total)}
@@ -19936,6 +19964,7 @@ function startScreen(){
         <div class="cell"><div class="v">${best}</div><div class="k">Best</div></div>
       </div>` : ""}
       <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>
     </div>`;
   const cb = document.getElementById("chapBtn");
   if (cb) cb.addEventListener("click", () => startChapter(nxt));
@@ -20222,7 +20251,7 @@ function renderSummary(){
         <div class="copied" id="copied"></div>
         ${mode === "chapter" ? `
         ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>
-        <div style="text-align:center; font-weight:900; color:#5F7A8C; font-size:12.5px; margin-top:10px;">CHAPTER ${chapterNo + 1} OF 45</div>` : ""}
+        <div style="text-align:center; font-weight:900; color:#A9C2D4; font-size:12.5px; margin-top:10px;">CHAPTER ${chapterNo + 1} OF 45</div>` : ""}
         <button class="btn btn-light px" id="replayBtn" style="font-size:11px;">REPLAY CHAPTER ${chapterNo}</button>
         <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">CHAPTERS</button>`
         : mode === "practice" ? `
@@ -20299,7 +20328,7 @@ async function groupsScreen(){
   stopClocks(); phase = "idle";
   const name = playerName();
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(0)}">
+    <div class="ocean" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">COMPETE WITH YOUR PEOPLE</div>
       <div class="px" style="font-size:16px; line-height:1.6; margin-top:10px;">GROUPS</div>
       <div id="grpBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
@@ -20383,7 +20412,7 @@ async function groupBoard(g){
   stopClocks(); phase = "idle";
   await backfillChapters();
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(0)}">
+    <div class="ocean" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">GROUP</div>
       <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">${esc(g.group_name).toUpperCase()}</div>
       <div class="glass">
@@ -20400,7 +20429,7 @@ async function groupBoard(g){
       </div>
       <div class="glass">
         <button class="btn btn-light px" id="boardBack" style="font-size:11px;">← ALL GROUPS</button>
-        <button class="btn px" id="leaveBtn" style="font-size:10px; background:transparent; color:#8FA6B5; border:1.5px solid rgba(255,255,255,.15); margin-top:10px;">LEAVE GROUP</button>
+        <button class="btn px" id="leaveBtn" style="font-size:10px; background:transparent; color:#C7D8E4; border:1.5px solid rgba(255,255,255,.15); margin-top:10px;">LEAVE GROUP</button>
       </div>
       <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
     </div>`;
@@ -20435,7 +20464,7 @@ async function globalBoard(){
   await backfillChapters();
   const myTotal = campaignTotal(campaign());
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(0)}">
+    <div class="ocean" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">LEADERBOARD</div>
       <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">EVERYONE · BY TOTAL POINTS</div>
       <div class="glass">
@@ -20482,7 +20511,7 @@ function testHome(){
   const rows = PROMPTS.map((p, i) =>
     `<div class="logrow"><div class="barwrap"><div class="q" style="flex:1; color:#334155;">${esc(p.q)}</div><button class="btn chunk" data-pi="${i}" style="width:auto; padding:9px 14px; font-size:11px;">PLAY</button></div></div>`).join("");
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(0)}">
+    <div class="ocean" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">TEST MODE</div>
       <div class="px" style="font-size:16px; line-height:1.6; margin-top:10px;">BOOK OF<br>MORMILLION</div>
       <p style="color:var(--mist); font-weight:700; font-size:13.5px; margin:8px 0 0;">Practice — nothing here counts</p>

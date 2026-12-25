@@ -19711,11 +19711,11 @@ function campaignTotal(c){ return Object.values(c.done).reduce((s, v) => s + v, 
 function nextChapter(c){ for (let n = 1; n <= 45; n++) if (!c.done[n]) return n; return 46; }
 let chapterNo = 0;
 function bearingFor(t){
-  if (t >= 450) return "You prospered in the land. One in a Mormillion.";
-  if (t >= 351) return "You prosper in the land — nearly there.";
-  if (t >= 251) return "The land yields its increase. Through the mist.";
-  if (t >= 151) return "On the path. The land begins to yield.";
-  return "Still in the wilderness. The land is before you.";
+  if (t >= 450) return "You prospered in the land";
+  if (t >= 351) return "Liahona pointers guide you";
+  if (t >= 251) return "You're heeding not the Great & Spacious";
+  if (t >= 151) return "You're on the straight and narrow";
+  return "You're in the wilderness";
 }
 /* ================= STATE ================= */
 let mode = "daily", endlessNo = 0;
@@ -19741,27 +19741,27 @@ function hexLerp(a, b, t){
    Frame order is fixed, so Dive #1 is always the Barges,
    #2 the Path, #3 the Voyage, #4 Zarahemla, then it repeats. */
 const FRAMES = [
-  { id: "barges", name: "The Barges", tag: "Buried in the deep — Ether 6",
+  { id: "barges", name: "The Jaredites", tag: "Buried in the deep — Ether 6",
     begin: "BOARD THE BARGE ▼", next: "SINK ON ▼", end: "SURFACE ▲", diveBtn: "DIVE ↓", wait: "sinking", mark: "🔆",
     k: "DEPTH · M", unit: "m", verb: "SINK", neg: true, scene: "sea",
     stops: [[0, "#2E86AB", "#0B3B57"], [1000, "#17607F", "#07293F"], [3000, "#0B3D5C", "#041A30"], [5000, "#062540", "#020F1F"], [7000, "#020C1A", "#000409"]],
-    icons: ["☀️", "🌘", "🌑", "🦑", "🌌"],
-    stages: [[0, "THE SUNLIGHT ZONE"], [200, "THE TWILIGHT ZONE"], [1000, "THE MIDNIGHT ZONE"], [4000, "THE ABYSSAL ZONE"], [6000, "THE HADAL ZONE"]],
-    landmarks: [[0, "the surface"], [200, "most sunlight stops here"], [332, "deepest scuba dive ever — 332m"], [700, "sperm whales hunt below here"], [1000, "anglerfish territory"], [2000, "the water is 2°C and utterly black"], [3800, "the Titanic rests here — 3,800m"], [6000, "named for Hades. fitting."], [7000, "the trench floor — a perfect dive ends here"]] },
-  { id: "path", name: "The Path", tag: "Hold to the rod — 1 Nephi 8",
+    icons: ["🗼", "🏜️", "🏖️", "🔆", "🚣", "🌴"],
+    stages: [[0, "TOWER OF BABEL"], [200, "WILDERNESS"], [1000, "SEASHORE"], [3000, "SEEKING LIGHT"], [5000, "IN THE BARGES"], [6500, "PROMISED LAND"]],
+    landmarks: [[0, "the tower — languages are confounded"], [200, "into the wilderness, led by the Lord"], [1000, "the seashore — they call it Moriancumer"], [2000, "the brother of Jared prays — the stones are prepared"], [3000, "the Lord touches the stones, and they shine"], [5000, "buried in the deep — driven by a furious wind"], [6500, "the barges come to rest"], [7000, "the promised land — they sing praises to the Lord"]] },
+  { id: "path", name: "The Straight and Narrow Path", tag: "Hold to the rod — 1 Nephi 8",
     begin: "TAKE THE PATH ▼", next: "PRESS FORWARD ▼", end: "ARRIVE ▲", diveBtn: "ONWARD →", wait: "setting out", mark: "🚶",
     k: "THE PATH · STEPS", unit: " steps", verb: "FORWARD", neg: false, scene: "path",
     stops: [[0, "#3E5A74", "#1D2F42"], [200, "#4A6B8A", "#24384E"], [1000, "#5A6B78", "#2E3B47"], [4000, "#6B7683", "#39424E"], [6000, "#7A6A4F", "#4A3B28"], [7000, "#8A6D3B", "#5C4520"]],
-    icons: ["🌾", "🛤️", "🌫️", "🌊", "🌳"],
-    stages: [[0, "THE TRAILHEAD"], [200, "THE ROD OF IRON"], [1000, "THE MIST OF DARKNESS"], [4000, "THE RIVER"], [6000, "THE TREE OF LIFE"]],
-    landmarks: [[0, "a large and spacious field"], [200, "the rod of iron runs beside the path"], [700, "the mist begins to close in"], [1000, "multitudes feeling their way toward the tree"], [2000, "the great and spacious building stands across the river"], [3800, "almost through the mist"], [4000, "the head of the fountain"], [6000, "the tree — its fruit most sweet"], [7000, "the fruit, desirable above all other fruit"]] },
+    icons: ["🚪", "🌫️", "🌊", "🦯", "🌳"],
+    stages: [[0, "THE GATE"], [200, "THE MIST OF DARKNESS"], [1000, "THE RIVER OF FILTH"], [4000, "THE IRON ROD"], [6000, "THE TREE OF LIFE"]],
+    landmarks: [[0, "a large and spacious field"], [200, "the mist begins to close in"], [700, "multitudes press forward, feeling their way"], [1000, "multitudes feeling their way toward the tree"], [2000, "the great and spacious building stands across the river"], [3800, "almost through the mist"], [4000, "the rod of iron runs beside the path — hold fast"], [6000, "the tree — its fruit most sweet"], [7000, "the fruit, desirable above all other fruit"]] },
   { id: "voyage", name: "Lehi's Voyage", tag: "Toward the promised land — 1 Nephi",
     begin: "SET SAIL ▼", next: "SAIL ON ▼", end: "ARRIVE ▲", diveBtn: "SAIL →", wait: "casting off", mark: "🧭",
     k: "SAILED · MI", unit: " mi", verb: "SAIL", neg: false, scene: "sea",
     stops: [[0, "#C98F4A", "#7A4A21"], [200, "#B87A3A", "#6B3E1C"], [1000, "#3E7A8C", "#1D4A5C"], [3000, "#2E86AB", "#0B3B57"], [5000, "#17607F", "#07293F"], [7000, "#2E7A5C", "#0F3B2A"]],
-    icons: ["🏜️", "🌊", "🧭", "⛰️", "⛈️", "🌴"],
-    stages: [[0, "THE WILDERNESS"], [200, "THE RED SEA"], [1000, "NAHOM"], [3000, "BOUNTIFUL"], [5000, "THE GREAT DEEP"], [6500, "THE PROMISED LAND"]],
-    landmarks: [[0, "the valley of Lemuel"], [200, "crossing the Red Sea"], [700, "the river Laman, in the valley"], [1000, "Nahom — Ishmael is buried here"], [2000, "eight years in the wilderness"], [3000, "Bountiful — the mountain of the Lord"], [4200, "the ship is launched upon Irreantum"], [5000, "driven back upon the waters"], [5800, "the tempest — four days, nearly swallowed up"], [6500, "land in sight"], [7000, "the promised land"]] },
+    icons: ["🏛️", "🏜️", "🌊", "🌌", "⛈️", "🌴"],
+    stages: [[0, "JERUSALEM"], [200, "THE WILDERNESS"], [1000, "BORDERS OF THE RED SEA"], [3000, "THE GREAT DEEP"], [5000, "STORMS AND TEMPESTS"], [6500, "THE PROMISED LAND"]],
+    landmarks: [[0, "the valley of Lemuel"], [200, "into the wilderness — the valley of Lemuel"], [700, "the river Laman, in the valley"], [1000, "by the borders of the Red Sea — Nahom, where Ishmael is buried"], [2000, "eight years in the wilderness"], [3000, "Bountiful behind them — the ship is launched upon Irreantum"], [5000, "driven back upon the waters"], [5800, "the tempest — four days, nearly swallowed up"], [6500, "land in sight"], [7000, "the promised land"]] },
   { id: "zarahemla", name: "Journey to Zarahemla", tag: "Out of bondage — Mosiah 24",
     begin: "SET OUT ▼", next: "MARCH ON ▼", end: "ARRIVE ▲", diveBtn: "MARCH →", wait: "setting out", mark: "🗺️",
     k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "hills",
@@ -19769,7 +19769,7 @@ const FRAMES = [
     icons: ["🏛️", "🏜️", "🌾", "🌄", "🏠"],
     stages: [[0, "THE LAND OF NEPHI"], [1500, "THE WILDERNESS"], [3500, "THE LAND OF HELAM"], [5500, "THE VALLEY OF ALMA"], [6500, "ZARAHEMLA"]],
     landmarks: [[0, "out of the land of Nephi"], [800, "eight days in the wilderness"], [1500, "the land of Helam — exceeding fair and delightsome"], [3000, "in bondage to Amulon"], [4200, "the Lord did soften their hearts"], [5000, "they departed in the night"], [5800, "the valley of Alma — one day's journey"], [6500, "twelve days to Zarahemla"], [7000, "Zarahemla — they are home"]] },
-  { id: "march", name: "The March of the Two Thousand", tag: "Not one soul did perish — Alma 57",
+  { id: "march", name: "2,000 Stripling Warriors", tag: "Not one soul did perish — Alma 57",
     begin: "JOIN THE MARCH ▼", next: "MARCH ON ▼", end: "RETURN HOME ▲", diveBtn: "MARCH →", wait: "mustering", mark: "🛡️",
     k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "desert",
     stops: [[0, "#B87A3A", "#6B3E1C"], [1500, "#A85A32", "#5C2E18"], [3500, "#8A4A2E", "#472414"], [5500, "#6B4A3A", "#33241C"], [7000, "#8A6D3B", "#4A3814"]],
@@ -19780,26 +19780,26 @@ const FRAMES = [
     begin: "SET OUT ▼", next: "JOURNEY ON ▼", end: "RETURN ▲", diveBtn: "JOURNEY →", wait: "setting out", mark: "🐴",
     k: "JOURNEYED · MI", unit: " mi", verb: "JOURNEY", neg: false, scene: "desert",
     stops: [[0, "#8A6D3B", "#4A3814"], [1500, "#B87A3A", "#6B3E1C"], [3000, "#C98F4A", "#7A4A21"], [5000, "#7A8A4A", "#3E4A21"], [7000, "#C9A44A", "#7A5A1E"]],
-    icons: ["🏛️", "🏜️", "👑", "⛓️", "🌾", "🏠"],
-    stages: [[0, "ZARAHEMLA"], [1200, "THE WILDERNESS"], [2400, "THE LAND OF ISHMAEL"], [4800, "MIDDONI"], [6000, "JERSHON"], [6700, "ZARAHEMLA"]],
+    icons: ["👋", "⛓️", "🐑", "🗡️", "📖", "🤝"],
+    stages: [[0, "SEPARATING FROM BROTHERS"], [1200, "CAPTURED BY LAMONI"], [2400, "SERVANT OF LAMONI"], [4800, "CUTTING OFF ARMS"], [6000, "TEACHING LAMONI"], [6700, "REUNION WITH BROTHERS"]],
     landmarks: [[0, "Ammon blesses his brothers, and they part ways"], [900, "bound and carried before King Lamoni"], [1800, "Lamoni offers him a daughter — Ammon asks only to be his servant"], [2800, "the flocks scatter at the waters of Sebus"], [3600, "the arms are carried in to the king — not one sheep was lost"], [4500, "Lamoni marvels — he takes Ammon for the Great Spirit"], [5400, "Lamoni falls to the earth as if dead"], [6100, "the queen rises blessing Jesus — Abish gathers the people"], [6600, "Ammon frees Aaron from prison at Middoni"], [7000, "he meets his brothers returning — his joy overthrows him"]] }
 ];
 let frame = FRAMES[0];
 const SECTIONS = [
-  { name: "The Path", frame: "path", first: 1 },
+  { name: "The Straight and Narrow Path", frame: "path", first: 1 },
   { name: "Lehi's Voyage", frame: "voyage", first: 10 },
-  { name: "The Barges", frame: "barges", first: 19 },
-  { name: "The March of the Two Thousand", frame: "march", first: 28 },
-  { name: "The Mission to the Lamanites", frame: "mission", first: 37 }
+  { name: "The Jaredites", frame: "barges", first: 19 },
+  { name: "The Mission to the Lamanites", frame: "mission", first: 28 },
+  { name: "2,000 Stripling Warriors", frame: "march", first: 37 }
 ];
 function sectionForChapter(n){ let s = SECTIONS[0]; for (const x of SECTIONS) if (n >= x.first) s = x; return s; }
 function frameForChapter(n){ return FRAMES.find(f => f.id === sectionForChapter(n).frame) || FRAMES[0]; }
 function prosperStanding(total){
-  if (total >= 20250) return "You prospered in the land.";
-  if (total >= 15751) return "You prosper in the land — nearly there.";
-  if (total >= 11251) return "The land yields its increase.";
-  if (total >= 6751) return "On the path. The land begins to yield.";
-  return "Still in the wilderness. The land is before you.";
+  if (total >= 20250) return "You prospered in the land";
+  if (total >= 15751) return "Liahona pointers guide you";
+  if (total >= 11251) return "You're heeding not the Great & Spacious";
+  if (total >= 6751) return "You're on the straight and narrow";
+  return "You're in the wilderness";
 }
 function meterHTML(total){
   const ticks = [20, 40, 60, 80].map(p => `<span class="ptick" style="left:${p}%"></span>`).join("");
@@ -19886,11 +19886,11 @@ function sceneHTML(ed){
     </div>`;
 }
 const BEARING_BANDS = [
-  [0, 150, "Still in the wilderness. The land is before you."],
-  [151, 250, "On the path. The land begins to yield."],
-  [251, 350, "The land yields its increase. Through the mist."],
-  [351, 449, "You prosper in the land — nearly there."],
-  [450, 700, "You prospered in the land. One in a Mormillion."]
+  [0, 150, "You're in the wilderness"],
+  [151, 250, "You're on the straight and narrow"],
+  [251, 350, "You're heeding not the Great & Spacious"],
+  [351, 449, "Liahona pointers guide you"],
+  [450, 700, "You prospered in the land"]
 ];
 function topbarHTML(depthM){
   const squares = runPrompts.map((_, i) => {

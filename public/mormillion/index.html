@@ -3,114 +3,138 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <title>Book of Mormillion — the rare-answer game</title>
 <style>
   :root{
-    --ink:#0C1220; --accent:#D9A441; --gold:#FFC72C; --mist:#94B2CD;
-    --blue:#0072CE; --rose:#FB7185; --card-shadow:0 14px 30px rgba(12,18,32,.10);
+    --ink:#0A1622; --yellow:#FFD23F; --paper:#F4F8FA; --teal:#57C7D9;
+    --pink:#FF7BAC; --mist:#9FB8C8; --gold:#FFC72C;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0;}
   body{
     font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-    background:#E9F4FC radial-gradient(circle, rgba(0,114,206,.14) 1.2px, transparent 1.3px) 0 0/22px 22px;
-    color:var(--ink); min-height:100vh;
+    background:#020C1A; color:#fff; min-height:100vh;
   }
-  #app{max-width:430px; margin:0 auto; padding:18px 16px 40px;}
-  .masthead{background:var(--ink); color:#fff; border-radius:16px; padding:22px 20px 18px; box-shadow:var(--card-shadow); text-align:center;}
-  .eyebrow{color:var(--gold); font-size:11px; font-weight:900; letter-spacing:.18em; text-transform:uppercase;}
-  .masthead h2{margin:8px 0 4px; font-size:29px; font-weight:900; line-height:1.1;}
-  .masthead .sub{color:var(--mist); font-size:14px; font-weight:600; margin:0;}
-  .card{background:#fff; border-radius:16px; box-shadow:var(--card-shadow); padding:18px; margin-top:14px;}
+  .px{font-family:"Press Start 2P", ui-monospace, Menlo, monospace;}
+  #app{max-width:430px; margin:0 auto;}
+  .ocean{min-height:100dvh; padding:16px 16px 36px; position:relative; overflow:hidden; display:flex; flex-direction:column;}
+  .zonewm{position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-16deg);
+    font-size:27px; color:rgba(255,255,255,.055); white-space:nowrap; pointer-events:none; letter-spacing:.04em;}
+  .ruler{position:absolute; right:7px; top:104px; bottom:96px; width:38px; border-right:2px solid rgba(255,255,255,.28); pointer-events:none;}
+  .ruler .tick{position:absolute; right:5px; font-size:8px; font-weight:700; color:rgba(255,255,255,.55); transform:translateY(-50%);}
+  .ruler .you{position:absolute; right:-6px; transform:translateY(-50%); color:var(--pink); font-size:11px; font-weight:900; text-shadow:0 0 6px rgba(0,0,0,.5);}
   .btn{display:block; width:100%; border:none; cursor:pointer; border-radius:999px; padding:15px 18px;
     font-size:16px; font-weight:900; text-align:center; transition:transform .06s ease; font-family:inherit;}
   .btn:active{transform:scale(.98);}
-  .btn-gold{background:var(--gold); color:var(--ink);}
-  .btn-ink{background:var(--ink); color:#fff;}
-  .btn-blue{background:var(--blue); color:#fff;}
   .btn[disabled]{opacity:.45; cursor:default;}
   .btn + .btn{margin-top:10px;}
-  details.howto summary{cursor:pointer; font-weight:900; font-size:14px; letter-spacing:.06em; list-style:none;}
+  .chunk{background:var(--yellow); color:var(--ink); border:3px solid var(--ink); border-radius:12px;
+    box-shadow:0 4px 0 var(--ink); font-family:"Press Start 2P", ui-monospace, monospace; font-size:14px; padding:16px 14px;}
+  .chunk:active{transform:translateY(2px); box-shadow:0 2px 0 var(--ink);}
+  .chunk[disabled]{opacity:.5;}
+  .card{background:#fff; color:var(--ink); border-radius:16px; box-shadow:0 14px 30px rgba(0,0,0,.35); padding:18px; margin-top:14px;}
+  .glass{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); border-radius:16px; padding:18px; margin-top:14px;}
+  .secttl{font-size:9px; letter-spacing:.1em; color:var(--mist); text-transform:uppercase; margin:0 0 10px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  /* start scene */
+  .scene{height:290px; position:relative; overflow:hidden; border-radius:0 0 20px 20px;
+    background:linear-gradient(#8ED8EE 0%, #6FC6E4 52%, #2E86AB 52.2%, #2E86AB 74%, #0B3B57 74.2%);}
+  .sun{position:absolute; top:34px; right:44px; width:46px; height:46px; background:#FFE066; border-radius:8px; box-shadow:0 0 34px rgba(255,224,102,.8);}
+  .cloud{position:absolute; background:#fff; border-radius:6px; opacity:.92;}
+  .scene .krill{position:absolute; left:50%; bottom:16px; transform:translateX(-50%); font-size:30px;}
+  .gametitle{position:absolute; left:0; right:0; bottom:64px; text-align:center; color:#FF6B81;
+    font-size:19px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85); padding:0 12px;}
+  .gamesub{position:absolute; left:0; right:0; bottom:34px; text-align:center; color:#fff; font-size:8px; line-height:1.7; padding:0 16px; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
+  .panel{padding:18px 16px 8px;}
+  details.howto summary{cursor:pointer; font-weight:900; font-size:10px; letter-spacing:.08em; list-style:none; color:var(--teal); font-family:"Press Start 2P", ui-monospace, monospace;}
   details.howto summary::-webkit-details-marker{display:none;}
-  details.howto p{margin:10px 0 0; font-size:13.5px; font-weight:700; line-height:1.9; color:#334155; letter-spacing:.02em;}
+  details.howto p{margin:12px 0 0; font-size:13.5px; font-weight:700; line-height:1.9; color:#D7E6EF; letter-spacing:.02em;}
   .logbook{display:flex; gap:8px; margin-top:14px;}
-  .logbook .cell{flex:1; background:#fff; border-radius:14px; box-shadow:var(--card-shadow); padding:10px 4px; text-align:center;}
-  .logbook .v{font-size:17px; font-weight:900;}
-  .logbook .k{font-size:9.5px; font-weight:800; color:#64748B; letter-spacing:.08em; text-transform:uppercase; margin-top:2px;}
-  .nextdive{text-align:center; font-weight:900; font-size:14px; margin-top:14px; color:#334155;}
-  .nextdive b{color:var(--blue);}
-  .footline{text-align:center; color:#64748B; font-size:12px; font-weight:600; margin-top:18px;}
+  .logbook .cell{flex:1; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); border-radius:14px; padding:10px 4px; text-align:center;}
+  .logbook .v{font-size:17px; font-weight:900; color:#fff;}
+  .logbook .k{font-size:9.5px; font-weight:800; color:var(--mist); letter-spacing:.08em; text-transform:uppercase; margin-top:2px;}
+  .nextdive{text-align:center; font-weight:900; font-size:13px; margin-top:14px; color:var(--mist);}
+  .nextdive b{color:var(--teal);}
+  .footline{text-align:center; color:#5F7A8C; font-size:12px; font-weight:600; margin-top:18px;}
   /* top bar */
-  .topbar{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin:2px 0 12px;}
-  .topbar .side{min-width:86px;}
+  .topbar{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; position:relative; z-index:2;}
+  .topbar .side{min-width:88px;}
   .topbar .side.right{text-align:right;}
-  .topbar .k{font-size:10px; font-weight:900; letter-spacing:.12em; color:#64748B; text-transform:uppercase;}
-  .topbar .v{font-size:19px; font-weight:900; line-height:1.1;}
+  .topbar .k{font-size:8px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace;}
+  .topbar .v{font-size:14px; font-weight:900; line-height:1.5; font-family:"Press Start 2P", ui-monospace, monospace;}
   .topbar .mid{text-align:center; flex:1;}
-  .squares{display:flex; gap:4px; justify-content:center; margin-top:3px;}
-  .squares i{width:17px; height:17px; border-radius:5px; background:#CBD5E1; display:block;}
-  .topbar .qn{font-size:10.5px; font-weight:900; letter-spacing:.1em; color:#64748B; text-transform:uppercase; margin-top:5px;}
-  .x-btn{width:32px; height:32px; border-radius:999px; border:none; background:#fff; color:var(--ink);
-    font-size:14px; font-weight:800; box-shadow:var(--card-shadow); cursor:pointer;}
+  .squares{display:flex; gap:4px; justify-content:center; margin-top:2px;}
+  .squares i{width:15px; height:15px; border-radius:3px; border:2px solid rgba(255,255,255,.65); display:block;}
+  .squares i.now{background:var(--pink); border-color:var(--pink);}
+  .topbar .qn{font-size:8px; color:var(--mist); margin-top:6px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .landmark{text-align:center; color:rgba(159,184,200,.75); font-size:11.5px; font-weight:600; font-style:italic; margin-top:8px; position:relative; z-index:2;}
+  .x-btn{width:32px; height:32px; border-radius:999px; border:none; background:rgba(255,255,255,.10); color:#fff;
+    font-size:14px; font-weight:800; cursor:pointer; border:1px solid rgba(255,255,255,.18);}
   /* prompt */
-  .playcard{background:var(--ink); color:#fff; border-radius:16px; box-shadow:var(--card-shadow); padding:20px 18px;}
-  .peeb{color:#F2A0BE; font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; text-align:center;}
-  .prompt{font-size:23px; font-weight:900; line-height:1.25; margin:8px 0 2px; text-align:center;}
-  .prule{color:var(--mist); font-size:13px; font-weight:600; margin:4px 0 0; text-align:center;}
-  .sink-note{color:var(--mist); font-size:12.5px; font-weight:700; text-align:center; margin-top:6px;}
-  .statusline{min-height:22px; text-align:center; font-size:14px; font-weight:800; color:var(--gold); margin-top:16px;}
-  .statusline.err{color:var(--rose);}
-  .timerow{display:flex; align-items:center; gap:14px; margin-top:10px;}
-  .ringwrap{position:relative; width:64px; height:64px; flex:0 0 auto;}
-  .ringwrap svg{transform:rotate(-90deg);}
-  .ringnum{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:21px; font-weight:900;}
-  .timecol{flex:1;}
-  .timerbar{height:8px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden;}
-  .timerbar i{display:block; height:100%; background:linear-gradient(90deg, var(--gold), var(--accent)); border-radius:999px;}
-  .answer{width:100%; margin-top:14px; background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.16);
-    border-radius:12px; color:#fff; font-size:17px; font-weight:700; padding:13px 14px; outline:none; font-family:inherit;}
-  .answer:focus{border-color:var(--gold);}
-  .answer::placeholder{color:rgba(148,178,205,.7);}
+  .timerbig{text-align:center; margin-top:20px; position:relative; z-index:2;}
+  .timerbig .n{font-size:36px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .timerbig .s{font-size:8px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace; margin-left:8px;}
+  .timerbar{height:6px; border-radius:999px; background:rgba(255,255,255,.14); overflow:hidden; margin:12px 26px 0;}
+  .timerbar i{display:block; height:100%; background:var(--yellow); border-radius:999px;}
+  .promptcard{background:var(--paper); color:var(--ink); border-radius:14px; box-shadow:0 12px 26px rgba(0,0,0,.4);
+    padding:20px 18px; margin:20px 22px 0 6px; position:relative; z-index:2; text-align:center;}
+  .peeb{color:#E23A3A; font-size:9px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .prompt{font-size:15px; line-height:1.65; margin:12px 0 2px; font-family:"Press Start 2P", ui-monospace, monospace; color:#0A2A3F;}
+  .prule{color:#5B7A8C; font-size:13px; font-weight:600; margin:10px 0 0;}
+  .promptcard hr{border:none; border-top:2px solid rgba(10,42,63,.10); margin:14px 0 0;}
+  .sink-note{color:var(--mist); font-size:12px; font-weight:700; text-align:center; margin-top:12px; position:relative; z-index:2;}
+  .statusline{min-height:34px; text-align:center; font-size:10px; line-height:1.8; font-weight:400; color:var(--gold);
+    margin-top:14px; padding:0 10px; position:relative; z-index:2; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .statusline.err{color:#FB7185;}
+  .answerrow{margin-top:auto; display:flex; gap:10px; padding-top:18px; position:relative; z-index:2;}
+  .answer{flex:1; min-width:0; background:#0A1B2A; border:2px solid rgba(255,255,255,.25);
+    border-radius:10px; color:#fff; font-size:16px; font-weight:700; padding:13px 14px; outline:none; font-family:inherit;}
+  .answer:focus{border-color:var(--yellow);}
+  .answer::placeholder{color:rgba(159,184,200,.6);}
   .answer[disabled]{opacity:.55;}
+  .dive-go{flex:0 0 31%; font-size:13px; padding:13px 6px;}
   .shake{animation:shk .3s ease;}
   @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-  .dive-btn{margin-top:12px;}
-  /* reveal ladder */
-  .ladder{background:var(--ink); border-radius:16px; box-shadow:var(--card-shadow); padding:14px; position:relative; overflow:hidden;}
-  .lrow{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; margin-top:6px; background:rgba(255,255,255,.05); color:#fff; position:relative;}
-  .lrow:first-child{margin-top:0;}
-  .lrow .ic{font-size:19px; width:26px; text-align:center;}
-  .lrow .nm{font-weight:900; font-size:14.5px; letter-spacing:.03em; flex:1;}
-  .lrow .pt{font-weight:900; font-size:14.5px; color:var(--mist);}
-  .lrow.landed{outline:2px solid #fff; background:rgba(255,255,255,.13);}
-  .lrow.dim{opacity:.45;}
-  .marker{position:absolute; left:50%; transform:translateX(-50%); z-index:2; background:#fff; color:var(--ink);
-    font-weight:900; font-size:13.5px; padding:6px 14px; border-radius:999px; box-shadow:0 8px 20px rgba(0,0,0,.35);
-    max-width:88%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .marker.gold{background:var(--gold);}
-  .revealinfo{text-align:center; padding:22px 18px 18px;}
-  .revealinfo .ic{font-size:34px;}
-  .revealinfo .tn{font-size:24px; font-weight:900; margin-top:4px;}
-  .revealinfo .ans{font-size:19px; font-weight:800; color:#334155; margin-top:6px;}
-  .revealinfo .pts{font-size:16px; font-weight:900; color:var(--blue); margin-top:8px;}
-  .revealinfo .flav{color:#64748B; font-size:14px; font-weight:600; margin:10px 0 0; line-height:1.45;}
+  /* reveal */
+  .ladder{position:relative; margin:18px 22px 0 6px; z-index:2;}
+  .lrow{display:flex; align-items:center; gap:10px; padding:8px 10px; border-bottom:1px dashed rgba(255,255,255,.22); color:#fff; position:relative; border-radius:8px;}
+  .lrow .ic{font-size:15px; width:24px; text-align:center;}
+  .lrow .nm{font-size:10px; flex:1; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .lrow .pt{font-size:10px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace;}
+  .lrow.landed{background:rgba(255,255,255,.13);}
+  .lrow.dim{opacity:.4;}
+  .marker{position:absolute; left:50%; transform:translateX(-50%) rotate(-2deg); z-index:3; background:var(--paper); color:var(--ink);
+    font-weight:900; font-size:12.5px; padding:7px 14px; border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,.45);
+    max-width:88%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .marker.gold{background:var(--yellow);}
+  .revealinfo{text-align:center; padding:26px 18px 6px; position:relative; z-index:2;}
+  .revealinfo .ic{font-size:32px;}
+  .revealinfo .tn{font-size:21px; line-height:1.5; margin-top:8px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .revealinfo .ans{font-size:17px; font-weight:800; color:#E7F1F7; margin-top:10px;}
+  .revealinfo .pts{font-size:11px; color:var(--teal); margin-top:12px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .revealinfo .flav{color:var(--mist); font-size:14px; font-weight:600; margin:12px 0 0; line-height:1.5;}
+  .nextwrap{margin-top:auto; padding-top:20px; position:relative; z-index:2;}
   .fadein{animation:fin .45s ease both;}
   @keyframes fin{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
   /* summary */
-  .sumhead{text-align:center;}
-  .sumhead .big{font-size:46px; font-weight:900; line-height:1;}
-  .sumhead .dep{font-size:19px; font-weight:900; color:var(--blue); margin-top:4px;}
-  .secttl{font-size:11px; font-weight:900; letter-spacing:.14em; color:#64748B; text-transform:uppercase; margin:0 0 8px;}
-  .logrow{padding:9px 0; border-top:1px solid rgba(12,18,32,.06);}
+  .sumscore{display:flex; align-items:flex-end; gap:14px; margin-top:8px;}
+  .sumscore .big{font-size:40px; line-height:1; color:#E8F2F7; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .sumscore .dep{font-size:12px; color:var(--teal); font-family:"Press Start 2P", ui-monospace, monospace; padding-bottom:5px;}
+  .sumscore .kr{font-size:30px; margin-left:auto;}
+  .logrow{padding:9px 0; border-top:1px solid rgba(255,255,255,.08);}
   .logrow:first-of-type{border-top:none;}
-  .logrow .q{font-size:13px; font-weight:700; color:#475569;}
+  .logrow .q{font-size:13px; font-weight:700; color:#B9CFDD;}
   .logrow .barwrap{display:flex; align-items:center; gap:10px; margin-top:5px;}
-  .logrow .bar{flex:1; height:9px; border-radius:999px; background:rgba(12,18,32,.07); overflow:hidden;}
+  .logrow .bar{flex:1; height:9px; border-radius:999px; background:rgba(255,255,255,.10); overflow:hidden;}
   .logrow .bar i{display:block; height:100%; border-radius:999px;}
-  .logrow .a{font-size:13.5px; font-weight:800; min-width:110px; text-align:right;}
-  .logrow .a small{display:block; font-size:11.5px; color:#64748B; font-weight:700;}
-  .bearing{text-align:center; font-size:16.5px; font-weight:800; line-height:1.5; padding:4px 0;}
-  .copied{color:#059669; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
+  .logrow .a{font-size:13.5px; font-weight:800; min-width:104px; text-align:right; color:#fff;}
+  .logrow .a small{display:block; font-size:11.5px; color:var(--mist); font-weight:700;}
+  .logscale{display:flex; justify-content:space-between; font-size:9.5px; color:#5F7A8C; font-weight:800; margin-top:2px;}
+  .bearrow{font-size:14.5px; font-weight:700; color:#7E99AC; padding:6px 0; line-height:1.45;}
+  .bearrow.hit{color:var(--yellow); font-weight:900;}
+  .copied{color:#34D399; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
+  .btn-light{background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.18);}
 </style>
 </head>
 <body>
@@ -366,16 +390,50 @@ function stopClocks(){
 }
 function totalPts(){ return results.reduce((a, r) => a + r.pts, 0); }
 function dStats(){ return store.get("dstats", { played: 0, total: 0, best: 0 }); }
+function hexLerp(a, b, t){
+  const pa = [1, 3, 5].map(i => parseInt(a.substr(i, 2), 16));
+  const pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
+  return "#" + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+function oceanBG(depthM){
+  const stops = [[0, "#2E86AB", "#0B3B57"], [1000, "#17607F", "#07293F"], [3000, "#0B3D5C", "#041A30"], [5000, "#062540", "#020F1F"], [7000, "#020C1A", "#000409"]];
+  const d = Math.max(0, Math.min(7000, depthM));
+  for (let i = 0; i < stops.length - 1; i++){
+    const [d0, t0, b0] = stops[i], [d1, t1, b1] = stops[i + 1];
+    if (d <= d1){
+      const t = (d - d0) / (d1 - d0 || 1);
+      return `background:linear-gradient(${hexLerp(t0, t1, t)}, ${hexLerp(b0, b1, t)})`;
+    }
+  }
+  return "background:linear-gradient(#020C1A, #000409)";
+}
+function zoneFor(d){
+  return d >= 6000 ? "THE HADAL ZONE" : d >= 4000 ? "THE ABYSSAL ZONE" : d >= 1000 ? "THE MIDNIGHT ZONE" : d >= 200 ? "THE TWILIGHT ZONE" : "THE SUNLIGHT ZONE";
+}
+const LANDMARKS = [[0, "the surface"], [200, "most sunlight stops here"], [332, "deepest scuba dive ever — 332m"], [700, "sperm whales hunt below here"], [1000, "anglerfish territory"], [2000, "the water is 2°C and utterly black"], [3800, "the Titanic rests here — 3,800m"], [6000, "named for Hades. fitting."], [7000, "the trench floor — a perfect dive ends here"]];
+function landmarkFor(d){ let s = LANDMARKS[0][1]; for (const [m, t] of LANDMARKS) if (d >= m) s = t; return s; }
+function rulerHTML(depthM){
+  const ticks = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000].map(m =>
+    `<span class="tick" style="top:${m / 70}%">${m === 0 ? "0m" : "-" + (m / 1000) + "k"}</span>`).join("");
+  return `<div class="ruler">${ticks}<span class="you" id="youMark" style="top:${Math.min(100, depthM / 70)}%">◆</span></div>`;
+}
+const BEARING_BANDS = [
+  [0, 150, "Plankton. Plenty of ocean left down there."],
+  [151, 250, "Schooler. Swimming with the school."],
+  [251, 350, "Rare. Below the thermocline. Nice."],
+  [351, 449, "Deep cut. Seriously deep dive."],
+  [450, 700, "One in a mormillion. Trench dweller. Absurd."]
+];
 function topbarHTML(depthM){
   const squares = runPrompts.map((_, i) => {
     const r = results[i];
-    const bg = r ? tierFor(r.pts).color : "#CBD5E1";
-    return `<i style="background:${bg}"></i>`;
+    if (r){ const c = tierFor(r.pts).color; return `<i style="background:${c}; border-color:${c}"></i>`; }
+    return i === qi ? `<i class="now"></i>` : `<i></i>`;
   }).join("");
   return `<div class="topbar">
-    <div class="side"><div class="k">Depth</div><div class="v" id="depthVal">${depthM.toLocaleString()}m</div></div>
-    <div class="mid"><div class="squares">${squares}</div><div class="qn">Prompt ${qi + 1} of ${runPrompts.length}</div></div>
-    <div class="side right"><div class="k">Score</div><div class="v">${totalPts().toLocaleString()}</div></div>
+    <div class="side"><div class="k">DEPTH</div><div class="v" id="depthVal">${depthM.toLocaleString()}m</div></div>
+    <div class="mid"><div class="squares">${squares}</div><div class="qn">PROMPT ${qi + 1} OF ${runPrompts.length}</div></div>
+    <div class="side right"><div class="k">SCORE</div><div class="v">${totalPts().toLocaleString()}</div></div>
   </div>`;
 }
 /* ================= START ================= */
@@ -387,37 +445,41 @@ function startScreen(){
   const s = dStats();
   const streak = store.get("streak", { day: "", n: 0 });
   $app.innerHTML = `
-    <div class="masthead">
-      <div class="eyebrow">The Daily Dive</div>
-      <h2>Book of Mormillion</h2>
-      <p class="sub">7 prompts · 25 seconds each · rarer answers sink deeper</p>
+    <div class="scene">
+      <div class="sun"></div>
+      <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
+      <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
+      <div class="cloud" style="top:20px; left:220px; width:58px; height:17px;"></div>
+      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
+      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers sink deeper</div>
+      <div class="krill" style="left:26px; transform:none;">🦐</div>
     </div>
-    <div class="card">
-      <details class="howto">
-        <summary>▸ HOW TO PLAY</summary>
-        <p>7 PROMPTS A DAY. SAME FOR EVERYONE.<br>
-        25 SECONDS TO NAME ONE THING.<br>
-        RARE ANSWERS SCORE BIG. OBVIOUS ONES FLOAT.<br>
-        THE PICK THAT FEELS CLEVER? THE SCHOOL THOUGHT OF IT TOO.<br>
-        EVERY POINT SINKS YOU 10 METRES. 700 IS THE TRENCH.<br>
-        ONE DIVE PER DAY. NO SECOND CHANCES.</p>
-      </details>
-    </div>
-    <div class="card">
+    <div class="panel">
       ${doneToday
-        ? `<button class="btn btn-gold" disabled>Dive #${ed} complete · ${done.total} pts</button>`
-        : `<button class="btn btn-gold" id="dailyBtn">▼ Begin Descent ▼</button>
-           <div style="text-align:center; font-weight:900; color:#64748B; font-size:13px; margin-top:8px;">DIVE #${ed}</div>`}
-      <button class="btn btn-ink" id="endlessBtn">Endless Dive ∞</button>
+        ? `<button class="btn chunk" disabled>DIVE #${ed} COMPLETE · ${done.total} PTS</button>`
+        : `<button class="btn chunk" id="dailyBtn">BEGIN DESCENT ↓</button>
+           <div style="text-align:center; font-weight:900; color:#5F7A8C; font-size:12.5px; margin-top:10px;">DIVE #${ed}</div>`}
+      <button class="btn btn-light px" id="endlessBtn" style="font-size:11px; margin-top:12px;">ENDLESS DIVE ∞</button>
       ${doneToday ? `<div class="nextdive">NEXT DIVE IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
-    </div>
-    ${s.played ? `<div class="logbook">
-      <div class="cell"><div class="v">${streak.n}</div><div class="k">Streak</div></div>
-      <div class="cell"><div class="v">${s.played}</div><div class="k">Played</div></div>
-      <div class="cell"><div class="v">${Math.round(s.total / s.played)}</div><div class="k">Avg</div></div>
-      <div class="cell"><div class="v">${s.best}</div><div class="k">Best</div></div>
-    </div>` : ""}
-    <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>`;
+      <div class="glass">
+        <details class="howto">
+          <summary>▸ HOW TO PLAY</summary>
+          <p>7 PROMPTS A DAY. SAME FOR EVERYONE.<br>
+          25 SECONDS TO NAME ONE THING.<br>
+          RARE ANSWERS SCORE BIG. OBVIOUS ONES FLOAT.<br>
+          THE PICK THAT FEELS CLEVER? THE SCHOOL THOUGHT OF IT TOO.<br>
+          EVERY POINT SINKS YOU 10 METRES. 700 IS THE TRENCH.<br>
+          ONE DIVE PER DAY. NO SECOND CHANCES.</p>
+        </details>
+      </div>
+      ${s.played ? `<div class="logbook">
+        <div class="cell"><div class="v">${streak.n}</div><div class="k">Streak</div></div>
+        <div class="cell"><div class="v">${s.played}</div><div class="k">Played</div></div>
+        <div class="cell"><div class="v">${Math.round(s.total / s.played)}</div><div class="k">Avg</div></div>
+        <div class="cell"><div class="v">${s.best}</div><div class="k">Best</div></div>
+      </div>` : ""}
+      <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>`;
   const d = document.getElementById("dailyBtn");
   if (d) d.addEventListener("click", () => startRun("daily"));
   document.getElementById("endlessBtn").addEventListener("click", () => startRun("endless"));
@@ -445,26 +507,28 @@ function renderPrompt(){
   phase = "pre";
   const pi = runPrompts[qi];
   const p = PROMPTS[pi];
-  const C = 163.36;
+  const depth = totalPts() * 10;
   $app.innerHTML = `
-    <div style="margin-bottom:8px;"><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
-    ${topbarHTML(totalPts() * 10)}
-    <div class="playcard">
-      <div class="peeb">Prompt ${qi + 1} of ${runPrompts.length}</div>
-      <div class="prompt">${esc(p.q)}</div>
-      ${p.rule ? `<p class="prule">${esc(p.rule)}</p>` : ""}
+    <div class="ocean" style="${oceanBG(depth)}">
+      <div class="zonewm px">${zoneFor(depth)}</div>
+      ${rulerHTML(depth)}
+      <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
+      ${topbarHTML(depth)}
+      <div class="landmark">${landmarkFor(depth)}</div>
+      <div class="timerbig"><span class="n" id="bigNum">25</span><span class="s">SECONDS</span></div>
+      <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
+      <div class="promptcard">
+        <div class="peeb">PROMPT ${qi + 1} OF ${runPrompts.length}</div>
+        <div class="prompt">${esc(p.q)}</div>
+        ${p.rule ? `<p class="prule">${esc(p.rule)}</p>` : ""}
+        <hr>
+      </div>
       <div class="sink-note">▼ rarer answers sink deeper ▼</div>
       <div class="statusline" id="statusLine">descending · the clock starts in 3</div>
-      <div class="timerow">
-        <div class="ringwrap">
-          <svg width="64" height="64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="5"/>
-          <circle id="ringFg" cx="32" cy="32" r="26" fill="none" stroke="#FFC72C" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg>
-          <div class="ringnum" id="ringNum">25</div>
-        </div>
-        <div class="timecol"><div class="timerbar"><i id="timerFill" style="width:100%"></i></div></div>
+      <div class="answerrow" style="margin-right:22px;">
+        <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off" disabled>
+        <button class="btn chunk dive-go" id="diveBtn" disabled>DIVE ↓</button>
       </div>
-      <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off" disabled>
-      <button class="btn btn-gold dive-btn" id="diveBtn" disabled>Dive</button>
     </div>`;
   document.getElementById("exitBtn").addEventListener("click", () => homeFn());
   const input = document.getElementById("answerInput");
@@ -499,18 +563,15 @@ function goLive(){
   if (input){ input.disabled = false; setTimeout(() => { try{ input.focus(); }catch(e){} }, 40); }
   if (diveBtn) diveBtn.disabled = !(input && input.value.trim());
   if ((mode === "practice" || mode === "solo") && !practiceClock){
-    const num = document.getElementById("ringNum");
+    const num = document.getElementById("bigNum");
     if (num) num.textContent = "∞";
     return;
   }
   deadline = Date.now() + 25000;
-  const C = 163.36;
   tickId = setInterval(() => {
     const left = Math.max(0, deadline - Date.now());
-    const ring = document.getElementById("ringFg");
-    const num = document.getElementById("ringNum");
+    const num = document.getElementById("bigNum");
     const fill = document.getElementById("timerFill");
-    if (ring) ring.style.strokeDashoffset = String(C * (1 - left / 25000));
     if (num) num.textContent = Math.ceil(left / 1000);
     if (fill) fill.style.width = (left / 25000 * 100) + "%";
     if (left <= 0){ stopClocks(); expire(); }
@@ -566,31 +627,35 @@ function renderReveal(){
     `<div class="lrow" data-pts="${tt.pts}"><span class="ic">${tt.icon}</span><span class="nm">${tt.name.toUpperCase()}</span><span class="pt">· ${tt.pts}</span></div>`).join("");
   const last = qi >= runPrompts.length - 1;
   $app.innerHTML = `
-    <div style="margin-bottom:8px;"><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
-    ${topbarHTML(oldDepth)}
-    <div class="ladder" id="ladder">
-      <div class="marker" id="marker" style="top:-40px;">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</div>
-      ${rows}
-    </div>
-    <div class="card revealinfo" id="revealInfo" style="visibility:hidden;">
-      ${r.canon ? `
-        <div class="ic">${t.icon}</div>
-        <div class="tn">${t.name}</div>
-        <div class="ans">&ldquo;${esc(r.canon)}&rdquo;</div>
-        <div class="pts">+${r.pts} PTS · sink ${(r.pts * 10).toLocaleString()}m</div>
-        <p class="flav">${r.pts === 100 ? esc(r.blurb || t.flav || "") : esc(t.flav || "")}</p>`
-      : `
-        <div class="tn">NOTHING LANDED</div>
-        <div class="ans">—</div>
-        <div class="pts">+0 PTS</div>
-        <p class="flav">the clock beat you to it.</p>`}
-    </div>
-    <div class="card" id="nextCard" style="visibility:hidden;">
-      ${mode === "solo" ? `
-      <button class="btn btn-gold" id="againBtn">↻ Same prompt again</button>
-      <button class="btn btn-ink" id="nextBtn">Next prompt →</button>
-      <button class="btn btn-blue" id="allBtn">All prompts</button>`
-      : `<button class="btn btn-gold" id="nextBtn">${last ? "Surface ▲" : "Descend ▼"}</button>`}
+    <div class="ocean" style="${oceanBG(newDepth)}">
+      <div class="zonewm px">${zoneFor(newDepth)}</div>
+      ${rulerHTML(oldDepth)}
+      <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
+      ${topbarHTML(oldDepth)}
+      <div class="ladder" id="ladder">
+        <div class="marker" id="marker" style="top:-40px;">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</div>
+        ${rows}
+      </div>
+      <div class="revealinfo" id="revealInfo" style="visibility:hidden;">
+        ${r.canon ? `
+          <div class="ic">${t.icon}</div>
+          <div class="tn">${t.name}</div>
+          <div class="ans">&ldquo;${esc(r.canon)}&rdquo;</div>
+          <div class="pts">+${r.pts} PTS · SINK ${(r.pts * 10).toLocaleString()}M</div>
+          <p class="flav">${r.pts === 100 ? esc(r.blurb || t.flav || "") : esc(t.flav || "")}</p>`
+        : `
+          <div class="tn">NOTHING LANDED</div>
+          <div class="ans">—</div>
+          <div class="pts">+0 PTS</div>
+          <p class="flav">the clock beat you to it.</p>`}
+      </div>
+      <div class="nextwrap" id="nextCard" style="visibility:hidden;">
+        ${mode === "solo" ? `
+        <button class="btn chunk" id="againBtn">↻ SAME PROMPT AGAIN</button>
+        <button class="btn btn-light px" id="nextBtn" style="font-size:11px;">NEXT PROMPT →</button>
+        <button class="btn btn-light px" id="allBtn" style="font-size:11px;">ALL PROMPTS</button>`
+        : `<button class="btn chunk" id="nextBtn">${last ? "SURFACE ▲" : "DESCEND ↓"}</button>`}
+      </div>
     </div>`;
   document.getElementById("exitBtn").addEventListener("click", () => homeFn());
   if (mode === "solo"){
@@ -619,6 +684,8 @@ function renderReveal(){
     if (finished) return; finished = true;
     marker.style.top = targetTop + "px";
     if (depthEl) depthEl.textContent = newDepth.toLocaleString() + "m";
+    const ym = document.getElementById("youMark");
+    if (ym) ym.style.top = Math.min(100, newDepth / 70) + "%";
     ladder.querySelectorAll(".lrow").forEach(row => {
       if (landedRow && row === landedRow) row.classList.add("landed");
       else row.classList.add("dim");
@@ -681,40 +748,42 @@ function renderSummary(){
     </div>`;
   }).join("");
   $app.innerHTML = `
-    <div class="masthead">
-      <div class="eyebrow">${mode === "daily" ? "Dive #" + dailyEdition(etDay()) + " Complete" : mode === "practice" ? "Practice Dive Complete" : "Endless Dive #" + endlessNo + " Complete"}</div>
-      <div class="sumhead" style="margin-top:10px;">
+    <div class="ocean" style="${oceanBG(total * 10)}">
+      <div class="px" style="font-size:9px; color:var(--mist);">${mode === "daily" ? "DIVE #" + dailyEdition(etDay()) + " COMPLETE" : mode === "practice" ? "PRACTICE DIVE COMPLETE" : "ENDLESS DIVE #" + endlessNo + " COMPLETE"}</div>
+      <div class="sumscore">
         <div class="big">${total}</div>
         <div class="dep">-${(total * 10).toLocaleString()}m</div>
+        <div class="kr">🦐</div>
       </div>
-    </div>
-    <div class="card">
-      <p class="secttl">Dive Log · deeper = rarer</p>
-      ${logRows}
-    </div>
-    <div class="card">
-      <p class="secttl" style="text-align:center;">The Bearing</p>
-      <div class="bearing">${bearingFor(total)}</div>
-    </div>
-    <div class="card">
-      <button class="btn btn-blue" id="copyBtn">Copy Result</button>
-      <div class="copied" id="copied"></div>
-      ${mode === "practice" ? `
-      <button class="btn btn-ink" id="againBtn">Another practice dive</button>
-      <button class="btn btn-gold" id="allBtn2">All prompts</button>
-      <button class="btn btn-gold" id="homeBtn">Exit test mode</button>`
-      : `
-      <button class="btn btn-ink" id="againBtn">Keep Diving ∞</button>
-      <button class="btn btn-gold" id="homeBtn">Back to Start</button>`}
-      ${mode === "daily" ? `<div class="nextdive">NEXT DIVE IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
-    </div>
-    ${s.played ? `<div class="logbook">
-      <div class="cell"><div class="v">${streak.n}</div><div class="k">Streak</div></div>
-      <div class="cell"><div class="v">${s.played}</div><div class="k">Played</div></div>
-      <div class="cell"><div class="v">${Math.round(s.total / s.played)}</div><div class="k">Avg</div></div>
-      <div class="cell"><div class="v">${s.best}</div><div class="k">Best</div></div>
-    </div>` : ""}
-    <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>`;
+      <div class="glass">
+        <p class="secttl">Dive Log — deeper = rarer</p>
+        ${logRows}
+        <div class="logscale"><span>0</span><span>-25</span><span>-50</span><span>-75</span><span>-100</span></div>
+      </div>
+      <div class="glass">
+        <p class="secttl">The Bearing</p>
+        ${BEARING_BANDS.map(([lo, hi, text]) => `<div class="bearrow${total >= lo && total <= hi ? " hit" : ""}">${hi === 700 ? "450+" : lo + "–" + hi} · ${text}</div>`).join("")}
+      </div>
+      <div class="glass">
+        <button class="btn btn-light" id="copyBtn">Copy Result</button>
+        <div class="copied" id="copied"></div>
+        ${mode === "practice" ? `
+        <button class="btn chunk" id="againBtn">ANOTHER PRACTICE DIVE</button>
+        <button class="btn btn-light px" id="allBtn2" style="font-size:11px;">ALL PROMPTS</button>
+        <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">EXIT TEST MODE</button>`
+        : `
+        <button class="btn chunk" id="againBtn">KEEP DIVING ∞</button>
+        <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">BACK TO START</button>`}
+        ${mode === "daily" ? `<div class="nextdive">NEXT DIVE IN <b id="cd">${fmtCountdown(msToNextETMidnight())}</b></div>` : ""}
+      </div>
+      ${s.played ? `<div class="logbook">
+        <div class="cell"><div class="v">${streak.n}</div><div class="k">Streak</div></div>
+        <div class="cell"><div class="v">${s.played}</div><div class="k">Played</div></div>
+        <div class="cell"><div class="v">${Math.round(s.total / s.played)}</div><div class="k">Avg</div></div>
+        <div class="cell"><div class="v">${s.best}</div><div class="k">Best</div></div>
+      </div>` : ""}
+      <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>`;
   document.getElementById("copyBtn").addEventListener("click", () => {
     const btn = document.getElementById("copyBtn");
     const done = () => { if (btn) btn.textContent = "Copied ✓"; const c = document.getElementById("copied"); if (c) c.textContent = ""; setTimeout(() => { if (btn) btn.textContent = "Copy Result"; }, 2200); };
@@ -751,23 +820,23 @@ function startSolo(pi){
 function testHome(){
   stopClocks(); phase = "idle";
   const rows = PROMPTS.map((p, i) =>
-    `<div class="logrow"><div class="barwrap"><div class="q" style="flex:1;">${esc(p.q)}</div><button class="btn btn-blue" data-pi="${i}" style="width:auto; padding:8px 16px; font-size:13.5px;">Play</button></div></div>`).join("");
+    `<div class="logrow"><div class="barwrap"><div class="q" style="flex:1; color:#334155;">${esc(p.q)}</div><button class="btn chunk" data-pi="${i}" style="width:auto; padding:9px 14px; font-size:11px;">PLAY</button></div></div>`).join("");
   $app.innerHTML = `
-    <div class="masthead">
-      <div class="eyebrow">Test Mode</div>
-      <h2>Book of Mormillion</h2>
-      <p class="sub">Practice — nothing here counts</p>
-    </div>
-    <div class="card">
-      <button class="btn btn-gold" id="pracBtn">Random practice dive · 7 prompts</button>
-      <button class="btn btn-ink" id="clockBtn">Clock: ${practiceClock ? "25 seconds" : "off"}</button>
-      <p style="text-align:center; color:#64748B; font-size:12.5px; font-weight:600; margin:12px 0 0;">Solo prompts skip the countdown beat so you can test answers fast. The practice dive keeps it.</p>
-    </div>
-    <div class="card">
-      <p class="secttl">Every prompt · tap to test it solo</p>
-      ${rows}
-    </div>
-    <div class="card"><button class="btn btn-gold" id="exitTest">Exit test mode</button></div>`;
+    <div class="ocean" style="${oceanBG(0)}">
+      <div class="px" style="font-size:10px; color:var(--teal);">TEST MODE</div>
+      <div class="px" style="font-size:16px; line-height:1.6; margin-top:10px;">BOOK OF<br>MORMILLION</div>
+      <p style="color:var(--mist); font-weight:700; font-size:13.5px; margin:8px 0 0;">Practice — nothing here counts</p>
+      <div class="glass">
+        <button class="btn chunk" id="pracBtn">PRACTICE DIVE · 7 PROMPTS</button>
+        <button class="btn btn-light px" id="clockBtn" style="font-size:11px;">CLOCK: ${practiceClock ? "25 SECONDS" : "OFF"}</button>
+        <p style="text-align:center; color:var(--mist); font-size:12.5px; font-weight:600; margin:12px 0 0;">Solo prompts skip the countdown beat so you can test answers fast. The practice dive keeps it.</p>
+      </div>
+      <div class="card">
+        <p class="secttl" style="color:#64748B;">Every prompt · tap to test it solo</p>
+        ${rows}
+      </div>
+      <div class="glass"><button class="btn btn-light px" id="exitTest" style="font-size:11px;">EXIT TEST MODE</button></div>
+    </div>`;
   document.getElementById("pracBtn").addEventListener("click", () => startPracticeDive());
   document.getElementById("clockBtn").addEventListener("click", () => { practiceClock = !practiceClock; testHome(); });
   document.getElementById("exitTest").addEventListener("click", () => { location.search = ""; });

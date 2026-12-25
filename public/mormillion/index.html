@@ -4658,7 +4658,8 @@ const PROMPTS = [
     "Ani-Anti",
     null,
     "A village in the land of Nephi where Aaron preached and was driven out (Alma 21)."
-   ]
+   ],
+   [60,"Lehi-Nephi",["lehi nephi"]]
   ]
  },
  {
@@ -13732,6 +13733,16 @@ const CHAPTERS = [[192,247,285,265,172,191,17],[18,5,304,4,211,286,212],[241,0,2
 "use strict";
 /* ================= ENGINE ================= */
 const $app = document.getElementById("app");
+/* ---- app height: track the real visible viewport (keyboard, Safari chrome) ---- */
+function syncAppH(){
+  const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+  if (h) document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+}
+if (window.visualViewport) window.visualViewport.addEventListener("resize", syncAppH);
+window.addEventListener("resize", syncAppH);
+window.addEventListener("orientationchange", () => setTimeout(syncAppH, 250));
+new MutationObserver(() => { syncAppH(); setTimeout(syncAppH, 350); setTimeout(syncAppH, 900); }).observe($app, { childList: true });
+syncAppH();
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("mormillion-" + k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem("mormillion-" + k, JSON.stringify(v)); }catch(e){} }
@@ -13755,6 +13766,25 @@ function lev(a, b){
   }
   return prev[n];
 }
+const FILLER_LEAD = ["city of", "land of", "valley of", "waters of", "book of", "sea of", "the", "a", "an", "king", "queen", "captain", "chief", "prophet", "river", "mount", "hill", "lake"];
+function variantsOf(n){
+  const out = new Set([n]);
+  let cur = n;
+  for (let k = 0; k < 2; k++){
+    let hit = false;
+    for (const f of FILLER_LEAD){
+      if (cur.length > f.length && cur.startsWith(f + " ")){ cur = cur.slice(f.length + 1); out.add(cur); hit = true; break; }
+    }
+    if (!hit) break;
+  }
+  for (const v of [...out]){
+    if (/ives$/.test(v) && v.length > 5) out.add(v.slice(0, -3) + "fe");
+    else if (/ies$/.test(v) && v.length > 4) out.add(v.slice(0, -3) + "y");
+    else if (/es$/.test(v) && v.length > 3) out.add(v.slice(0, -2));
+    else if (/s$/.test(v) && v.length > 3) out.add(v.slice(0, -1));
+  }
+  return [...out];
+}
 const ANSWER_INDEX = PROMPTS.map(p => {
   const m = new Map();
   for (const [pts, canon, aliases, blurb] of p.answers){
@@ -13762,17 +13792,29 @@ const ANSWER_INDEX = PROMPTS.map(p => {
     m.set(norm(canon), entry);
     for (const a of (aliases || [])) m.set(norm(a), entry);
   }
+  for (const [key, entry] of [...m])
+    for (const v of variantsOf(key)) if (!m.has(v)) m.set(v, entry);
   return m;
 });
-/* Judge one typed answer the way Krillion does: exact or alias
-   match accepts; a near miss offers an autocorrect to confirm;
-   anything else gets "no echo" and the player tries again. */
+/* Judge one typed answer the way Krillion does: exact, alias or
+   natural-variant match accepts; a near miss offers an autocorrect
+   to confirm; anything else gets "no echo" and the player retries. */
 function judge(pi, raw){
   const n = norm(raw);
   if (!n) return { type: "empty" };
   const idx = ANSWER_INDEX[pi];
-  const hit = idx.get(n);
-  if (hit) return { type: "accept", entry: hit };
+  for (const v of variantsOf(n)){
+    const hit = idx.get(v);
+    if (hit) return { type: "accept", entry: hit };
+  }
+  if (n.length >= 4){
+    const nn = " " + n + " ";
+    for (const [cand, entry] of idx){
+      const cc = " " + cand + " ";
+      if (cand.length >= 4 && Math.abs(cc.length - nn.length) <= 22 && (nn.includes(cc) || cc.includes(nn)))
+        return { type: "suggest", entry };
+    }
+  }
   let best = null, bestD = 99;
   for (const [cand, entry] of idx){
     let d = lev(n, cand);
@@ -13887,7 +13929,13 @@ function frameBG(f, v){
   const last = stops[stops.length - 1];
   return `background:linear-gradient(${last[1]}, ${last[2]})`;
 }
-function oceanBG(v){ return frameBG(frame, v); }
+function oceanBG(v){
+  try{
+    const st = frame.stops;
+    if (st && st.length) document.body.style.background = st[st.length - 1][1];
+  }catch(e){}
+  return frameBG(frame, v);
+}
 function stageFor(f, v){ let s = f.stages[0][1]; for (const [m, t] of f.stages) if (v >= m) s = t; return s; }
 function zoneFor(d){ return stageFor(frame, d); }
 function landmarkF(f, v){ let s = f.landmarks[0][1]; for (const [m, t] of f.landmarks) if (v >= m) s = t; return s; }

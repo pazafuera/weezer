@@ -68,6 +68,11 @@
   .pmeter{position:relative; height:14px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; margin:10px 0 8px;}
   .pmeter i{display:block; height:100%; background:linear-gradient(90deg,#B87A3A,#FFD23F); border-radius:99px;}
   .pmeter .ptick{position:absolute; top:0; bottom:0; width:2px; background:rgba(2,12,26,.45);}
+  .prosper-home{background:#3A2C0E; border:1px solid #8A6D1F; border-radius:16px; padding:18px; margin-top:14px;}
+  .prosper-home .secttl{color:#FFD23F;}
+  .prosper-home .pmeter{background:#241B06;}
+  .prosper-home .pmeter .ptick{background:rgba(255,217,138,.6);}
+  .prosper-sub{font-size:13px; font-weight:600; color:#F2E3B3; margin:0 0 2px;}
   .chcell{border-radius:12px; padding:9px 2px 7px; text-align:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); color:#A9C2D4;}
   .chcell .n{font-size:15px; font-weight:900; color:#C7D8E4;}
   .chcell .s{font-size:9px; font-weight:800; letter-spacing:.04em; margin-top:1px;}
@@ -19837,7 +19842,7 @@ function rulerHTML(depthM){
   return `<div class="ruler">${ticks}<span class="you" id="youMark" style="top:${Math.min(100, depthM / 70)}%">${frame.mark}</span></div>`;
 }
 function sceneHTML(ed){
-  const sub = `${sectionForChapter(ed).name.toUpperCase()} · CHAPTER ${ed} OF 45<br>7 prompts · 25 seconds each · ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"}`;
+  const sub = `CHAPTER ${ed} OF 45 · 7 prompts · 25 seconds each · ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"}`;
   const tb = `<div class="titleblock"><div class="gametitle px">BOOK OF<br>MORMILLION</div><div class="gamesub px">${sub}</div></div>`;
   if (frame.scene === "path") return `
     <div class="scene" style="background:linear-gradient(#7A6A4F 0%, #5C5240 52%, #3E4A3A 52.2%, #3E4A3A 74%, #24382A 74.2%);">
@@ -19924,7 +19929,7 @@ function startScreen(){
       return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
     }).join("");
     const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
-    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px; margin-bottom:2px;">${esc(sx.name)}</p><p style="font-size:11px; font-weight:700; color:#A9C2D4; margin:0 0 8px;">Section ${si + 1} · ${sc} of 9 chapters</p><div class="chgrid">${cells}</div>`;
+    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px; margin-bottom:2px;">${esc(sx.name)}</p><p style="font-size:11px; font-weight:700; color:#A9C2D4; margin:0 0 8px;">${sc} of 9 chapters</p><div class="chgrid">${cells}</div>`;
   }).join("");
   try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
@@ -19934,14 +19939,14 @@ function startScreen(){
       <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2; margin-bottom:10px;">${complete ? "THE JOURNEY IS COMPLETE" : `SECTION ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#A9C2D4;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
       ${complete
         ? `<button class="btn chunk" disabled style="font-size:11px;">YOU PROSPERED IN THE LAND ✓</button>`
-        : `<button class="btn chunk" id="chapBtn">${frame.begin}</button>
-           <div style="text-align:center; font-weight:900; color:#A9C2D4; font-size:12.5px; margin-top:10px;">CHAPTER ${nxt} OF 45</div>`}
-      <div class="glass">
+        : `<button class="btn chunk" id="chapBtn">${frame.begin}</button>`}
+      <div class="prosper-home">
         <p class="secttl">Prospering in the Land</p>
+        <p class="prosper-sub">Your overall progress</p>
         ${meterHTML(total)}
       </div>
       <div class="glass">
-        <p class="secttl">The Journey — ${doneCount} of 45 chapters</p>
+        <p class="secttl">The Journey</p>
         ${sectionsHTML}
       </div>
       <button class="btn btn-light px" id="groupsBtn" style="font-size:11px; margin-top:12px;">GROUPS · PLAY WITH FRIENDS</button>
@@ -20250,8 +20255,7 @@ function renderSummary(){
         <button class="btn btn-light" id="copyBtn">Copy Result</button>
         <div class="copied" id="copied"></div>
         ${mode === "chapter" ? `
-        ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>
-        <div style="text-align:center; font-weight:900; color:#A9C2D4; font-size:12.5px; margin-top:10px;">CHAPTER ${chapterNo + 1} OF 45</div>` : ""}
+        ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>` : ""}
         <button class="btn btn-light px" id="replayBtn" style="font-size:11px;">REPLAY CHAPTER ${chapterNo}</button>
         <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">CHAPTERS</button>`
         : mode === "practice" ? `

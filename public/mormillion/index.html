@@ -329,7 +329,7 @@ function renderPrompt(){
       <div class="depthrow"><span class="lab">Journey so far</span><span class="num">${(totalPts() * 10).toLocaleString()} <small>miles</small></span></div>
     </div>`;
   document.getElementById("exitBtn").addEventListener("click", startScreen);
-  document.getElementById("diveBtn").addEventListener("click", submitAnswer);
+  document.getElementById("diveBtn").addEventListener("click", () => submitAnswer(false));
   const input = document.getElementById("answerInput");
   input.addEventListener("keydown", e => { if (e.key === "Enter") submitAnswer(); });
   setTimeout(() => { try{ input.focus(); }catch(e){} }, 60);

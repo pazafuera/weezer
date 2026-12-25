@@ -1817,6 +1817,18 @@ const PROMPTS = [
     ]
    ],
    [
+    10,
+    "Lehi's Family",
+    [
+     "lehi's family",
+     "lehis family",
+     "the family",
+     "family",
+     "his family",
+     "lehi family"
+    ]
+   ],
+   [
     30,
     "Great and Spacious Building",
     [
@@ -1829,6 +1841,22 @@ const PROMPTS = [
     [
      "the tree"
     ]
+   ],
+   [
+    30,
+    "Lehi"
+   ],
+   [
+    30,
+    "Nephi"
+   ],
+   [
+    30,
+    "Laman"
+   ],
+   [
+    30,
+    "Lemuel"
    ],
    [
     60,
@@ -1847,6 +1875,10 @@ const PROMPTS = [
     ]
    ],
    [
+    60,
+    "Sam"
+   ],
+   [
     85,
     "Man in a White Robe",
     [
@@ -1862,6 +1894,10 @@ const PROMPTS = [
      "river of water",
      "fountain of filthy water"
     ]
+   ],
+   [
+    85,
+    "Sariah"
    ],
    [
     100,
@@ -10355,21 +10391,55 @@ const PROMPTS = [
   ]
  },
  {
-  "q": "Name a place in the voyage to the promised land (1 Nephi 18)",
+  "q": "Name a place in the voyage to the promised land (1 Nephi 2–18)",
   "diff": 2,
   "answers": [
+   [
+    10,
+    "Jerusalem"
+   ],
+   [
+    10,
+    "Red Sea"
+   ],
    [
     10,
     "Bountiful"
    ],
    [
-    10,
+    30,
+    "Valley of Lemuel",
+    null,
+    null,
+    true
+   ],
+   [
+    30,
+    "Nahom"
+   ],
+   [
+    30,
     "Irreantum"
    ],
    [
     30,
     "Promised Land",
-    []
+    [
+     "the promised land"
+    ]
+   ],
+   [
+    60,
+    "River Laman",
+    null,
+    null,
+    true
+   ],
+   [
+    100,
+    "Shazer",
+    null,
+    "A stopping place on the journey almost nobody can name (1 Nephi 16:13)."
    ]
   ]
  },
@@ -19677,15 +19747,23 @@ function variantsOf(n){
   }
   return [...out];
 }
+/* A 5th row element of `true` marks an answer EXACT-ONLY: the full
+   canonical form (or a listed alias) is required — no filler-stripped
+   variants are registered for it and the autocorrect loops skip it.
+   Used where the stripped form is a different thing entirely:
+   "River Laman" / "Valley of Lemuel" — bare "Laman" / "Lemuel" are
+   people, not the places (Mark, Dec 25, Ch. 4 review). */
 const ANSWER_INDEX = PROMPTS.map(p => {
   const m = new Map();
-  for (const [pts, canon, aliases, blurb] of p.answers){
-    const entry = { pts, canon, blurb: blurb || null };
+  for (const [pts, canon, aliases, blurb, exactOnly] of p.answers){
+    const entry = { pts, canon, blurb: blurb || null, exact: !!exactOnly };
     m.set(norm(canon), entry);
     for (const a of (aliases || [])) m.set(norm(a), entry);
   }
-  for (const [key, entry] of [...m])
+  for (const [key, entry] of [...m]){
+    if (entry.exact) continue;
     for (const v of variantsOf(key)) if (!m.has(v)) m.set(v, entry);
+  }
   return m;
 });
 /* Judge one typed answer the way Krillion does: exact, alias or
@@ -19702,6 +19780,7 @@ function judge(pi, raw){
   if (n.length >= 4){
     const nn = " " + n + " ";
     for (const [cand, entry] of idx){
+      if (entry.exact) continue;
       const cc = " " + cand + " ";
       if (cand.length >= 4 && Math.abs(cc.length - nn.length) <= 22 && (nn.includes(cc) || cc.includes(nn)))
         return { type: "suggest", entry };
@@ -19709,6 +19788,7 @@ function judge(pi, raw){
   }
   let best = null, bestD = 99;
   for (const [cand, entry] of idx){
+    if (entry.exact) continue;
     let d = lev(n, cand);
     if (cand.startsWith(n) && n.length >= 4) d = Math.min(d, 1);
     if (d < bestD){ bestD = d; best = entry; }

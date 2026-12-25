@@ -56,6 +56,9 @@
   .tin{background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.18); border-radius:10px; color:#fff; padding:12px 13px; font:inherit; font-weight:700; font-size:15px; width:100%;}
   .tin::placeholder{color:#5F7A8C; font-weight:600;}
   .chgrid{display:grid; grid-template-columns:repeat(5, 1fr); gap:8px;}
+  .pmeter{position:relative; height:14px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; margin:10px 0 8px;}
+  .pmeter i{display:block; height:100%; background:linear-gradient(90deg,#B87A3A,#FFD23F); border-radius:99px;}
+  .pmeter .ptick{position:absolute; top:0; bottom:0; width:2px; background:rgba(2,12,26,.45);}
   .chcell{border-radius:12px; padding:9px 2px 7px; text-align:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); color:#5F7A8C;}
   .chcell .n{font-size:15px; font-weight:900; color:#8FA6B5;}
   .chcell .s{font-size:9px; font-weight:800; letter-spacing:.04em; margin-top:1px;}
@@ -19728,9 +19731,42 @@ const FRAMES = [
     k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "hills",
     stops: [[0, "#5C4A2E", "#33270F"], [1500, "#4A5C2E", "#26330F"], [3500, "#2E5C46", "#123324"], [5500, "#2E6B5C", "#123B33"], [7000, "#8A6D3B", "#4A3814"]],
     stages: [[0, "THE LAND OF NEPHI"], [1500, "THE WILDERNESS"], [3500, "THE LAND OF HELAM"], [5500, "THE VALLEY OF ALMA"], [6500, "ZARAHEMLA"]],
-    landmarks: [[0, "out of the land of Nephi"], [800, "eight days in the wilderness"], [1500, "the land of Helam — exceeding fair and delightsome"], [3000, "in bondage to Amulon"], [4200, "the Lord did soften their hearts"], [5000, "they departed in the night"], [5800, "the valley of Alma — one day's journey"], [6500, "twelve days to Zarahemla"], [7000, "Zarahemla — they are home"]] }
+    landmarks: [[0, "out of the land of Nephi"], [800, "eight days in the wilderness"], [1500, "the land of Helam — exceeding fair and delightsome"], [3000, "in bondage to Amulon"], [4200, "the Lord did soften their hearts"], [5000, "they departed in the night"], [5800, "the valley of Alma — one day's journey"], [6500, "twelve days to Zarahemla"], [7000, "Zarahemla — they are home"]] },
+  { id: "march", name: "The March of the Two Thousand", tag: "Not one soul did perish — Alma 57",
+    begin: "JOIN THE MARCH ▼", next: "MARCH ON ▼", end: "RETURN HOME ▲", diveBtn: "MARCH →", wait: "mustering", mark: "🛡️",
+    k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "desert",
+    stops: [[0, "#B87A3A", "#6B3E1C"], [1500, "#A85A32", "#5C2E18"], [3500, "#8A4A2E", "#472414"], [5500, "#6B4A3A", "#33241C"], [7000, "#8A6D3B", "#4A3814"]],
+    stages: [[0, "JERSHON"], [1500, "THE WILDERNESS"], [3000, "JUDEA"], [4500, "ANTIPARAH"], [5800, "CUMENI"], [6500, "MANTI"]],
+    landmarks: [[0, "two thousand stripling sons take up arms"], [800, "their mothers taught them — they did not doubt"], [1500, "exceedingly valiant for courage and strength"], [3000, "Judea is retaken"], [4500, "Antiparah surrenders its arms"], [5800, "Cumeni falls — and provisions run low"], [6500, "the city of Manti is taken"], [7000, "two thousand marched — not one soul was lost"]] },
+  { id: "mission", name: "The Mission to the Lamanites", tag: "The sons of Mosiah — Alma 17",
+    begin: "SET OUT ▼", next: "JOURNEY ON ▼", end: "RETURN ▲", diveBtn: "JOURNEY →", wait: "setting out", mark: "🐴",
+    k: "JOURNEYED · MI", unit: " mi", verb: "JOURNEY", neg: false, scene: "desert",
+    stops: [[0, "#8A6D3B", "#4A3814"], [1500, "#B87A3A", "#6B3E1C"], [3000, "#C98F4A", "#7A4A21"], [5000, "#7A8A4A", "#3E4A21"], [7000, "#C9A44A", "#7A5A1E"]],
+    stages: [[0, "ZARAHEMLA"], [1200, "THE WILDERNESS"], [2500, "THE LAND OF ISHMAEL"], [3800, "MIDDONI"], [5000, "THE LAND OF NEPHI"], [6000, "JERSHON"], [6800, "ZARAHEMLA"]],
+    landmarks: [[0, "four sons of Mosiah refuse a kingdom and depart"], [700, "they suffer hunger, thirst, and fatigue"], [1200, "Ammon is bound and carried before King Lamoni"], [2500, "Ammon tends the king's flocks"], [3200, "the arms at the waters of Sebus"], [3800, "Aaron is cast into prison at Middoni"], [5000, "the old king is converted — and sends his proclamation"], [6000, "thousands lay down their weapons of war"], [6500, "the people of Ammon journey to Jershon"], [7000, "fourteen years — and they return rejoicing"]] }
 ];
 let frame = FRAMES[0];
+const SECTIONS = [
+  { name: "The Path", frame: "path", first: 1 },
+  { name: "Lehi's Voyage", frame: "voyage", first: 10 },
+  { name: "The Barges", frame: "barges", first: 19 },
+  { name: "The March of the Two Thousand", frame: "march", first: 28 },
+  { name: "The Mission to the Lamanites", frame: "mission", first: 37 }
+];
+function sectionForChapter(n){ let s = SECTIONS[0]; for (const x of SECTIONS) if (n >= x.first) s = x; return s; }
+function frameForChapter(n){ return FRAMES.find(f => f.id === sectionForChapter(n).frame) || FRAMES[0]; }
+function prosperStanding(total){
+  if (total >= 20250) return "You prospered in the land.";
+  if (total >= 15751) return "You prosper in the land — nearly there.";
+  if (total >= 11251) return "The land yields its increase.";
+  if (total >= 6751) return "On the path. The land begins to yield.";
+  return "Still in the wilderness. The land is before you.";
+}
+function meterHTML(total){
+  const ticks = [20, 40, 60, 80].map(p => `<span class="ptick" style="left:${p}%"></span>`).join("");
+  return `<div class="pmeter"><i style="width:${Math.min(100, total / 31500 * 100)}%"></i>${ticks}</div>
+  <div style="display:flex; justify-content:space-between; gap:10px; font-weight:800; font-size:12.5px; color:#D7E6EF;"><span>${prosperStanding(total)}</span><span>${total.toLocaleString()} / 31,500</span></div>`;
+}
 function frameForDay(day){ return FRAMES[(dailyEdition(day) - 1) % FRAMES.length]; }
 function frameBG(f, v){
   const stops = f.stops;
@@ -19762,7 +19798,7 @@ function rulerHTML(depthM){
   return `<div class="ruler">${ticks}<span class="you" id="youMark" style="top:${Math.min(100, depthM / 70)}%">${frame.mark}</span></div>`;
 }
 function sceneHTML(ed){
-  const sub = `CHAPTER ${ed} OF 45<br>7 prompts · 25 seconds each · ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"}`;
+  const sub = `${sectionForChapter(ed).name.toUpperCase()} · CHAPTER ${ed} OF 45<br>7 prompts · 25 seconds each · ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"}`;
   const tb = `<div class="titleblock"><div class="gametitle px">BOOK OF<br>MORMILLION</div><div class="gamesub px">${sub}</div></div>`;
   if (frame.scene === "path") return `
     <div class="scene" style="background:linear-gradient(#7A6A4F 0%, #5C5240 52%, #3E4A3A 52.2%, #3E4A3A 74%, #24382A 74.2%);">
@@ -19771,6 +19807,14 @@ function sceneHTML(ed){
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
       <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:34px;">🌳</div>
+    </div>`;
+  if (frame.scene === "desert") return `
+    <div class="scene" style="background:linear-gradient(#C98F4A 0%, #A8763A 52%, #7A5A2E 52.2%, #7A5A2E 74%, #4A3814 74.2%);">
+      <div class="sun"></div>
+      <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
+      <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
+      ${tb}
+      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:30px;">${frame.id === "mission" ? "🐴" : "🌵"}</div>
     </div>`;
   if (frame.scene === "hills") return `
     <div class="scene" style="background:linear-gradient(#8A7A4A 0%, #6B7A3A 52%, #4A5C2E 52.2%, #4A5C2E 74%, #26330F 74.2%);">
@@ -19817,31 +19861,42 @@ function startScreen(){
   const total = campaignTotal(camp);
   const nxt = nextChapter(camp);
   const complete = nxt > 45;
-  if (!testMode) frame = FRAMES[(Math.min(nxt, 45) - 1) % 4];
+  if (!testMode) frame = frameForChapter(Math.min(nxt, 45));
+  const sec = sectionForChapter(Math.min(nxt, 45));
+  const secIdx = SECTIONS.indexOf(sec);
   const best = doneCount ? Math.max(...Object.values(camp.done)) : 0;
-  const cells = CHAPTERS.map((_, i) => {
-    const n = i + 1, d = camp.done[n];
-    const cls = d ? "chcell done" : n === nxt ? "chcell now" : n < nxt ? "chcell open" : "chcell";
-    const tap = (d || n <= nxt) ? ` data-ch="${n}"` : "";
-    return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
+  const sectionsHTML = SECTIONS.map((sx, si) => {
+    const cells = CHAPTERS.slice(sx.first - 1, sx.first + 8).map((_, i) => {
+      const n = sx.first + i, d = camp.done[n];
+      const cls = d ? "chcell done" : n === nxt ? "chcell now" : n < nxt ? "chcell open" : "chcell";
+      const tap = (d || n <= nxt) ? ` data-ch="${n}"` : "";
+      return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
+    }).join("");
+    const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
+    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px;">Section ${si + 1} · ${esc(sx.name)} — ${sc} of 9</p><div class="chgrid">${cells}</div>`;
   }).join("");
   $app.innerHTML = `
     ${sceneHTML(complete ? 45 : nxt)}
     <div class="panel">
-      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:1.8;">${complete ? "THE JOURNEY IS COMPLETE" : `NEXT WORLD: ${frame.name.toUpperCase()}`}<br><span style="color:#5F7A8C;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
+      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:1.8;">${complete ? "THE JOURNEY IS COMPLETE" : `SECTION ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#5F7A8C;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
       ${complete
         ? `<button class="btn chunk" disabled style="font-size:11px;">YOU PROSPERED IN THE LAND ✓</button>`
         : `<button class="btn chunk" id="chapBtn">${frame.begin}</button>
            <div style="text-align:center; font-weight:900; color:#5F7A8C; font-size:12.5px; margin-top:10px;">CHAPTER ${nxt} OF 45</div>`}
       <div class="glass">
+        <p class="secttl">Prospering in the Land</p>
+        ${meterHTML(total)}
+      </div>
+      <div class="glass">
         <p class="secttl">The Journey — ${doneCount} of 45 chapters</p>
-        <div class="chgrid">${cells}</div>
+        ${sectionsHTML}
       </div>
       <button class="btn btn-light px" id="groupsBtn" style="font-size:11px; margin-top:12px;">GROUPS · PLAY WITH FRIENDS</button>
+      <button class="btn btn-light px" id="lbBtn" style="font-size:11px; margin-top:10px;">LEADERBOARD · EVERYONE</button>
       <div class="glass">
         <details class="howto">
           <summary>▸ HOW TO PLAY</summary>
-          <p>45 CHAPTERS. 7 PROMPTS EACH. NO REPEATS.<br>
+          <p>5 SECTIONS · 45 CHAPTERS. 7 PROMPTS EACH. NO REPEATS.<br>
           25 SECONDS TO NAME ONE THING.<br>
           RARE ANSWERS TRAVEL FURTHER. OBVIOUS ONES STAY HOME.<br>
           THE PICK THAT FEELS CLEVER? THE BUILDING IS FULL OF THEM.<br>
@@ -19860,13 +19915,14 @@ function startScreen(){
   const cb = document.getElementById("chapBtn");
   if (cb) cb.addEventListener("click", () => startChapter(nxt));
   document.getElementById("groupsBtn").addEventListener("click", () => groupsScreen());
+  document.getElementById("lbBtn").addEventListener("click", () => globalBoard());
   $app.querySelectorAll("[data-ch]").forEach(el =>
     el.addEventListener("click", () => startChapter(Number(el.getAttribute("data-ch")))));
 }
 function startChapter(n){
   stopClocks();
   mode = "chapter"; chapterNo = n;
-  frame = FRAMES[(n - 1) % 4];
+  frame = frameForChapter(n);
   runPrompts = CHAPTERS[n - 1].slice();
   qi = 0; results = [];
   renderPrompt();
@@ -20119,6 +20175,10 @@ function renderSummary(){
         <div class="dep">${frame.id === "barges" ? "-" + (total * 10).toLocaleString() + "m" : (total * 10).toLocaleString() + frame.unit}</div>
         <div class="kr">${frame.mark}</div>
       </div>
+      ${mode === "chapter" && chapterNo % 9 === 0 && chapterNo < 45 ? `<div class="glass" style="text-align:center;">
+        <div class="px" style="font-size:12px; line-height:1.7; color:var(--gold);">SECTION COMPLETE</div>
+        <p style="font-weight:800; color:#D7E6EF; margin:8px 0 0;">${esc(sectionForChapter(chapterNo).name)} — finished. ${esc(sectionForChapter(chapterNo + 1).name)} lies ahead.</p>
+      </div>` : ""}
       ${journeyDone ? `<div class="glass" style="text-align:center;">
         <div class="px" style="font-size:13px; line-height:1.7; color:var(--gold);">THE JOURNEY IS COMPLETE</div>
         <p style="font-weight:800; color:#D7E6EF; margin:10px 0 0;">You prospered in the land. All 45 chapters, ${campTotal.toLocaleString()} points.</p>
@@ -20136,7 +20196,7 @@ function renderSummary(){
         <button class="btn btn-light" id="copyBtn">Copy Result</button>
         <div class="copied" id="copied"></div>
         ${mode === "chapter" ? `
-        ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${FRAMES[chapterNo % 4].begin}</button>
+        ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>
         <div style="text-align:center; font-weight:900; color:#5F7A8C; font-size:12.5px; margin-top:10px;">CHAPTER ${chapterNo + 1} OF 45</div>` : ""}
         <button class="btn btn-light px" id="replayBtn" style="font-size:11px;">REPLAY CHAPTER ${chapterNo}</button>
         <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">CHAPTERS</button>`
@@ -20345,6 +20405,40 @@ async function groupBoard(g){
     : `<p style="color:var(--mist); font-weight:700;">No scores yet — finish a chapter to get on the board.</p>`;
 }
 /* ================= TEST MODE (?test=1) ================= */
+async function globalBoard(){
+  stopClocks(); phase = "idle";
+  await backfillChapters();
+  const myTotal = campaignTotal(campaign());
+  $app.innerHTML = `
+    <div class="ocean" style="${oceanBG(0)}">
+      <div class="px" style="font-size:10px; color:var(--teal);">LEADERBOARD</div>
+      <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">EVERYONE · BY TOTAL POINTS</div>
+      <div class="glass">
+        <p class="secttl">Your prospering</p>
+        ${meterHTML(myTotal)}
+      </div>
+      <div class="glass">
+        <p class="secttl">Standings</p>
+        <div id="lbBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
+      </div>
+      <div class="glass">
+        <button class="btn btn-light px" id="lbBack" style="font-size:11px;">← CHAPTERS</button>
+      </div>
+      <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>`;
+  document.getElementById("lbBack").addEventListener("click", () => startScreen());
+  const rows = await sbRpc("mormillion_global_board", { p_device: deviceId(), p_limit: 50 });
+  const body = document.getElementById("lbBody");
+  if (!body) return;
+  if (rows === null){ body.innerHTML = `<p style="color:var(--mist); font-weight:700;">Standings aren't available yet.</p>`; return; }
+  body.innerHTML = rows.length ? rows.map(r => `
+    <div class="brow"${r.is_you ? ` style="background:rgba(255,210,63,.08); border-radius:10px; padding-left:8px; padding-right:8px;"` : ""}>
+      <div class="rk">${r.rk}</div>
+      <div style="flex:1; font-weight:${r.is_you ? "900" : "700"}; color:#fff;">${esc(r.name)}${r.is_you ? " (you)" : ""}</div>
+      <div style="color:var(--mist); font-weight:700; font-size:12.5px;">${r.chapters} CH</div>
+      <div style="color:var(--gold); font-weight:900;">${Number(r.total).toLocaleString()}</div>
+    </div>`).join("") : `<p style="color:var(--mist); font-weight:700;">No standings yet.</p>`;
+}
 function homeFn(){ if (testMode) testHome(); else startScreen(); }
 function startPracticeDive(){
   stopClocks(); mode = "practice";

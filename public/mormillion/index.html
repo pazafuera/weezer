@@ -51,6 +51,10 @@
   details.howto summary::-webkit-details-marker{display:none;}
   details.howto p{margin:12px 0 0; font-size:13.5px; font-weight:700; line-height:1.9; color:#D7E6EF; letter-spacing:.02em;}
   .logbook{display:flex; gap:8px; margin-top:14px;}
+  .brow{display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px dashed rgba(255,255,255,.08);}
+  .brow .rk{width:24px; font-weight:900; color:var(--gold); font-size:15px;}
+  .tin{background:rgba(255,255,255,.07); border:1.5px solid rgba(255,255,255,.18); border-radius:10px; color:#fff; padding:12px 13px; font:inherit; font-weight:700; font-size:15px; width:100%;}
+  .tin::placeholder{color:#5F7A8C; font-weight:600;}
   .chgrid{display:grid; grid-template-columns:repeat(5, 1fr); gap:8px;}
   .chcell{border-radius:12px; padding:9px 2px 7px; text-align:center; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.10); color:#5F7A8C;}
   .chcell .n{font-size:15px; font-weight:900; color:#8FA6B5;}
@@ -13969,6 +13973,7 @@ function startScreen(){
         <p class="secttl">The Journey — ${doneCount} of 45 chapters</p>
         <div class="chgrid">${cells}</div>
       </div>
+      <button class="btn btn-light px" id="groupsBtn" style="font-size:11px; margin-top:12px;">GROUPS · PLAY WITH FRIENDS</button>
       <div class="glass">
         <details class="howto">
           <summary>▸ HOW TO PLAY</summary>
@@ -13990,6 +13995,7 @@ function startScreen(){
     </div>`;
   const cb = document.getElementById("chapBtn");
   if (cb) cb.addEventListener("click", () => startChapter(nxt));
+  document.getElementById("groupsBtn").addEventListener("click", () => groupsScreen());
   $app.querySelectorAll("[data-ch]").forEach(el =>
     el.addEventListener("click", () => startChapter(Number(el.getAttribute("data-ch")))));
 }
@@ -14225,6 +14231,7 @@ function renderSummary(){
     const c = campaign();
     c.done[chapterNo] = Math.max(c.done[chapterNo] || 0, total);
     store.set("campaign", c);
+    submitChapterBest(chapterNo, total);
   }
   const campNow = campaign();
   const campDone = Object.keys(campNow.done).length;
@@ -14301,6 +14308,178 @@ function renderSummary(){
   const ab2 = document.getElementById("allBtn2");
   if (ab2) ab2.addEventListener("click", () => testHome());
 }
+
+/* ================= GROUPS (Supabase RPC, fail-silent) ================= */
+const SB_URL = "https://qjzusagaxuwpleybxqzg.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFqenVzYWdheHV3cGxleWJ4cXpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA3MDUzODAsImV4cCI6MjEwNjI4MTM4MH0.gPDjybkFUApfys8iyiRT69J0fEcZyLBYnq498WklOUU";
+let pendingJoin = "";
+function deviceId(){
+  let d = store.get("device", "");
+  if (!d){
+    d = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "d-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    store.set("device", d);
+  }
+  return d;
+}
+async function sbRpc(fn, body){
+  try{
+    const r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) return null;
+    const t = await r.text();
+    try { return t ? JSON.parse(t) : true; } catch(e){ return null; }
+  }catch(e){ return null; }
+}
+function playerName(){ return store.get("name", ""); }
+async function submitChapterBest(ch, score){
+  if (!playerName()) return;
+  const sub = store.get("submitted", {});
+  if ((sub[ch] || 0) >= score) return;
+  const r = await sbRpc("mormillion_submit_chapter", { p_device: deviceId(), p_name: playerName(), p_chapter: ch, p_score: score });
+  if (r !== null){ sub[ch] = score; store.set("submitted", sub); }
+}
+async function backfillChapters(){
+  if (!playerName()) return;
+  const c = campaign();
+  for (const n of Object.keys(c.done)) await submitChapterBest(Number(n), c.done[n]);
+}
+async function groupsScreen(){
+  stopClocks(); phase = "idle";
+  const name = playerName();
+  $app.innerHTML = `
+    <div class="ocean" style="${oceanBG(0)}">
+      <div class="px" style="font-size:10px; color:var(--teal);">COMPETE WITH YOUR PEOPLE</div>
+      <div class="px" style="font-size:16px; line-height:1.6; margin-top:10px;">GROUPS</div>
+      <div id="grpBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
+      <div class="glass"><button class="btn btn-light px" id="grpBack" style="font-size:11px;">← BACK TO THE JOURNEY</button></div>
+      <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>`;
+  document.getElementById("grpBack").addEventListener("click", () => startScreen());
+  const body = document.getElementById("grpBody");
+  if (!name){
+    body.innerHTML = `
+      <div class="glass">
+        <p class="secttl">Your name on the board</p>
+        <input class="tin" id="nameIn" maxlength="24" placeholder="First name or nickname">
+        ${pendingJoin ? `<p style="color:var(--mist); font-weight:700; font-size:13px; margin:10px 0 0;">You're joining a group — set your name first.</p>` : ""}
+        <button class="btn chunk" id="nameSave" style="margin-top:12px;">SAVE NAME</button>
+      </div>`;
+    document.getElementById("nameSave").addEventListener("click", async () => {
+      const v = document.getElementById("nameIn").value.trim();
+      if (!v) return;
+      store.set("name", v);
+      await sbRpc("mormillion_set_name", { p_device: deviceId(), p_name: v });
+      await backfillChapters();
+      groupsScreen();
+    });
+    return;
+  }
+  const mine = await sbRpc("mormillion_my_groups", { p_device: deviceId() });
+  if (mine === null){
+    body.innerHTML = `<div class="glass"><p style="font-weight:700; color:#D7E6EF; margin:0;">Groups aren't available yet — check back soon.</p></div>`;
+    return;
+  }
+  if (pendingJoin){
+    const joined = await sbRpc("mormillion_join_group", { p_device: deviceId(), p_name: name, p_code: pendingJoin });
+    pendingJoin = "";
+    if (joined && joined.length){ groupsScreen(); return; }
+  }
+  const rows = mine.map(g => `
+    <div class="brow" data-gid="${g.group_id}" style="cursor:pointer;">
+      <div style="flex:1;">
+        <div style="font-weight:900; color:#fff;">${esc(g.group_name)}</div>
+        <div style="color:var(--mist); font-size:12px; font-weight:700;">${g.members} member${g.members === 1 ? "" : "s"} · code ${esc(g.code)}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-weight:900; color:var(--gold);">${g.my_total}</div>
+        <div style="color:var(--mist); font-size:11px; font-weight:700;">${g.my_chapters} CH</div>
+      </div>
+    </div>`).join("");
+  body.innerHTML = `
+    ${mine.length ? `<div class="glass"><p class="secttl">Your groups</p>${rows}</div>` : ""}
+    <div class="glass">
+      <p class="secttl">Create a group</p>
+      <input class="tin" id="grpName" maxlength="40" placeholder="Group name">
+      <button class="btn chunk" id="grpCreate" style="margin-top:12px;">CREATE GROUP</button>
+    </div>
+    <div class="glass">
+      <p class="secttl">Join with a code</p>
+      <input class="tin" id="joinCode" maxlength="6" placeholder="6-letter code" style="text-transform:uppercase;">
+      <button class="btn btn-light" id="grpJoin" style="margin-top:12px;">JOIN GROUP</button>
+      <div id="grpMsg"></div>
+    </div>`;
+  body.querySelectorAll("[data-gid]").forEach(el => el.addEventListener("click", () => {
+    const g = mine.find(x => x.group_id === el.getAttribute("data-gid"));
+    if (g) groupBoard(g);
+  }));
+  document.getElementById("grpCreate").addEventListener("click", async () => {
+    const v = document.getElementById("grpName").value.trim();
+    if (!v) return;
+    const r = await sbRpc("mormillion_create_group", { p_device: deviceId(), p_name: name, p_group_name: v });
+    if (r && r.length) groupBoard({ group_id: r[0].group_id, group_name: r[0].group_name, code: r[0].code });
+    else document.getElementById("grpMsg").innerHTML = `<p style="color:#F0A3A3; font-weight:700;">Couldn't create it — try again.</p>`;
+  });
+  document.getElementById("grpJoin").addEventListener("click", async () => {
+    const v = document.getElementById("joinCode").value.trim().toUpperCase();
+    if (!v) return;
+    const r = await sbRpc("mormillion_join_group", { p_device: deviceId(), p_name: name, p_code: v });
+    if (r && r.length) groupBoard({ group_id: r[0].group_id, group_name: r[0].group_name, code: v });
+    else document.getElementById("grpMsg").innerHTML = `<p style="color:#F0A3A3; font-weight:700;">That code didn't match a group.</p>`;
+  });
+}
+async function groupBoard(g){
+  stopClocks(); phase = "idle";
+  await backfillChapters();
+  $app.innerHTML = `
+    <div class="ocean" style="${oceanBG(0)}">
+      <div class="px" style="font-size:10px; color:var(--teal);">GROUP</div>
+      <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">${esc(g.group_name).toUpperCase()}</div>
+      <div class="glass">
+        <p class="secttl">Invite code</p>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="px" style="font-size:20px; color:var(--gold); letter-spacing:.14em;">${esc(g.code)}</div>
+          <button class="btn btn-light px" id="cpLink" style="font-size:10px; width:auto; padding:9px 12px;">COPY INVITE LINK</button>
+        </div>
+        <div class="copied" id="cpMsg"></div>
+      </div>
+      <div class="glass">
+        <p class="secttl">Standings — chapters &amp; points</p>
+        <div id="boardBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
+      </div>
+      <div class="glass">
+        <button class="btn btn-light px" id="boardBack" style="font-size:11px;">← ALL GROUPS</button>
+        <button class="btn px" id="leaveBtn" style="font-size:10px; background:transparent; color:#8FA6B5; border:1.5px solid rgba(255,255,255,.15); margin-top:10px;">LEAVE GROUP</button>
+      </div>
+      <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>`;
+  document.getElementById("cpLink").addEventListener("click", () => {
+    const link = "https://rankingweezer.com/mormillion?join=" + g.code;
+    const done = () => { const m = document.getElementById("cpMsg"); if (m) m.textContent = "Link copied ✓"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done).catch(() => { if (navigator.share) navigator.share({ text: link }).catch(() => {}); done(); });
+    else if (navigator.share) navigator.share({ text: link }).then(done).catch(() => {});
+    else done();
+  });
+  document.getElementById("boardBack").addEventListener("click", () => groupsScreen());
+  document.getElementById("leaveBtn").addEventListener("click", async () => {
+    await sbRpc("mormillion_leave_group", { p_device: deviceId(), p_group_id: g.group_id });
+    groupsScreen();
+  });
+  const rows = await sbRpc("mormillion_group_board", { p_device: deviceId(), p_group_id: g.group_id });
+  const body = document.getElementById("boardBody");
+  if (!body) return;
+  if (rows === null){ body.innerHTML = `<p style="color:var(--mist); font-weight:700;">Standings aren't available yet.</p>`; return; }
+  body.innerHTML = rows.length ? rows.map((r, i) => `
+    <div class="brow"${r.is_you ? ` style="background:rgba(255,210,63,.08); border-radius:10px; padding-left:8px; padding-right:8px;"` : ""}>
+      <div class="rk">${i + 1}</div>
+      <div style="flex:1; font-weight:${r.is_you ? "900" : "700"}; color:#fff;">${esc(r.name)}${r.is_you ? " (you)" : ""}</div>
+      <div style="color:var(--mist); font-weight:700; font-size:12.5px;">${r.chapters} CH</div>
+      <div style="font-weight:900; color:var(--gold); min-width:52px; text-align:right;">${r.total}</div>
+    </div>`).join("")
+    : `<p style="color:var(--mist); font-weight:700;">No scores yet — finish a chapter to get on the board.</p>`;
+}
 /* ================= TEST MODE (?test=1) ================= */
 function homeFn(){ if (testMode) testHome(); else startScreen(); }
 function startPracticeDive(){
@@ -14347,7 +14526,9 @@ function testHome(){
   $app.querySelectorAll("button[data-pi]").forEach(b =>
     b.addEventListener("click", () => startSolo(Number(b.getAttribute("data-pi")))));
 }
-if (new URLSearchParams(location.search).has("test")){ testMode = true; testHome(); }
+const bootQs = new URLSearchParams(location.search);
+if (bootQs.has("test")){ testMode = true; testHome(); }
+else if (bootQs.get("join")){ pendingJoin = String(bootQs.get("join")).toUpperCase().slice(0, 8); groupsScreen(); }
 else startScreen();
 </script>
 </body>

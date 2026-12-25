@@ -155,11 +155,39 @@
   .logrow{padding:9px 0; border-top:1px solid rgba(255,255,255,.08);}
   .logrow:first-of-type{border-top:none;}
   .logrow .q{font-size:13px; font-weight:700; color:#B9CFDD;}
-  .logrow .barwrap{display:flex; align-items:center; gap:10px; margin-top:5px;}
-  .logrow .bar{flex:1; height:14px; border-radius:3px; background:#0A1B2A; overflow:hidden;}
+  .logrow .arow{display:flex; align-items:center; gap:8px; margin-top:6px;}
+  .logrow .arow .anm{font-family:"Press Start 2P", ui-monospace, monospace; font-size:11px; line-height:1.6; color:#fff;}
+  .logrow .arow .apts{margin-left:auto; font-family:"Press Start 2P", ui-monospace, monospace; font-size:8px; line-height:1.9; color:var(--mist); white-space:nowrap;}
+  .logrow .bar{height:14px; border-radius:3px; background:#0A1B2A; overflow:hidden; margin-top:6px;}
   .logrow .bar i{display:block; height:100%; border-radius:3px;}
-  .logrow .a{font-family:"Press Start 2P", ui-monospace, monospace; font-size:11px; line-height:1.7; min-width:118px; text-align:right; color:#fff;}
-  .logrow .a small{display:block; font-size:8px; line-height:1.9; color:var(--mist);}
+  /* pixel tier icons (SVG) */
+  .lrow .ic .ticon{width:19px; height:24px;}
+  .revealinfo .ic .ticon{width:44px; height:55px;}
+  .logrow .arow .ticon{width:14px; height:18px; flex:0 0 auto;}
+  /* reveal path strip + walker */
+  .pathstrip{position:relative; height:62px; margin:14px 22px 0 6px; z-index:2;}
+  .pathstrip .ground{position:absolute; left:0; right:0; bottom:11px; border-top:3px dashed rgba(244,248,250,.55);}
+  .pathstrip .ptick2{position:absolute; bottom:7px; width:2px; height:9px; background:rgba(244,248,250,.5); transform:translateX(-1px);}
+  .pathstrip .walker{position:absolute; bottom:14px; width:24px; height:34px; transform:translateX(-50%); z-index:2;}
+  .pathstrip .walker svg{width:24px; height:34px; display:block;}
+  .walker .lgA,.walker .lgB,.chnode .wk .lgA,.chnode .wk .lgB{opacity:0;}
+  .walker.walking .lgS{display:none;}
+  .walker.walking .lgA{animation:wkA .34s steps(1) infinite;}
+  .walker.walking .lgB{animation:wkB .34s steps(1) infinite;}
+  @keyframes wkA{0%,49%{opacity:1}50%,100%{opacity:0}}
+  @keyframes wkB{0%,49%{opacity:0}50%,100%{opacity:1}}
+  /* along-the-path chapter nodes */
+  .secname{font-size:9px; letter-spacing:.08em; color:#A9C2D4; font-family:"Press Start 2P", ui-monospace, monospace; line-height:1.9;}
+  .chnodes{position:relative; display:flex; justify-content:space-between; margin:36px 2px 6px;}
+  .chnodes::before{content:""; position:absolute; left:11px; right:11px; top:10px; height:2px; background:rgba(255,255,255,.18);}
+  .chnode{position:relative; z-index:1; width:22px; text-align:center;}
+  .chnode .dot{width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,.35); margin:0 auto;}
+  .chnode.done .dot{background:#D9A441; border-color:#D9A441;}
+  .chnode.now .dot{background:#FFD23F; border-color:#FFD23F; box-shadow:0 0 9px rgba(255,210,63,.75);}
+  .chnode .cn{font-size:7px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace; margin-top:5px;}
+  .chnode .wk{position:absolute; left:50%; transform:translateX(-50%); top:-27px; width:15px; height:22px;}
+  .chnode .wk svg{width:15px; height:22px; display:block;}
+  .pmeter.mini{height:8px; margin:12px 0 2px;}
   .pmeter .gain{position:absolute; top:0; bottom:0; background:#FFD23F;}
   .copied{color:#34D399; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
   .btn-light{background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.18);}
@@ -169,13 +197,22 @@
 <div id="app"></div>
 <script>
 "use strict";
+/* ================= PIXEL SPRITES (inline SVG, flat rects) =================
+   Apostolic tier icon: an apostle at a general-conference podium.
+   Walker: a Nephi-like traveler (headband, tunic, sash, sword at his
+   side) with stand / walk-A / walk-B leg groups for the reveal strip. */
+const APOSTLE_SVG = `<svg class="ticon" viewBox="0 0 16 20" shape-rendering="crispEdges" aria-hidden="true"><rect x="5" y="0" width="6" height="2" fill="#E8E4D8"/><rect x="5" y="2" width="6" height="3" fill="#E8B98A"/><rect x="3" y="5" width="10" height="2" fill="#22405C"/><rect x="3" y="7" width="2" height="3" fill="#22405C"/><rect x="11" y="7" width="2" height="3" fill="#22405C"/><rect x="5" y="5" width="6" height="5" fill="#F4F8FA"/><rect x="7" y="5" width="2" height="4" fill="#B03A2E"/><rect x="5" y="7" width="1" height="3" fill="#22405C"/><rect x="10" y="7" width="1" height="3" fill="#22405C"/><rect x="10" y="4" width="2" height="1" fill="#0A1622"/><rect x="11" y="5" width="1" height="2" fill="#0A1622"/><rect x="12" y="7" width="1" height="3" fill="#0A1622"/><rect x="2" y="10" width="12" height="2" fill="#8A6D3B"/><rect x="3" y="12" width="10" height="5" fill="#6E5626"/><rect x="6" y="12" width="4" height="4" fill="#8A6D3B"/><rect x="3" y="17" width="10" height="2" fill="#543F1C"/></svg>`;
+function nephiSVG(){
+  return `<svg viewBox="0 0 14 20" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="0" width="6" height="2" fill="#3A2A1A"/><rect x="4" y="2" width="6" height="1" fill="#B03A2E"/><rect x="4" y="3" width="6" height="3" fill="#E8B98A"/><rect x="3" y="3" width="1" height="4" fill="#3A2A1A"/><rect x="10" y="3" width="1" height="4" fill="#3A2A1A"/><rect x="3" y="6" width="8" height="5" fill="#D9C08A"/><rect x="2" y="6" width="1" height="3" fill="#B89B5E"/><rect x="11" y="6" width="1" height="3" fill="#B89B5E"/><rect x="2" y="9" width="1" height="1" fill="#E8B98A"/><rect x="11" y="9" width="1" height="1" fill="#E8B98A"/><rect x="3" y="7" width="3" height="1" fill="#B03A2E"/><rect x="5" y="8" width="3" height="1" fill="#B03A2E"/><rect x="7" y="9" width="3" height="1" fill="#B03A2E"/><rect x="11" y="6" width="2" height="1" fill="#D9A441"/><rect x="12" y="7" width="1" height="5" fill="#C7D8E4"/><rect x="3" y="11" width="8" height="1" fill="#6E5626"/><rect x="3" y="12" width="8" height="1" fill="#C9AE72"/><g class="lgS"><rect x="4" y="13" width="2" height="5" fill="#8A6D3B"/><rect x="8" y="13" width="2" height="5" fill="#8A6D3B"/><rect x="3" y="18" width="3" height="2" fill="#5C4322"/><rect x="8" y="18" width="3" height="2" fill="#5C4322"/></g><g class="lgA"><rect x="3" y="13" width="2" height="4" fill="#8A6D3B"/><rect x="2" y="17" width="3" height="2" fill="#5C4322"/><rect x="9" y="13" width="2" height="5" fill="#8A6D3B"/><rect x="9" y="18" width="3" height="2" fill="#5C4322"/></g><g class="lgB"><rect x="5" y="13" width="2" height="5" fill="#8A6D3B"/><rect x="5" y="18" width="3" height="2" fill="#5C4322"/><rect x="8" y="13" width="2" height="4" fill="#8A6D3B"/><rect x="8" y="17" width="3" height="2" fill="#5C4322"/></g></svg>`;
+}
+function tierIconHTML(t){ return t.svg || t.icon; }
 /* ================= TIERS =================
    Points are fixed per tier. The 15-point tier is Sunday School:
    the go-to "obscure" pick that isn't actually obscure. It only
    exists on prompts that have a flagged trap answer. */
 const TIERS = [
   { pts: 100, name: "One in a Mormillion", icon: "🌟", color: "#D9A441", emoji: "🌟" },
-  { pts: 85,  name: "Apostolic", icon: "🕊️", color: "#E06426", emoji: "🕊️", flav: "A deep pull — few ever get here." },
+  { pts: 85,  name: "Apostolic", icon: "🕊️", svg: APOSTLE_SVG, color: "#E06426", emoji: "🎤", flav: "A deep pull — few ever get here." },
   { pts: 60,  name: "Institute",  icon: "🎓", color: "#8E5EA2", emoji: "🎓", flav: "Deep in the footnotes. Nice pull." },
   { pts: 30,  name: "Seminary",   icon: "🌅", color: "#35B6FF", emoji: "🌅", flav: "Solid. Up before dawn for this one." },
   { pts: 15,  name: "Sunday School", icon: "📖", color: "#E5537A", emoji: "📖", flav: "The answer everyone gives in class." },
@@ -20096,7 +20133,10 @@ function renderReveal(){
   const oldDepth = (totalPts() - r.pts) * 10, newDepth = totalPts() * 10;
   const ladderTiers = [10, 15, 30, 60, 85, 100].map(tierFor);
   const rows = ladderTiers.map(tt =>
-    `<div class="lrow" data-pts="${tt.pts}"><span class="ic">${tt.icon}</span><span class="nm">${tt.name.toUpperCase()}</span><span class="pt">· ${tt.pts}</span></div>`).join("");
+    `<div class="lrow" data-pts="${tt.pts}"><span class="ic">${tierIconHTML(tt)}</span><span class="nm">${tt.name.toUpperCase()}</span><span class="pt">· ${tt.pts}</span></div>`).join("");
+  const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const walkerStart = (reduceMotion ? newDepth : oldDepth) / 70;
+  const walkerWalks = newDepth > oldDepth && !reduceMotion;
   const last = qi >= runPrompts.length - 1;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(newDepth)}">
@@ -20108,9 +20148,14 @@ function renderReveal(){
         <div class="marker" id="marker" style="top:-40px;">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</div>
         ${rows}
       </div>
+      <div class="pathstrip" id="pathStrip">
+        <div class="ground"></div>
+        ${[1000, 2000, 3000, 4000, 5000, 6000].map(m => `<span class="ptick2" style="left:${m / 70}%"></span>`).join("")}
+        <div class="walker${walkerWalks ? " walking" : ""}" id="walker" style="left:${walkerStart}%;">${nephiSVG()}</div>
+      </div>
       <div class="revealinfo" id="revealInfo" style="visibility:hidden;">
         ${r.canon ? `
-          <div class="ic">${r.pts === 100 ? "✨ " + t.icon + " ✨" : t.icon}</div>
+          <div class="ic">${r.pts === 100 ? "✨ " + tierIconHTML(t) + " ✨" : tierIconHTML(t)}</div>
           <div class="tn">${t.name}</div>
           <div class="ans">&ldquo;${esc(r.canon)}&rdquo;</div>
           <div class="pts">+${r.pts} PTS · ${frame.verb} ${(r.pts * 10).toLocaleString()}${frame.unit.toUpperCase()}</div>
@@ -20143,6 +20188,7 @@ function renderReveal(){
   const ladder = document.getElementById("ladder");
   const marker = document.getElementById("marker");
   const depthEl = document.getElementById("depthVal");
+  const walkerEl = document.getElementById("walker");
   let targetTop = 6, landedRow = null;
   if (r.canon){
     landedRow = ladder.querySelector(`.lrow[data-pts="${r.pts}"]`);
@@ -20158,6 +20204,7 @@ function renderReveal(){
     if (depthEl) depthEl.textContent = newDepth.toLocaleString() + (frame.id === "barges" ? "m" : "");
     const ym = document.getElementById("youMark");
     if (ym) ym.style.top = Math.min(100, newDepth / 70) + "%";
+    if (walkerEl){ walkerEl.style.left = (newDepth / 70) + "%"; walkerEl.classList.remove("walking"); }
     ladder.querySelectorAll(".lrow").forEach(row => {
       if (landedRow && row === landedRow) row.classList.add("landed");
       else row.classList.add("dim");
@@ -20173,6 +20220,7 @@ function renderReveal(){
     const step = () => {
       const k = Math.min(1, (performance.now() - t0) / dur);
       if (depthEl) depthEl.textContent = Math.round(oldDepth + (newDepth - oldDepth) * k).toLocaleString() + (frame.id === "barges" ? "m" : "");
+      if (walkerEl && !reduceMotion) walkerEl.style.left = ((oldDepth + (newDepth - oldDepth) * k) / 70) + "%";
       if (k < 1 && !finished) requestAnimationFrame(step); else finish();
     };
     step();
@@ -20211,18 +20259,34 @@ function renderSummary(){
     const t = tierFor(r.pts);
     return `<div class="logrow">
       <div class="q">${esc(PROMPTS[r.pi].q)}</div>
-      <div class="barwrap">
-        <div class="bar"><i style="width:${r.pts}%; background:${t.color}"></i></div>
-        <div class="a">${r.canon ? t.icon + " " + esc(r.canon) : "—"}<small>${r.canon ? r.pts + " pts" : "miss, 0 pts"}</small></div>
-      </div>
+      <div class="arow">${r.canon ? `<span style="display:inline-flex;">${tierIconHTML(t)}</span><span class="anm">${esc(r.canon)}</span><span class="apts">${r.pts} pts</span>` : `<span class="anm">—</span><span class="apts">miss, 0 pts</span>`}</div>
+      <div class="bar"><i style="width:${r.pts}%; background:${t.color}"></i></div>
     </div>`;
   }).join("");
+  let pathCard = "";
+  if (mode === "chapter"){
+    const sx = sectionForChapter(chapterNo);
+    const nodes = Array.from({ length: 9 }, (_, i) => {
+      const n = sx.first + i;
+      const cls = n === chapterNo ? "now" : (campNow.done[n] ? "done" : "");
+      return `<div class="chnode ${cls}">${n === chapterNo ? `<span class="wk">${nephiSVG()}</span>` : ""}<div class="dot"></div><div class="cn">${n}</div></div>`;
+    }).join("");
+    pathCard = `<div class="glass">
+        <p class="secttl">Along the Path</p>
+        <div class="secname">${esc(sx.name.toUpperCase())}</div>
+        <div class="chnodes">${nodes}</div>
+        <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : "No new ground — your best stands"}</div>
+        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:8px;">${chDelta ? chBefore.toLocaleString() + " → " + chAfter.toLocaleString() + " / 31,500" : chAfter.toLocaleString() + " / 31,500"}</div>
+        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
+        <div class="pmeter mini"><i style="width:${Math.min(100, chBefore / 31500 * 100)}%"></i>${chDelta ? `<span class="gain" style="left:${chBefore / 31500 * 100}%; width:${chDelta / 31500 * 100}%"></span>` : ""}${[20, 40, 60, 80].map(p => `<span class="ptick" style="left:${p}%"></span>`).join("")}</div>
+      </div>`;
+  }
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(total * 10)}">
       <div class="px" style="font-size:9px; color:var(--mist);">${mode === "chapter" ? "CHAPTER " + chapterNo + " OF 45 COMPLETE" : mode === "practice" ? "PRACTICE JOURNEY COMPLETE" : "PROMPT COMPLETE"}</div>
       <div class="sumscore">
         <div class="big">${total}</div>
-        <div class="dep">${frame.id === "barges" ? "-" + (total * 10).toLocaleString() + "m" : (total * 10).toLocaleString() + frame.unit}</div>
+        <div class="dep">POINTS</div>
         <div class="kr">${frame.mark}</div>
       </div>
       ${mode === "chapter" && chapterNo % 9 === 0 && chapterNo < 45 ? `<div class="glass" style="text-align:center;">
@@ -20237,20 +20301,13 @@ function renderSummary(){
         <p class="secttl">The Record — further = rarer</p>
         ${logRows}
       </div>
-      ${mode === "chapter" ? `<div class="glass">
-        <p class="secttl">Along the Path</p>
-        <div class="pmeter"><i style="width:${Math.min(100, chBefore / 31500 * 100)}%"></i>${chDelta ? `<span class="gain" style="left:${chBefore / 31500 * 100}%; width:${chDelta / 31500 * 100}%"></span>` : ""}${[20, 40, 60, 80].map(p => `<span class="ptick" style="left:${p}%"></span>`).join("")}</div>
-        <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : "No new ground — your best stands"}</div>
-        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:8px;">${chDelta ? chBefore.toLocaleString() + " → " + chAfter.toLocaleString() + " / 31,500" : chAfter.toLocaleString() + " / 31,500"}</div>
-        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
-      </div>` : ""}
+      ${pathCard}
       <div class="glass">
-        <button class="btn btn-light" id="copyBtn">Copy Result</button>
-        <div class="copied" id="copied"></div>
+        <button class="btn btn-light" id="copyBtn">SHARE YOUR SCORE</button>
         ${mode === "chapter" ? `
         ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>` : ""}
         <button class="btn btn-light px" id="replayBtn" style="font-size:11px;">REPLAY CHAPTER ${chapterNo}</button>
-        <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">CHAPTERS</button>`
+        <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">HOME</button>`
         : mode === "practice" ? `
         <button class="btn chunk" id="againBtn">ANOTHER PRACTICE JOURNEY</button>
         <button class="btn btn-light px" id="allBtn2" style="font-size:11px;">ALL PROMPTS</button>
@@ -20269,11 +20326,15 @@ function renderSummary(){
     </div>`;
   document.getElementById("copyBtn").addEventListener("click", () => {
     const btn = document.getElementById("copyBtn");
-    const done = () => { if (btn) btn.textContent = "Copied ✓"; const c = document.getElementById("copied"); if (c) c.textContent = ""; setTimeout(() => { if (btn) btn.textContent = "Copy Result"; }, 2200); };
     const text = shareText();
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => { if (navigator.share) navigator.share({ text }).catch(() => {}); done(); });
-    else if (navigator.share) navigator.share({ text }).then(done).catch(() => {});
-    else done();
+    const flashCopied = () => { if (btn){ btn.textContent = "COPIED ✓"; setTimeout(() => { btn.textContent = "SHARE YOUR SCORE"; }, 2000); } };
+    const copyFallback = () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(flashCopied).catch(flashCopied);
+      else flashCopied();
+    };
+    if (navigator.share){
+      navigator.share({ title: "Book of Mormillion", text }).catch(err => { if (err && err.name === "AbortError") return; copyFallback(); });
+    } else copyFallback();
   });
   const ag = document.getElementById("againBtn");
   if (ag) ag.addEventListener("click", () => mode === "chapter" ? startChapter(chapterNo + 1) : startPracticeDive());

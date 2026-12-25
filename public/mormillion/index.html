@@ -43,6 +43,11 @@
   .sun{position:absolute; top:34px; right:44px; width:46px; height:46px; background:#FFE066; border-radius:8px; box-shadow:0 0 34px rgba(255,224,102,.8);}
   .cloud{position:absolute; background:#fff; border-radius:6px; opacity:.92;}
   .scene .krill{position:absolute; left:50%; bottom:16px; transform:translateX(-50%); font-size:30px;}
+  .scene .prop{position:absolute; line-height:1; z-index:1;}
+  .bob{animation:bob 2.8s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .hull{position:absolute; width:78px; height:27px; background:#3A2A18; border-radius:6px 6px 42px 42px; box-shadow:inset 0 -6px 0 rgba(0,0,0,.35);}
+  .zonewm .zic{display:block; text-align:center; font-size:42px; transform:rotate(16deg); margin-bottom:10px; opacity:.38;}
   .titleblock{position:absolute; left:0; right:0; bottom:12px; text-align:center; padding:0 58px;}
   .gametitle{color:#FF6B81; font-size:19px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85);}
   .gamesub{margin-top:7px; color:#fff; font-size:8px; line-height:1.7; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
@@ -19712,36 +19717,42 @@ const FRAMES = [
     begin: "BOARD THE BARGE ▼", next: "SINK ON ▼", end: "SURFACE ▲", diveBtn: "DIVE ↓", wait: "sinking", mark: "🔆",
     k: "DEPTH · M", unit: "m", verb: "SINK", neg: true, scene: "sea",
     stops: [[0, "#2E86AB", "#0B3B57"], [1000, "#17607F", "#07293F"], [3000, "#0B3D5C", "#041A30"], [5000, "#062540", "#020F1F"], [7000, "#020C1A", "#000409"]],
+    icons: ["☀️", "🌘", "🌑", "🦑", "🌌"],
     stages: [[0, "THE SUNLIGHT ZONE"], [200, "THE TWILIGHT ZONE"], [1000, "THE MIDNIGHT ZONE"], [4000, "THE ABYSSAL ZONE"], [6000, "THE HADAL ZONE"]],
     landmarks: [[0, "the surface"], [200, "most sunlight stops here"], [332, "deepest scuba dive ever — 332m"], [700, "sperm whales hunt below here"], [1000, "anglerfish territory"], [2000, "the water is 2°C and utterly black"], [3800, "the Titanic rests here — 3,800m"], [6000, "named for Hades. fitting."], [7000, "the trench floor — a perfect dive ends here"]] },
   { id: "path", name: "The Path", tag: "Hold to the rod — 1 Nephi 8",
     begin: "TAKE THE PATH ▼", next: "PRESS FORWARD ▼", end: "ARRIVE ▲", diveBtn: "ONWARD →", wait: "setting out", mark: "🚶",
     k: "THE PATH · STEPS", unit: " steps", verb: "FORWARD", neg: false, scene: "path",
     stops: [[0, "#3E5A74", "#1D2F42"], [200, "#4A6B8A", "#24384E"], [1000, "#5A6B78", "#2E3B47"], [4000, "#6B7683", "#39424E"], [6000, "#7A6A4F", "#4A3B28"], [7000, "#8A6D3B", "#5C4520"]],
+    icons: ["🌾", "🛤️", "🌫️", "🌊", "🌳"],
     stages: [[0, "THE TRAILHEAD"], [200, "THE ROD OF IRON"], [1000, "THE MIST OF DARKNESS"], [4000, "THE RIVER"], [6000, "THE TREE OF LIFE"]],
     landmarks: [[0, "a large and spacious field"], [200, "the rod of iron runs beside the path"], [700, "the mist begins to close in"], [1000, "multitudes feeling their way toward the tree"], [2000, "the great and spacious building stands across the river"], [3800, "almost through the mist"], [4000, "the head of the fountain"], [6000, "the tree — its fruit most sweet"], [7000, "the fruit, desirable above all other fruit"]] },
   { id: "voyage", name: "Lehi's Voyage", tag: "Toward the promised land — 1 Nephi",
     begin: "SET SAIL ▼", next: "SAIL ON ▼", end: "ARRIVE ▲", diveBtn: "SAIL →", wait: "casting off", mark: "🧭",
     k: "SAILED · MI", unit: " mi", verb: "SAIL", neg: false, scene: "sea",
     stops: [[0, "#C98F4A", "#7A4A21"], [200, "#B87A3A", "#6B3E1C"], [1000, "#3E7A8C", "#1D4A5C"], [3000, "#2E86AB", "#0B3B57"], [5000, "#17607F", "#07293F"], [7000, "#2E7A5C", "#0F3B2A"]],
+    icons: ["🏜️", "🌊", "🧭", "⛰️", "⛈️", "🌴"],
     stages: [[0, "THE WILDERNESS"], [200, "THE RED SEA"], [1000, "NAHOM"], [3000, "BOUNTIFUL"], [5000, "THE GREAT DEEP"], [6500, "THE PROMISED LAND"]],
     landmarks: [[0, "the valley of Lemuel"], [200, "crossing the Red Sea"], [700, "the river Laman, in the valley"], [1000, "Nahom — Ishmael is buried here"], [2000, "eight years in the wilderness"], [3000, "Bountiful — the mountain of the Lord"], [4200, "the ship is launched upon Irreantum"], [5000, "driven back upon the waters"], [5800, "the tempest — four days, nearly swallowed up"], [6500, "land in sight"], [7000, "the promised land"]] },
   { id: "zarahemla", name: "Journey to Zarahemla", tag: "Out of bondage — Mosiah 24",
     begin: "SET OUT ▼", next: "MARCH ON ▼", end: "ARRIVE ▲", diveBtn: "MARCH →", wait: "setting out", mark: "🗺️",
     k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "hills",
     stops: [[0, "#5C4A2E", "#33270F"], [1500, "#4A5C2E", "#26330F"], [3500, "#2E5C46", "#123324"], [5500, "#2E6B5C", "#123B33"], [7000, "#8A6D3B", "#4A3814"]],
+    icons: ["🏛️", "🏜️", "🌾", "🌄", "🏠"],
     stages: [[0, "THE LAND OF NEPHI"], [1500, "THE WILDERNESS"], [3500, "THE LAND OF HELAM"], [5500, "THE VALLEY OF ALMA"], [6500, "ZARAHEMLA"]],
     landmarks: [[0, "out of the land of Nephi"], [800, "eight days in the wilderness"], [1500, "the land of Helam — exceeding fair and delightsome"], [3000, "in bondage to Amulon"], [4200, "the Lord did soften their hearts"], [5000, "they departed in the night"], [5800, "the valley of Alma — one day's journey"], [6500, "twelve days to Zarahemla"], [7000, "Zarahemla — they are home"]] },
   { id: "march", name: "The March of the Two Thousand", tag: "Not one soul did perish — Alma 57",
     begin: "JOIN THE MARCH ▼", next: "MARCH ON ▼", end: "RETURN HOME ▲", diveBtn: "MARCH →", wait: "mustering", mark: "🛡️",
     k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "desert",
     stops: [[0, "#B87A3A", "#6B3E1C"], [1500, "#A85A32", "#5C2E18"], [3500, "#8A4A2E", "#472414"], [5500, "#6B4A3A", "#33241C"], [7000, "#8A6D3B", "#4A3814"]],
+    icons: ["🏡", "🏜️", "⚔️", "🏳️", "🛡️", "🏰"],
     stages: [[0, "JERSHON"], [1500, "THE WILDERNESS"], [3000, "JUDEA"], [4500, "ANTIPARAH"], [5800, "CUMENI"], [6500, "MANTI"]],
     landmarks: [[0, "two thousand stripling sons take up arms"], [800, "their mothers taught them — they did not doubt"], [1500, "exceedingly valiant for courage and strength"], [3000, "Judea is retaken"], [4500, "Antiparah surrenders its arms"], [5800, "Cumeni falls — and provisions run low"], [6500, "the city of Manti is taken"], [7000, "two thousand marched — not one soul was lost"]] },
   { id: "mission", name: "The Mission to the Lamanites", tag: "Ammon's mission — Alma 17",
     begin: "SET OUT ▼", next: "JOURNEY ON ▼", end: "RETURN ▲", diveBtn: "JOURNEY →", wait: "setting out", mark: "🐴",
     k: "JOURNEYED · MI", unit: " mi", verb: "JOURNEY", neg: false, scene: "desert",
     stops: [[0, "#8A6D3B", "#4A3814"], [1500, "#B87A3A", "#6B3E1C"], [3000, "#C98F4A", "#7A4A21"], [5000, "#7A8A4A", "#3E4A21"], [7000, "#C9A44A", "#7A5A1E"]],
+    icons: ["🏛️", "🏜️", "👑", "⛓️", "🌾", "🏠"],
     stages: [[0, "ZARAHEMLA"], [1200, "THE WILDERNESS"], [2400, "THE LAND OF ISHMAEL"], [4800, "MIDDONI"], [6000, "JERSHON"], [6700, "ZARAHEMLA"]],
     landmarks: [[0, "Ammon blesses his brothers, and they part ways"], [900, "bound and carried before King Lamoni"], [1800, "Lamoni offers him a daughter — Ammon asks only to be his servant"], [2800, "the flocks scatter at the waters of Sebus"], [3600, "the arms are carried in to the king — not one sheep was lost"], [4500, "Lamoni marvels — he takes Ammon for the Great Spirit"], [5400, "Lamoni falls to the earth as if dead"], [6100, "the queen rises blessing Jesus — Abish gathers the people"], [6600, "Ammon frees Aaron from prison at Middoni"], [7000, "he meets his brothers returning — his joy overthrows him"]] }
 ];
@@ -19790,6 +19801,8 @@ function oceanBG(v){
 }
 function stageFor(f, v){ let s = f.stages[0][1]; for (const [m, t] of f.stages) if (v >= m) s = t; return s; }
 function zoneFor(d){ return stageFor(frame, d); }
+function stageIdxFor(f, v){ let s = 0; f.stages.forEach(([m], i) => { if (v >= m) s = i; }); return s; }
+function zonewmHTML(depth){ const ic = frame.icons ? frame.icons[stageIdxFor(frame, depth)] : ""; return `<div class="zonewm px">${ic ? `<span class="zic">${ic}</span>` : ""}${zoneFor(depth)}</div>`; }
 function landmarkF(f, v){ let s = f.landmarks[0][1]; for (const [m, t] of f.landmarks) if (v >= m) s = t; return s; }
 function landmarkFor(d){ return landmarkF(frame, d); }
 function rulerHTML(depthM){
@@ -19806,7 +19819,9 @@ function sceneHTML(ed){
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
-      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:34px;">🌳</div>
+      <div class="cloud" style="bottom:70px; left:70px; width:120px; height:16px; opacity:.45;"></div>
+      <div class="prop bob" style="left:18px; bottom:15px; font-size:30px;">🚶</div>
+      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:36px;">🌳</div>
     </div>`;
   if (frame.scene === "desert") return `
     <div class="scene" style="background:linear-gradient(#C98F4A 0%, #A8763A 52%, #7A5A2E 52.2%, #7A5A2E 74%, #4A3814 74.2%);">
@@ -19814,7 +19829,11 @@ function sceneHTML(ed){
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
-      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:30px;">${frame.id === "mission" ? "🐴" : "🌵"}</div>
+      ${frame.id === "mission"
+        ? `<div class="prop" style="left:16px; bottom:16px; font-size:21px;">🐑🐑</div>
+           <div class="prop bob" style="right:16px; bottom:14px; font-size:32px;">🐴</div>`
+        : `<div class="prop" style="left:16px; bottom:16px; font-size:19px;">🛡️🛡️</div>
+           <div class="prop" style="right:16px; bottom:14px; font-size:32px;">🌵</div>`}
     </div>`;
   if (frame.scene === "hills") return `
     <div class="scene" style="background:linear-gradient(#8A7A4A 0%, #6B7A3A 52%, #4A5C2E 52.2%, #4A5C2E 74%, #26330F 74.2%);">
@@ -19822,7 +19841,8 @@ function sceneHTML(ed){
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
-      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:30px;">⛰️</div>
+      <div class="prop" style="left:18px; bottom:15px; font-size:24px;">🌾</div>
+      <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:32px;">⛰️</div>
     </div>`;
   return `
     <div class="scene">
@@ -19831,7 +19851,13 @@ function sceneHTML(ed){
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       <div class="cloud" style="top:20px; left:220px; width:58px; height:17px;"></div>
       ${tb}
-      <div class="krill" style="left:16px; bottom:14px; transform:none; font-size:28px;">${frame.id === "voyage" ? "⛵" : "🔆"}</div>
+      ${frame.id === "voyage"
+        ? `<div class="prop bob" style="left:18px; bottom:14px; font-size:36px;">⛵</div>
+           <div class="prop" style="right:18px; bottom:16px; font-size:24px;">🌊</div>`
+        : `<div class="hull" style="left:22px; bottom:15px;"></div>
+           <div class="prop bob" style="left:46px; bottom:46px; font-size:29px;">🔆</div>
+           <div class="prop" style="right:20px; bottom:18px; font-size:20px;">🫧</div>
+           <div class="prop" style="right:44px; bottom:38px; font-size:14px;">🫧</div>`}
     </div>`;
 }
 const BEARING_BANDS = [
@@ -19937,7 +19963,7 @@ function renderPrompt(){
   const depth = totalPts() * 10;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(depth)}">
-      <div class="zonewm px">${zoneFor(depth)}</div>
+      ${zonewmHTML(depth)}
       ${rulerHTML(depth)}
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
       ${topbarHTML(depth)}
@@ -20055,7 +20081,7 @@ function renderReveal(){
   const last = qi >= runPrompts.length - 1;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(newDepth)}">
-      <div class="zonewm px">${zoneFor(newDepth)}</div>
+      ${zonewmHTML(newDepth)}
       ${rulerHTML(oldDepth)}
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
       ${topbarHTML(oldDepth)}
@@ -20065,7 +20091,7 @@ function renderReveal(){
       </div>
       <div class="revealinfo" id="revealInfo" style="visibility:hidden;">
         ${r.canon ? `
-          <div class="ic">${t.icon}</div>
+          <div class="ic">${r.pts === 100 ? "✨ " + t.icon + " ✨" : t.icon}</div>
           <div class="tn">${t.name}</div>
           <div class="ans">&ldquo;${esc(r.canon)}&rdquo;</div>
           <div class="pts">+${r.pts} PTS · ${frame.verb} ${(r.pts * 10).toLocaleString()}${frame.unit.toUpperCase()}</div>

@@ -370,11 +370,11 @@ function pickPrompts(rand){
   return idx.slice(0, 7);
 }
 function bearingFor(t){
-  if (t >= 450) return "One in a Mormillion. Journey's end. Absurd.";
-  if (t >= 351) return "Deep in the Record. Seriously deep in the record.";
-  if (t >= 251) return "Through the Mist. Further than most get. Nice.";
-  if (t >= 151) return "On the Path. Holding on. Keep pressing forward.";
-  return "First Steps. Plenty of journey left in front of you.";
+  if (t >= 450) return "You prospered in the land. One in a Mormillion.";
+  if (t >= 351) return "You prosper in the land — nearly there.";
+  if (t >= 251) return "The land yields its increase. Through the mist.";
+  if (t >= 151) return "On the path. The land begins to yield.";
+  return "Still in the wilderness. The land is before you.";
 }
 /* ================= STATE ================= */
 let mode = "daily", endlessNo = 0;
@@ -480,11 +480,11 @@ function sceneHTML(ed){
     </div>`;
 }
 const BEARING_BANDS = [
-  [0, 150, "First Steps. Plenty of journey left in front of you."],
-  [151, 250, "On the Path. Holding on. Keep pressing forward."],
-  [251, 350, "Through the Mist. Further than most get. Nice."],
-  [351, 449, "Deep in the Record. Seriously deep in the record."],
-  [450, 700, "One in a Mormillion. Journey's end. Absurd."]
+  [0, 150, "Still in the wilderness. The land is before you."],
+  [151, 250, "On the path. The land begins to yield."],
+  [251, 350, "The land yields its increase. Through the mist."],
+  [351, 449, "You prosper in the land — nearly there."],
+  [450, 700, "You prospered in the land. One in a Mormillion."]
 ];
 function topbarHTML(depthM){
   const squares = runPrompts.map((_, i) => {

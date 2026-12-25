@@ -156,13 +156,11 @@
   .logrow:first-of-type{border-top:none;}
   .logrow .q{font-size:13px; font-weight:700; color:#B9CFDD;}
   .logrow .barwrap{display:flex; align-items:center; gap:10px; margin-top:5px;}
-  .logrow .bar{flex:1; height:9px; border-radius:999px; background:rgba(255,255,255,.10); overflow:hidden;}
-  .logrow .bar i{display:block; height:100%; border-radius:999px;}
-  .logrow .a{font-size:13.5px; font-weight:800; min-width:104px; text-align:right; color:#fff;}
-  .logrow .a small{display:block; font-size:11.5px; color:var(--mist); font-weight:700;}
-  .logscale{display:flex; justify-content:space-between; font-size:9.5px; color:#A9C2D4; font-weight:800; margin-top:2px;}
-  .bearrow{font-size:14.5px; font-weight:700; color:#B9CFDD; padding:6px 0; line-height:1.45;}
-  .bearrow.hit{color:var(--yellow); font-weight:900;}
+  .logrow .bar{flex:1; height:14px; border-radius:3px; background:#0A1B2A; overflow:hidden;}
+  .logrow .bar i{display:block; height:100%; border-radius:3px;}
+  .logrow .a{font-family:"Press Start 2P", ui-monospace, monospace; font-size:11px; line-height:1.7; min-width:118px; text-align:right; color:#fff;}
+  .logrow .a small{display:block; font-size:8px; line-height:1.9; color:var(--mist);}
+  .pmeter .gain{position:absolute; top:0; bottom:0; background:#FFD23F;}
   .copied{color:#34D399; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
   .btn-light{background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.18);}
 </style>
@@ -172,16 +170,16 @@
 <script>
 "use strict";
 /* ================= TIERS =================
-   Points are fixed per tier. The 15-point tier is Great & Spacious:
+   Points are fixed per tier. The 15-point tier is Sunday School:
    the go-to "obscure" pick that isn't actually obscure. It only
    exists on prompts that have a flagged trap answer. */
 const TIERS = [
   { pts: 100, name: "One in a Mormillion", icon: "🌟", color: "#D9A441", emoji: "🌟" },
-  { pts: 85,  name: "Scriptorian", icon: "📜", color: "#E06426", emoji: "📜", flav: "You read the appendix. And the footnotes to the appendix." },
+  { pts: 85,  name: "Apostolic", icon: "🕊️", color: "#E06426", emoji: "🕊️", flav: "A deep pull — few ever get here." },
   { pts: 60,  name: "Institute",  icon: "🎓", color: "#8E5EA2", emoji: "🎓", flav: "Deep in the footnotes. Nice pull." },
   { pts: 30,  name: "Seminary",   icon: "🌅", color: "#35B6FF", emoji: "🌅", flav: "Solid. Up before dawn for this one." },
-  { pts: 15,  name: "Great & Spacious", icon: "🏢", color: "#E5537A", emoji: "🏢", flav: "The pick that feels clever. The building is full of them." },
-  { pts: 10,  name: "Sunday School", icon: "📖", color: "#7FB3D5", emoji: "📖", flav: "The answer everyone gives in class." },
+  { pts: 15,  name: "Sunday School", icon: "📖", color: "#E5537A", emoji: "📖", flav: "The answer everyone gives in class." },
+  { pts: 10,  name: "Primary", icon: "🧒", color: "#7FB3D5", emoji: "🧒", flav: "The first one everyone learns." },
   { pts: 0,   name: "Miss",       icon: "⬛", color: "#64748B", emoji: "⬛" }
 ];
 function tierFor(pts){ return TIERS.find(t => t.pts === pts) || TIERS[TIERS.length - 1]; }
@@ -19715,13 +19713,6 @@ function campaign(){ return store.get("campaign", { done: {} }); }
 function campaignTotal(c){ return Object.values(c.done).reduce((s, v) => s + v, 0); }
 function nextChapter(c){ for (let n = 1; n <= 45; n++) if (!c.done[n]) return n; return 46; }
 let chapterNo = 0;
-function bearingFor(t){
-  if (t >= 450) return "You prospered in the land";
-  if (t >= 351) return "Liahona pointers guide you";
-  if (t >= 251) return "You're heeding not the Great & Spacious";
-  if (t >= 151) return "You're on the straight and narrow";
-  return "You're in the wilderness";
-}
 /* ================= STATE ================= */
 let mode = "daily", endlessNo = 0;
 let runPrompts = [], qi = 0, results = [];
@@ -19754,7 +19745,7 @@ const FRAMES = [
     stages: [[0, "TOWER OF BABEL"], [200, "WILDERNESS"], [1000, "SEASHORE"], [3000, "SEEKING LIGHT"], [5000, "IN THE BARGES"], [6500, "PROMISED LAND"]],
     landmarks: [[0, "the tower — languages are confounded"], [200, "into the wilderness, led by the Lord"], [1000, "the seashore — they call it Moriancumer"], [2000, "the brother of Jared prays — the stones are prepared"], [3000, "the Lord touches the stones, and they shine"], [5000, "buried in the deep — driven by a furious wind"], [6500, "the barges come to rest"], [7000, "the promised land — they sing praises to the Lord"]] },
   { id: "path", name: "The Straight and Narrow Path", tag: "Hold to the rod — 1 Nephi 8",
-    begin: "TAKE THE PATH ▼", next: "PRESS FORWARD ▼", end: "ARRIVE ▲", diveBtn: "ONWARD →", wait: "setting out", mark: "🚶",
+    begin: "PRESS FORWARD ▼", next: "PRESS FORWARD ▼", end: "ARRIVE ▲", diveBtn: "ONWARD →", wait: "setting out", mark: "🚶",
     k: "THE PATH · STEPS", unit: " steps", verb: "FORWARD", neg: false, scene: "path",
     stops: [[0, "#3E5A74", "#1D2F42"], [200, "#4A6B8A", "#24384E"], [1000, "#5A6B78", "#2E3B47"], [4000, "#6B7683", "#39424E"], [6000, "#7A6A4F", "#4A3B28"], [7000, "#8A6D3B", "#5C4520"]],
     icons: ["🚪", "🌫️", "🌊", "🦯", "🌳"],
@@ -19806,6 +19797,8 @@ function prosperStanding(total){
   if (total >= 6751) return "You're on the straight and narrow";
   return "You're in the wilderness";
 }
+const STANDINGS = ["You're in the wilderness", "You're on the straight and narrow", "You're heeding not the Great & Spacious", "Liahona pointers guide you", "You prospered in the land"];
+function standingRank(t){ return STANDINGS.indexOf(prosperStanding(t)); }
 function meterHTML(total){
   const ticks = [20, 40, 60, 80].map(p => `<span class="ptick" style="left:${p}%"></span>`).join("");
   return `<div class="pmeter"><i style="width:${Math.min(100, total / 31500 * 100)}%"></i>${ticks}</div>
@@ -19890,13 +19883,6 @@ function sceneHTML(ed){
            <div class="prop" style="right:44px; bottom:38px; font-size:14px;">🫧</div>`}
     </div>`;
 }
-const BEARING_BANDS = [
-  [0, 150, "You're in the wilderness"],
-  [151, 250, "You're on the straight and narrow"],
-  [251, 350, "You're heeding not the Great & Spacious"],
-  [351, 449, "Liahona pointers guide you"],
-  [450, 700, "You prospered in the land"]
-];
 function topbarHTML(depthM){
   const squares = runPrompts.map((_, i) => {
     const r = results[i];
@@ -20206,7 +20192,12 @@ function shareText(){
 function renderSummary(){
   stopClocks(); phase = "idle";
   const total = totalPts();
+  let chBefore = 0, chDelta = 0, chAfter = 0;
   if (mode === "chapter"){
+    const prevBest = (campaign().done[chapterNo] || 0);
+    chBefore = campaignTotal(campaign());
+    chDelta = Math.max(0, total - prevBest);
+    chAfter = chBefore + chDelta;
     const c = campaign();
     c.done[chapterNo] = Math.max(c.done[chapterNo] || 0, total);
     store.set("campaign", c);
@@ -20222,7 +20213,7 @@ function renderSummary(){
       <div class="q">${esc(PROMPTS[r.pi].q)}</div>
       <div class="barwrap">
         <div class="bar"><i style="width:${r.pts}%; background:${t.color}"></i></div>
-        <div class="a">${r.canon ? esc(r.canon) : "—"}<small>${r.canon ? r.pts + " pts" : "miss, 0 pts"}</small></div>
+        <div class="a">${r.canon ? t.icon + " " + esc(r.canon) : "—"}<small>${r.canon ? r.pts + " pts" : "miss, 0 pts"}</small></div>
       </div>
     </div>`;
   }).join("");
@@ -20245,12 +20236,14 @@ function renderSummary(){
       <div class="glass">
         <p class="secttl">The Record — further = rarer</p>
         ${logRows}
-        <div class="logscale"><span>0</span><span>${frame.neg ? "-25" : "25"}</span><span>${frame.neg ? "-50" : "50"}</span><span>${frame.neg ? "-75" : "75"}</span><span>${frame.neg ? "-100" : "100"}</span></div>
       </div>
-      <div class="glass">
-        <p class="secttl">Where You Stand</p>
-        ${BEARING_BANDS.map(([lo, hi, text]) => `<div class="bearrow${total >= lo && total <= hi ? " hit" : ""}">${hi === 700 ? "450+" : lo + "–" + hi} · ${text}</div>`).join("")}
-      </div>
+      ${mode === "chapter" ? `<div class="glass">
+        <p class="secttl">Along the Path</p>
+        <div class="pmeter"><i style="width:${Math.min(100, chBefore / 31500 * 100)}%"></i>${chDelta ? `<span class="gain" style="left:${chBefore / 31500 * 100}%; width:${chDelta / 31500 * 100}%"></span>` : ""}${[20, 40, 60, 80].map(p => `<span class="ptick" style="left:${p}%"></span>`).join("")}</div>
+        <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : "No new ground — your best stands"}</div>
+        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:8px;">${chDelta ? chBefore.toLocaleString() + " → " + chAfter.toLocaleString() + " / 31,500" : chAfter.toLocaleString() + " / 31,500"}</div>
+        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
+      </div>` : ""}
       <div class="glass">
         <button class="btn btn-light" id="copyBtn">Copy Result</button>
         <div class="copied" id="copied"></div>

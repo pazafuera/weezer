@@ -42,7 +42,7 @@
   .glass{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.10); border-radius:16px; padding:18px; margin-top:14px;}
   .secttl{font-size:9px; letter-spacing:.1em; color:var(--mist); text-transform:uppercase; margin:0 0 10px; line-height:2; font-family:"Press Start 2P", ui-monospace, monospace;}
   /* start scene */
-  .scene{height:290px; position:relative; overflow:hidden; border-radius:0 0 20px 20px;
+  .scene{height:218px; position:relative; overflow:hidden; border-radius:0 0 20px 20px;
     background:linear-gradient(#8ED8EE 0%, #6FC6E4 52%, #2E86AB 52.2%, #2E86AB 74%, #0B3B57 74.2%);}
   .sun{position:absolute; top:34px; right:44px; width:46px; height:46px; background:#FFE066; border-radius:8px; box-shadow:0 0 34px rgba(255,224,102,.8);}
   .cloud{position:absolute; background:#fff; border-radius:6px; opacity:.92;}
@@ -52,8 +52,8 @@
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
   .hull{position:absolute; width:78px; height:27px; background:#3A2A18; border-radius:6px 6px 42px 42px; box-shadow:inset 0 -6px 0 rgba(0,0,0,.35);}
   .zonewm .zic{display:block; text-align:center; font-size:42px; transform:rotate(16deg); margin-bottom:10px; opacity:.38;}
-  .titleblock{position:absolute; left:0; right:0; bottom:12px; text-align:center; padding:0 58px;}
-  .gametitle{color:#FF6B81; font-size:19px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85);}
+  .titleblock{position:absolute; left:0; right:0; bottom:9px; text-align:center; padding:0 58px;}
+  .gametitle{color:#FF6B81; font-size:17px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85);}
   .gamesub{margin-top:7px; color:#fff; font-size:8px; line-height:1.7; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
   .panel{padding:18px 16px 8px; background:#020C1A; color:#fff;}
   details.howto summary{cursor:pointer; font-weight:900; font-size:10px; letter-spacing:.08em; list-style:none; color:var(--teal); font-family:"Press Start 2P", ui-monospace, monospace;}
@@ -190,6 +190,23 @@
   .pmeter.mini{height:8px; margin:12px 0 2px;}
   .pmeter .gain{position:absolute; top:0; bottom:0; background:#FFD23F;}
   .copied{color:#34D399; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
+  /* how to play screen */
+  .hrow{display:flex; gap:12px; align-items:flex-start; margin-top:18px;}
+  .hrow .ic{font-size:22px; line-height:1.25; flex:0 0 32px; text-align:center;}
+  .hrow .tx{font-size:14.5px; font-weight:700; line-height:1.55; color:#E7F1F7; padding-top:3px;}
+  .example{background:var(--paper); color:var(--ink); border-radius:14px; padding:16px 16px 8px; margin-top:24px; box-shadow:0 12px 26px rgba(0,0,0,.4);}
+  .example .eq{font-size:11px; line-height:1.7; font-family:"Press Start 2P", ui-monospace, monospace; color:#0A2A3F; text-align:center;}
+  .example .erow{display:flex; align-items:center; gap:8px; margin-top:12px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .example .enm{font-size:12px;}
+  .example .epts{margin-left:auto; font-size:9px; white-space:nowrap;}
+  /* home hamburger menu */
+  .ham{position:absolute; top:12px; right:12px; z-index:30; font-size:15px;}
+  .homemenu{position:absolute; top:52px; right:12px; z-index:30; min-width:216px; background:#0A1B2A; border:1px solid rgba(255,255,255,.20); border-radius:12px; box-shadow:0 14px 30px rgba(0,0,0,.5); padding:6px; display:none;}
+  .homemenu button{display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; border-bottom:1px dashed rgba(255,255,255,.12); color:#fff; font:inherit; font-size:14.5px; font-weight:800; text-align:left; padding:13px 12px; cursor:pointer;}
+  .homemenu button:last-child{border-bottom:none;}
+  /* collapsible journey sections */
+  .sechead{cursor:pointer;}
+  .sechead .chev{color:var(--teal); font-size:11px;}
   .btn-light{background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.18);}
 </style>
 </head>
@@ -20013,6 +20030,7 @@ function topbarHTML(depthM){
   </div>`;
 }
 /* ================= START ================= */
+let journeyOpenSecs = null;
 function startScreen(){
   stopClocks(); phase = "idle";
   const camp = campaign();
@@ -20024,6 +20042,7 @@ function startScreen(){
   const sec = sectionForChapter(Math.min(nxt, 45));
   const secIdx = SECTIONS.indexOf(sec);
   const best = doneCount ? Math.max(...Object.values(camp.done)) : 0;
+  if (journeyOpenSecs === null) journeyOpenSecs = new Set([complete ? SECTIONS.length - 1 : secIdx]);
   const sectionsHTML = SECTIONS.map((sx, si) => {
     const cells = CHAPTERS.slice(sx.first - 1, sx.first + 8).map((_, i) => {
       const n = sx.first + i, d = camp.done[n];
@@ -20032,17 +20051,26 @@ function startScreen(){
       return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
     }).join("");
     const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
-    return `<p class="secttl" style="margin-top:${si ? 16 : 10}px; margin-bottom:2px;">${esc(sx.name)}</p><p style="font-size:11px; font-weight:700; color:#A9C2D4; margin:0 0 8px;">${sc} of 9 chapters</p><div class="chgrid">${cells}</div>`;
+    const open = journeyOpenSecs.has(si);
+    return `<div class="sechead" data-sec="${si}" style="margin-top:${si ? 16 : 10}px;"><p class="secttl" style="margin:0 0 2px;">${esc(sx.name)} <span class="chev">${open ? "▾" : "▸"}</span></p><p style="font-size:11px; font-weight:700; color:#A9C2D4; margin:0;">${sc} of 9 chapters</p></div><div class="chgrid" id="chgrid-${si}" style="margin-top:8px;${open ? "" : " display:none;"}">${cells}</div>`;
   }).join("");
   try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
     <div class="screen-scroll">
+    <div style="position:relative;">
     ${sceneHTML(complete ? 45 : nxt)}
+    <button class="x-btn ham" id="hamBtn" aria-label="Menu">☰</button>
+    <div class="homemenu" id="homeMenu">
+      <button id="miGroups">👥 Groups</button>
+      <button id="miBoard">🏆 Leaderboard</button>
+      <button id="miHowto">❓ How to Play</button>
+    </div>
+    </div>
     <div class="panel">
-      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2; margin-bottom:10px;">${complete ? "THE JOURNEY IS COMPLETE" : `SECTION ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#A9C2D4;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
+      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2; margin-bottom:10px;">${complete ? "THE JOURNEY IS COMPLETE" : `BOOK ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#A9C2D4;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
       ${complete
         ? `<button class="btn chunk" disabled style="font-size:11px;">YOU PROSPERED IN THE LAND ✓</button>`
-        : `<button class="btn chunk" id="chapBtn">${frame.begin}</button>`}
+        : `<button class="btn chunk" id="chapBtn">PLAY CHAPTER ${nxt}</button>`}
       <div class="prosper-home">
         <p class="secttl">Prospering in the Land</p>
         <p class="prosper-sub">Your overall progress</p>
@@ -20051,19 +20079,6 @@ function startScreen(){
       <div class="glass">
         <p class="secttl">The Journey</p>
         ${sectionsHTML}
-      </div>
-      <button class="btn btn-light px" id="groupsBtn" style="font-size:11px; margin-top:12px;">GROUPS · PLAY WITH FRIENDS</button>
-      <button class="btn btn-light px" id="lbBtn" style="font-size:11px; margin-top:10px;">LEADERBOARD · EVERYONE</button>
-      <div class="glass">
-        <details class="howto">
-          <summary>▸ HOW TO PLAY</summary>
-          <p>5 SECTIONS · 45 CHAPTERS. 7 PROMPTS EACH. NO REPEATS.<br>
-          25 SECONDS TO NAME ONE THING.<br>
-          RARE ANSWERS TRAVEL FURTHER. OBVIOUS ONES STAY HOME.<br>
-          THE PICK THAT FEELS CLEVER? THE BUILDING IS FULL OF THEM.<br>
-          PLAY AT YOUR OWN PACE — CHAPTERS UNLOCK AS YOU GO.<br>
-          FINISH ALL 45 AND PROSPER IN THE LAND.</p>
-        </details>
       </div>
       ${doneCount ? `<div class="logbook">
         <div class="cell"><div class="v">${doneCount}</div><div class="k">Chapters</div></div>
@@ -20076,10 +20091,48 @@ function startScreen(){
     </div>`;
   const cb = document.getElementById("chapBtn");
   if (cb) cb.addEventListener("click", () => startChapter(nxt));
-  document.getElementById("groupsBtn").addEventListener("click", () => groupsScreen());
-  document.getElementById("lbBtn").addEventListener("click", () => globalBoard());
+  const ham = document.getElementById("hamBtn"), hmenu = document.getElementById("homeMenu");
+  if (ham && hmenu){
+    const closeMenu = () => { hmenu.style.display = "none"; document.removeEventListener("click", outside); };
+    const outside = (e) => { if (!hmenu.contains(e.target) && !ham.contains(e.target)) closeMenu(); };
+    ham.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (hmenu.style.display === "block") closeMenu();
+      else { hmenu.style.display = "block"; document.addEventListener("click", outside); }
+    });
+    document.getElementById("miGroups").addEventListener("click", () => groupsScreen());
+    document.getElementById("miBoard").addEventListener("click", () => globalBoard());
+    document.getElementById("miHowto").addEventListener("click", () => howToScreen(false));
+  }
+  $app.querySelectorAll(".sechead").forEach(h => h.addEventListener("click", () => {
+    const si = Number(h.getAttribute("data-sec"));
+    const g = document.getElementById("chgrid-" + si), ch = h.querySelector(".chev");
+    if (journeyOpenSecs.has(si)){ journeyOpenSecs.delete(si); if (g) g.style.display = "none"; if (ch) ch.textContent = "▸"; }
+    else { journeyOpenSecs.add(si); if (g) g.style.display = ""; if (ch) ch.textContent = "▾"; }
+  }));
   $app.querySelectorAll("[data-ch]").forEach(el =>
     el.addEventListener("click", () => startChapter(Number(el.getAttribute("data-ch")))));
+}
+function howToScreen(first){
+  stopClocks(); phase = "idle";
+  try{ document.body.style.background = "#020C1A"; }catch(e){}
+  $app.innerHTML = `
+    <div class="screen-scroll">
+    <div class="panel" style="padding-top:36px;">
+      <div class="px" style="font-size:17px; text-align:center; line-height:1.6;">HOW TO PLAY</div>
+      <div class="hrow"><div class="ic">⌨️</div><div class="tx">Type one answer for each prompt. 7 prompts, 25 seconds each.</div></div>
+      <div class="hrow"><div class="ic">⏱️</div><div class="tx">When time runs out, whatever you've typed counts.</div></div>
+      <div class="hrow"><div class="ic">💎</div><div class="tx">Rarer answers score more. The obvious answer is worth 10 — the one nobody thinks of is worth 100.</div></div>
+      <div class="hrow"><div class="ic">🚶</div><div class="tx">Points move you along the path. Finish all 45 chapters to prosper in the land.</div></div>
+      <div class="example">
+        <div class="eq">Name a Book of Mormon prophet</div>
+        <div class="erow"><span class="enm" style="color:#5B7A8C;">Nephi</span><span class="epts" style="color:#5B7A8C;">10 PTS</span></div>
+        <div class="erow"><span class="enm" style="color:#8A6D1F;">Omni</span><span class="epts" style="color:#8A6D1F;">85 PTS</span></div>
+      </div>
+      <button class="btn chunk" id="howtoGo" style="margin-top:26px;">${first ? "LET'S GO" : "GOT IT"}</button>
+    </div>
+    </div>`;
+  document.getElementById("howtoGo").addEventListener("click", () => { store.set("howto_seen", true); startScreen(); });
 }
 function startChapter(n){
   stopClocks();
@@ -20370,7 +20423,7 @@ function renderSummary(){
         <div class="kr">${frame.mark}</div>
       </div>
       ${mode === "chapter" && chapterNo % 9 === 0 && chapterNo < 45 ? `<div class="glass" style="text-align:center;">
-        <div class="px" style="font-size:12px; line-height:1.7; color:var(--gold);">SECTION COMPLETE</div>
+        <div class="px" style="font-size:12px; line-height:1.7; color:var(--gold);">BOOK COMPLETE</div>
         <p style="font-weight:800; color:#D7E6EF; margin:8px 0 0;">${esc(sectionForChapter(chapterNo).name)} — finished. ${esc(sectionForChapter(chapterNo + 1).name)} lies ahead.</p>
       </div>` : ""}
       ${journeyDone ? `<div class="glass" style="text-align:center;">
@@ -20679,6 +20732,7 @@ function testHome(){
 const bootQs = new URLSearchParams(location.search);
 if (bootQs.has("test")){ testMode = true; testHome(); }
 else if (bootQs.get("join")){ pendingJoin = String(bootQs.get("join")).toUpperCase().slice(0, 8); groupsScreen(); }
+else if (!store.get("howto_seen", false)) howToScreen(true);
 else startScreen();
 </script>
 </body>

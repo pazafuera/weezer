@@ -395,9 +395,37 @@ function hexLerp(a, b, t){
   const pb = [1, 3, 5].map(i => parseInt(b.substr(i, 2), 16));
   return "#" + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("");
 }
-function oceanBG(depthM){
-  const stops = [[0, "#2E86AB", "#0B3B57"], [1000, "#17607F", "#07293F"], [3000, "#0B3D5C", "#041A30"], [5000, "#062540", "#020F1F"], [7000, "#020C1A", "#000409"]];
-  const d = Math.max(0, Math.min(7000, depthM));
+/* ================= FRAMES =================
+   Same Krillion mechanics every day; the world rotates.
+   Frame order is fixed, so Dive #1 is always the Barges,
+   #2 the Path, #3 the Voyage, #4 Zarahemla, then it repeats. */
+const FRAMES = [
+  { id: "barges", name: "The Barges", tag: "Buried in the deep — Ether 6",
+    k: "DEPTH · M", unit: "m", verb: "SINK", neg: true, scene: "sea",
+    stops: [[0, "#2E86AB", "#0B3B57"], [1000, "#17607F", "#07293F"], [3000, "#0B3D5C", "#041A30"], [5000, "#062540", "#020F1F"], [7000, "#020C1A", "#000409"]],
+    stages: [[0, "THE SUNLIGHT ZONE"], [200, "THE TWILIGHT ZONE"], [1000, "THE MIDNIGHT ZONE"], [4000, "THE ABYSSAL ZONE"], [6000, "THE HADAL ZONE"]],
+    landmarks: [[0, "the surface"], [200, "most sunlight stops here"], [332, "deepest scuba dive ever — 332m"], [700, "sperm whales hunt below here"], [1000, "anglerfish territory"], [2000, "the water is 2°C and utterly black"], [3800, "the Titanic rests here — 3,800m"], [6000, "named for Hades. fitting."], [7000, "the trench floor — a perfect dive ends here"]] },
+  { id: "path", name: "The Path", tag: "Hold to the rod — 1 Nephi 8",
+    k: "THE PATH · STEPS", unit: " steps", verb: "FORWARD", neg: false, scene: "path",
+    stops: [[0, "#3E5A74", "#1D2F42"], [200, "#4A6B8A", "#24384E"], [1000, "#5A6B78", "#2E3B47"], [4000, "#6B7683", "#39424E"], [6000, "#7A6A4F", "#4A3B28"], [7000, "#8A6D3B", "#5C4520"]],
+    stages: [[0, "THE TRAILHEAD"], [200, "THE ROD OF IRON"], [1000, "THE MIST OF DARKNESS"], [4000, "THE RIVER"], [6000, "THE TREE OF LIFE"]],
+    landmarks: [[0, "a large and spacious field"], [200, "the rod of iron runs beside the path"], [700, "the mist begins to close in"], [1000, "multitudes feeling their way toward the tree"], [2000, "the great and spacious building stands across the river"], [3800, "almost through the mist"], [4000, "the head of the fountain"], [6000, "the tree — its fruit most sweet"], [7000, "the fruit, desirable above all other fruit"]] },
+  { id: "voyage", name: "Lehi's Voyage", tag: "Toward the promised land — 1 Nephi",
+    k: "SAILED · MI", unit: " mi", verb: "SAIL", neg: false, scene: "sea",
+    stops: [[0, "#C98F4A", "#7A4A21"], [200, "#B87A3A", "#6B3E1C"], [1000, "#3E7A8C", "#1D4A5C"], [3000, "#2E86AB", "#0B3B57"], [5000, "#17607F", "#07293F"], [7000, "#2E7A5C", "#0F3B2A"]],
+    stages: [[0, "THE WILDERNESS"], [200, "THE RED SEA"], [1000, "NAHOM"], [3000, "BOUNTIFUL"], [5000, "THE GREAT DEEP"], [6500, "THE PROMISED LAND"]],
+    landmarks: [[0, "the valley of Lemuel"], [200, "crossing the Red Sea"], [700, "the river Laman, in the valley"], [1000, "Nahom — Ishmael is buried here"], [2000, "eight years in the wilderness"], [3000, "Bountiful — the mountain of the Lord"], [4200, "the ship is launched upon Irreantum"], [5000, "driven back upon the waters"], [5800, "the tempest — four days, nearly swallowed up"], [6500, "land in sight"], [7000, "the promised land"]] },
+  { id: "zarahemla", name: "Journey to Zarahemla", tag: "Out of bondage — Mosiah 24",
+    k: "MARCHED · MI", unit: " mi", verb: "MARCH", neg: false, scene: "hills",
+    stops: [[0, "#5C4A2E", "#33270F"], [1500, "#4A5C2E", "#26330F"], [3500, "#2E5C46", "#123324"], [5500, "#2E6B5C", "#123B33"], [7000, "#8A6D3B", "#4A3814"]],
+    stages: [[0, "THE LAND OF NEPHI"], [1500, "THE WILDERNESS"], [3500, "THE LAND OF HELAM"], [5500, "THE VALLEY OF ALMA"], [6500, "ZARAHEMLA"]],
+    landmarks: [[0, "out of the land of Nephi"], [800, "eight days in the wilderness"], [1500, "the land of Helam — exceeding fair and delightsome"], [3000, "in bondage to Amulon"], [4200, "the Lord did soften their hearts"], [5000, "they departed in the night"], [5800, "the valley of Alma — one day's journey"], [6500, "twelve days to Zarahemla"], [7000, "Zarahemla — they are home"]] }
+];
+let frame = FRAMES[0];
+function frameForDay(day){ return FRAMES[(dailyEdition(day) - 1) % FRAMES.length]; }
+function frameBG(f, v){
+  const stops = f.stops;
+  const d = Math.max(0, Math.min(7000, v));
   for (let i = 0; i < stops.length - 1; i++){
     const [d0, t0, b0] = stops[i], [d1, t1, b1] = stops[i + 1];
     if (d <= d1){
@@ -405,17 +433,48 @@ function oceanBG(depthM){
       return `background:linear-gradient(${hexLerp(t0, t1, t)}, ${hexLerp(b0, b1, t)})`;
     }
   }
-  return "background:linear-gradient(#020C1A, #000409)";
+  const last = stops[stops.length - 1];
+  return `background:linear-gradient(${last[1]}, ${last[2]})`;
 }
-function zoneFor(d){
-  return d >= 6000 ? "THE HADAL ZONE" : d >= 4000 ? "THE ABYSSAL ZONE" : d >= 1000 ? "THE MIDNIGHT ZONE" : d >= 200 ? "THE TWILIGHT ZONE" : "THE SUNLIGHT ZONE";
-}
-const LANDMARKS = [[0, "the surface"], [200, "most sunlight stops here"], [332, "deepest scuba dive ever — 332m"], [700, "sperm whales hunt below here"], [1000, "anglerfish territory"], [2000, "the water is 2°C and utterly black"], [3800, "the Titanic rests here — 3,800m"], [6000, "named for Hades. fitting."], [7000, "the trench floor — a perfect dive ends here"]];
-function landmarkFor(d){ let s = LANDMARKS[0][1]; for (const [m, t] of LANDMARKS) if (d >= m) s = t; return s; }
+function oceanBG(v){ return frameBG(frame, v); }
+function stageFor(f, v){ let s = f.stages[0][1]; for (const [m, t] of f.stages) if (v >= m) s = t; return s; }
+function zoneFor(d){ return stageFor(frame, d); }
+function landmarkF(f, v){ let s = f.landmarks[0][1]; for (const [m, t] of f.landmarks) if (v >= m) s = t; return s; }
+function landmarkFor(d){ return landmarkF(frame, d); }
 function rulerHTML(depthM){
   const ticks = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000].map(m =>
-    `<span class="tick" style="top:${m / 70}%">${m === 0 ? "0m" : "-" + (m / 1000) + "k"}</span>`).join("");
+    `<span class="tick" style="top:${m / 70}%">${m === 0 ? "0" : (frame.neg ? "-" : "") + (m / 1000) + "k"}</span>`).join("");
   return `<div class="ruler">${ticks}<span class="you" id="youMark" style="top:${Math.min(100, depthM / 70)}%">◆</span></div>`;
+}
+function sceneHTML(){
+  if (frame.scene === "path") return `
+    <div class="scene" style="background:linear-gradient(#7A6A4F 0%, #5C5240 52%, #3E4A3A 52.2%, #3E4A3A 74%, #24382A 74.2%);">
+      <div class="sun"></div>
+      <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
+      <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
+      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
+      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers go further</div>
+      <div class="krill" style="left:auto; right:22px; transform:none; font-size:38px;">🌳</div>
+    </div>`;
+  if (frame.scene === "hills") return `
+    <div class="scene" style="background:linear-gradient(#8A7A4A 0%, #6B7A3A 52%, #4A5C2E 52.2%, #4A5C2E 74%, #26330F 74.2%);">
+      <div class="sun"></div>
+      <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
+      <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
+      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
+      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers go further</div>
+      <div class="krill" style="left:auto; right:22px; transform:none; font-size:34px;">⛰️</div>
+    </div>`;
+  return `
+    <div class="scene">
+      <div class="sun"></div>
+      <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
+      <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
+      <div class="cloud" style="top:20px; left:220px; width:58px; height:17px;"></div>
+      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
+      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers sink deeper</div>
+      <div class="krill" style="left:26px; transform:none;">🦐</div>
+    </div>`;
 }
 const BEARING_BANDS = [
   [0, 150, "Plankton. Plenty of ocean left down there."],
@@ -431,7 +490,7 @@ function topbarHTML(depthM){
     return i === qi ? `<i class="now"></i>` : `<i></i>`;
   }).join("");
   return `<div class="topbar">
-    <div class="side"><div class="k">DEPTH</div><div class="v" id="depthVal">${depthM.toLocaleString()}m</div></div>
+    <div class="side"><div class="k">${frame.k}</div><div class="v" id="depthVal">${depthM.toLocaleString()}${frame.id === "barges" ? "m" : ""}</div></div>
     <div class="mid"><div class="squares">${squares}</div><div class="qn">PROMPT ${qi + 1} OF ${runPrompts.length}</div></div>
     <div class="side right"><div class="k">SCORE</div><div class="v">${totalPts().toLocaleString()}</div></div>
   </div>`;
@@ -444,17 +503,11 @@ function startScreen(){
   const doneToday = done && done.day === day;
   const s = dStats();
   const streak = store.get("streak", { day: "", n: 0 });
+  if (!testMode) frame = frameForDay(day);
   $app.innerHTML = `
-    <div class="scene">
-      <div class="sun"></div>
-      <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
-      <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
-      <div class="cloud" style="top:20px; left:220px; width:58px; height:17px;"></div>
-      <div class="gametitle px">BOOK OF<br>MORMILLION</div>
-      <div class="gamesub px">THE DAILY DIVE<br>7 prompts · 25 seconds each · rarer answers sink deeper</div>
-      <div class="krill" style="left:26px; transform:none;">🦐</div>
-    </div>
+    ${sceneHTML()}
     <div class="panel">
+      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:1.8;">TODAY'S WORLD: ${frame.name.toUpperCase()}<br><span style="color:#5F7A8C;">${esc(frame.tag)}</span></div>
       ${doneToday
         ? `<button class="btn chunk" disabled>DIVE #${ed} COMPLETE · ${done.total} PTS</button>`
         : `<button class="btn chunk" id="dailyBtn">BEGIN DESCENT ↓</button>
@@ -492,6 +545,7 @@ function startScreen(){
 }
 function startRun(m){
   stopClocks();
+  frame = frameForDay(etDay());
   mode = m;
   if (m === "endless") endlessNo = (store.get("endlessCount", 0) || 0) + 1;
   runPrompts = m === "daily"
@@ -523,7 +577,7 @@ function renderPrompt(){
         ${p.rule ? `<p class="prule">${esc(p.rule)}</p>` : ""}
         <hr>
       </div>
-      <div class="sink-note">▼ rarer answers sink deeper ▼</div>
+      <div class="sink-note">▼ ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"} ▼</div>
       <div class="statusline" id="statusLine">descending · the clock starts in 3</div>
       <div class="answerrow" style="margin-right:22px;">
         <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off" disabled>
@@ -641,7 +695,7 @@ function renderReveal(){
           <div class="ic">${t.icon}</div>
           <div class="tn">${t.name}</div>
           <div class="ans">&ldquo;${esc(r.canon)}&rdquo;</div>
-          <div class="pts">+${r.pts} PTS · SINK ${(r.pts * 10).toLocaleString()}M</div>
+          <div class="pts">+${r.pts} PTS · ${frame.verb} ${(r.pts * 10).toLocaleString()}${frame.unit.toUpperCase()}</div>
           <p class="flav">${r.pts === 100 ? esc(r.blurb || t.flav || "") : esc(t.flav || "")}</p>`
         : `
           <div class="tn">NOTHING LANDED</div>
@@ -683,7 +737,7 @@ function renderReveal(){
   const finish = () => {
     if (finished) return; finished = true;
     marker.style.top = targetTop + "px";
-    if (depthEl) depthEl.textContent = newDepth.toLocaleString() + "m";
+    if (depthEl) depthEl.textContent = newDepth.toLocaleString() + (frame.id === "barges" ? "m" : "");
     const ym = document.getElementById("youMark");
     if (ym) ym.style.top = Math.min(100, newDepth / 70) + "%";
     ladder.querySelectorAll(".lrow").forEach(row => {
@@ -700,7 +754,7 @@ function renderReveal(){
     marker.style.top = targetTop + "px";
     const step = () => {
       const k = Math.min(1, (performance.now() - t0) / dur);
-      if (depthEl) depthEl.textContent = Math.round(oldDepth + (newDepth - oldDepth) * k).toLocaleString() + "m";
+      if (depthEl) depthEl.textContent = Math.round(oldDepth + (newDepth - oldDepth) * k).toLocaleString() + (frame.id === "barges" ? "m" : "");
       if (k < 1 && !finished) requestAnimationFrame(step); else finish();
     };
     step();
@@ -752,7 +806,7 @@ function renderSummary(){
       <div class="px" style="font-size:9px; color:var(--mist);">${mode === "daily" ? "DIVE #" + dailyEdition(etDay()) + " COMPLETE" : mode === "practice" ? "PRACTICE DIVE COMPLETE" : "ENDLESS DIVE #" + endlessNo + " COMPLETE"}</div>
       <div class="sumscore">
         <div class="big">${total}</div>
-        <div class="dep">-${(total * 10).toLocaleString()}m</div>
+        <div class="dep">${frame.id === "barges" ? "-" + (total * 10).toLocaleString() + "m" : (total * 10).toLocaleString() + frame.unit}</div>
         <div class="kr">🦐</div>
       </div>
       <div class="glass">
@@ -827,6 +881,10 @@ function testHome(){
       <div class="px" style="font-size:16px; line-height:1.6; margin-top:10px;">BOOK OF<br>MORMILLION</div>
       <p style="color:var(--mist); font-weight:700; font-size:13.5px; margin:8px 0 0;">Practice — nothing here counts</p>
       <div class="glass">
+        <p class="secttl">World (rotation preview)</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          ${FRAMES.map(f => `<button class="btn ${f.id === frame.id ? "chunk" : "btn-light"}" data-frame="${f.id}" style="width:auto; padding:10px 13px; font-size:11px;">${f.name}</button>`).join("")}
+        </div>
         <button class="btn chunk" id="pracBtn">PRACTICE DIVE · 7 PROMPTS</button>
         <button class="btn btn-light px" id="clockBtn" style="font-size:11px;">CLOCK: ${practiceClock ? "25 SECONDS" : "OFF"}</button>
         <p style="text-align:center; color:var(--mist); font-size:12.5px; font-weight:600; margin:12px 0 0;">Solo prompts skip the countdown beat so you can test answers fast. The practice dive keeps it.</p>
@@ -837,6 +895,8 @@ function testHome(){
       </div>
       <div class="glass"><button class="btn btn-light px" id="exitTest" style="font-size:11px;">EXIT TEST MODE</button></div>
     </div>`;
+  $app.querySelectorAll("button[data-frame]").forEach(b =>
+    b.addEventListener("click", () => { frame = FRAMES.find(f => f.id === b.getAttribute("data-frame")) || FRAMES[0]; testHome(); }));
   document.getElementById("pracBtn").addEventListener("click", () => startPracticeDive());
   document.getElementById("clockBtn").addEventListener("click", () => { practiceClock = !practiceClock; testHome(); });
   document.getElementById("exitTest").addEventListener("click", () => { location.search = ""; });

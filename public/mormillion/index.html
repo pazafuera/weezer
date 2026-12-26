@@ -33,11 +33,6 @@
   .ptrind{flex:0 0 auto; height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; pointer-events:none;}
   .ptrind .ptr-tx{font-family:"Press Start 2P", ui-monospace, monospace; font-size:9px; letter-spacing:.06em; color:var(--teal); white-space:nowrap; padding:12px 0;}
   .ptrind.armed .ptr-tx{color:var(--gold);}
-  .zonewm{position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-16deg);
-    font-size:27px; color:rgba(255,255,255,.055); white-space:nowrap; pointer-events:none; letter-spacing:.04em;}
-  .ruler{position:absolute; right:7px; top:104px; bottom:96px; width:38px; border-right:2px solid rgba(255,255,255,.28); pointer-events:none;}
-  .ruler .tick{position:absolute; right:5px; font-size:8px; font-weight:700; color:rgba(255,255,255,.55); transform:translateY(-50%);}
-  .ruler .you{position:absolute; right:-6px; transform:translateY(-50%); font-size:13px; text-shadow:0 0 6px rgba(0,0,0,.5);}
   .btn{display:block; width:100%; border:none; cursor:pointer; border-radius:999px; padding:15px 18px;
     font-size:16px; font-weight:900; text-align:center; transition:transform .06s ease; font-family:inherit;}
   .btn:active{transform:scale(.98);}
@@ -60,7 +55,6 @@
   .bob{animation:bob 2.8s ease-in-out infinite;}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
   .hull{position:absolute; width:78px; height:27px; background:#3A2A18; border-radius:6px 6px 42px 42px; box-shadow:inset 0 -6px 0 rgba(0,0,0,.35);}
-  .zonewm .zic{display:block; text-align:center; font-size:42px; transform:rotate(16deg); margin-bottom:10px; opacity:.38;}
   .titleblock{position:absolute; left:0; right:0; bottom:9px; text-align:center; padding:0 58px;}
   .gametitle{color:#FF6B81; font-size:17px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85);}
   .gamesub{margin-top:7px; color:#fff; font-size:8px; line-height:1.7; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
@@ -96,17 +90,16 @@
   .nextdive{text-align:center; font-weight:900; font-size:13px; margin-top:14px; color:var(--mist);}
   .nextdive b{color:var(--teal);}
   .footline{text-align:center; color:#A9C2D4; font-size:12px; font-weight:600; margin-top:18px;}
-  /* top bar */
-  .topbar{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; position:relative; z-index:2;}
-  .topbar .side{min-width:88px;}
-  .topbar .side.right{text-align:right;}
-  .topbar .k{font-size:8px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace;}
-  .topbar .v{font-size:14px; font-weight:900; line-height:1.5; font-family:"Press Start 2P", ui-monospace, monospace;}
-  .topbar .mid{text-align:center; flex:1;}
-  .squares{display:flex; gap:4px; justify-content:center; margin-top:2px;}
+  /* top bar (v19: no steps/depth figure — CH·PROMPT line on top, pips left, score right) */
+  .topbar{position:relative; z-index:2;}
+  .topbar .qn{text-align:center; font-size:9px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace; line-height:1.9;}
+  .topbar .bar2{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;}
+  .topbar .scorebox{display:flex; align-items:baseline; gap:7px;}
+  .topbar .scorebox .k{font-size:8px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace;}
+  .topbar .scorebox .v{font-size:14px; font-weight:900; line-height:1.4; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .squares{display:flex; gap:4px;}
   .squares i{width:15px; height:15px; border-radius:3px; border:2px solid rgba(255,255,255,.65); display:block;}
   .squares i.now{background:var(--pink); border-color:var(--pink);}
-  .topbar .qn{font-size:8px; color:var(--mist); margin-top:6px; font-family:"Press Start 2P", ui-monospace, monospace;}
   .landmark{text-align:center; color:#B9CFDD; font-size:11.5px; font-weight:600; font-style:italic; margin-top:8px; position:relative; z-index:2;}
   .x-btn{width:32px; height:32px; border-radius:999px; border:none; background:rgba(255,255,255,.10); color:#fff;
     font-size:14px; font-weight:800; cursor:pointer; border:1px solid rgba(255,255,255,.18);}
@@ -117,13 +110,14 @@
   .timerbar{height:6px; border-radius:999px; background:rgba(255,255,255,.14); overflow:hidden; margin:12px 26px 0;}
   .timerbar i{display:block; height:100%; background:var(--yellow); border-radius:999px;}
   .promptcard{background:var(--paper); color:var(--ink); border-radius:14px; box-shadow:0 12px 26px rgba(0,0,0,.4);
-    padding:20px 18px; margin:20px 22px 0 6px; position:relative; z-index:2; text-align:center;}
+    padding:20px 18px; margin:20px 4px 0; position:relative; z-index:2; text-align:center;}
   .peeb{color:#E23A3A; font-size:9px; font-family:"Press Start 2P", ui-monospace, monospace;}
   .prompt{font-size:15px; line-height:1.65; margin:12px 0 2px; font-family:"Press Start 2P", ui-monospace, monospace; color:#0A2A3F;}
   .prule{color:#5B7A8C; font-size:13px; font-weight:600; margin:10px 0 0;}
   .promptcard hr{border:none; border-top:2px solid rgba(10,42,63,.10); margin:14px 0 0;}
   .sink-note{color:var(--mist); font-size:12px; font-weight:700; text-align:center; margin-top:12px; position:relative; z-index:2;}
-  .statusline{min-height:34px; text-align:center; font-size:10px; line-height:1.8; font-weight:400; color:var(--gold);
+  /* v19: fixed-height echo slot — accept/reject/suggest text never changes layout */
+  .statusline{height:56px; overflow:hidden; display:flex; align-items:center; justify-content:center; text-align:center; font-size:10px; line-height:1.8; font-weight:400; color:var(--gold);
     margin-top:14px; padding:0 10px; position:relative; z-index:2; font-family:"Press Start 2P", ui-monospace, monospace;}
   .statusline.err{color:#FB7185;}
   .answerrow{margin-top:auto; display:flex; gap:10px; padding-top:18px; position:relative; z-index:2;}
@@ -136,7 +130,7 @@
   .shake{animation:shk .3s ease;}
   @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   /* reveal */
-  .ladder{position:relative; margin:18px 22px 0 6px; z-index:2;}
+  .ladder{position:relative; margin:18px 4px 0; z-index:2;}
   .lrow{display:flex; align-items:center; gap:10px; padding:8px 10px; border-bottom:1px dashed rgba(255,255,255,.22); color:#fff; position:relative; border-radius:8px;}
   .lrow .ic{font-size:15px; width:24px; text-align:center;}
   .lrow .nm{font-size:10px; flex:1; font-family:"Press Start 2P", ui-monospace, monospace;}
@@ -147,6 +141,9 @@
     font-weight:900; font-size:12.5px; padding:7px 14px; border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,.45);
     max-width:88%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:"Press Start 2P", ui-monospace, monospace;}
   .marker.gold{background:var(--yellow);}
+  /* v19: the answer chip lives in its own row under the ladder — never over rung text */
+  .chiprow{text-align:center; margin-top:16px; min-height:31px; position:relative; z-index:2;}
+  .chiprow .marker{position:static; transform:none; display:inline-block;}
   .revealinfo{text-align:center; padding:26px 18px 6px; position:relative; z-index:2;}
   .revealinfo .ic{font-size:32px;}
   .revealinfo .tn{font-size:21px; line-height:1.5; margin-top:8px; font-family:"Press Start 2P", ui-monospace, monospace;}
@@ -174,7 +171,7 @@
   .revealinfo .ic .ticon{width:44px; height:55px;}
   .logrow .arow .ticon{width:14px; height:18px; flex:0 0 auto;}
   /* reveal path strip + walker */
-  .pathstrip{position:relative; height:62px; margin:14px 22px 0 6px; z-index:2;}
+  .pathstrip{position:relative; height:62px; margin:16px 4px 0; z-index:2;}
   .pathstrip .ground{position:absolute; left:0; right:0; bottom:11px; border-top:3px dashed rgba(244,248,250,.55);}
   .pathstrip .ptick2{position:absolute; bottom:7px; width:2px; height:9px; background:rgba(244,248,250,.5); transform:translateX(-1px);}
   .pathstrip .walker{position:absolute; bottom:14px; width:24px; height:34px; transform:translateX(-50%); z-index:2;}
@@ -196,7 +193,6 @@
   .chnode .cn{font-size:7px; color:var(--mist); font-family:"Press Start 2P", ui-monospace, monospace; margin-top:5px;}
   .chnode .wk{position:absolute; left:50%; transform:translateX(-50%); top:-27px; width:15px; height:22px;}
   .chnode .wk svg{width:15px; height:22px; display:block;}
-  .pmeter.mini{height:8px; margin:12px 0 2px;}
   .pmeter .gain{position:absolute; top:0; bottom:0; background:#FFD23F;}
   .copied{color:#34D399; font-weight:800; font-size:13px; text-align:center; min-height:18px; margin-top:8px;}
   /* how to play screen */
@@ -19728,6 +19724,7 @@ const $app = document.getElementById("app");
    ungated, whenever it is called. */
 const BOOT_T = Date.now();
 let runUI = false;   // true while a prompt/reveal run screen is mounted
+let echoGuardUntil = 0;   // v19: after an echo (reject/suggest), no scroll adjustments for a beat — the input must not jump
 function scrollLockArmed(){
   if (Date.now() - BOOT_T < 1000) return false;
   if (runUI) return true;
@@ -19736,6 +19733,7 @@ function scrollLockArmed(){
 }
 function resetWinScroll(){ if (!scrollLockArmed()) return; try{ window.scrollTo(0, 0); }catch(e){} try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){} }
 function keepAnswerVisible(){
+  if (Date.now() < echoGuardUntil) return;   // v19: an echo just landed — hands off the scroll
   resetWinScroll();
   const oc = document.querySelector(".ocean");
   const row = document.querySelector(".answerrow");
@@ -19978,7 +19976,7 @@ function pickPrompts(rand){
 }
 function campaign(){ return store.get("campaign", { done: {} }); }
 function campaignTotal(c){ return Object.values(c.done).reduce((s, v) => s + v, 0); }
-function nextChapter(c){ for (let n = 1; n <= 45; n++) if (!c.done[n]) return n; return 46; }
+function nextChapter(c){ for (let n = 1; n <= 45; n++) if (c.done[n] === undefined) return n; return 46; }
 let chapterNo = 0;
 /* ================= STATE ================= */
 let mode = "daily", endlessNo = 0;
@@ -20090,17 +20088,8 @@ function oceanBG(v){
   return frameBG(frame, v);
 }
 function inkBG(){ try{ document.body.style.background = "#020C1A"; }catch(e){} return "background:#020C1A"; }
-function stageFor(f, v){ let s = f.stages[0][1]; for (const [m, t] of f.stages) if (v >= m) s = t; return s; }
-function zoneFor(d){ return stageFor(frame, d); }
-function stageIdxFor(f, v){ let s = 0; f.stages.forEach(([m], i) => { if (v >= m) s = i; }); return s; }
-function zonewmHTML(depth){ const ic = frame.icons ? frame.icons[stageIdxFor(frame, depth)] : ""; return `<div class="zonewm px">${ic ? `<span class="zic">${ic}</span>` : ""}${zoneFor(depth)}</div>`; }
 function landmarkF(f, v){ let s = f.landmarks[0][1]; for (const [m, t] of f.landmarks) if (v >= m) s = t; return s; }
 function landmarkFor(d){ return landmarkF(frame, d); }
-function rulerHTML(depthM){
-  const ticks = [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000].map(m =>
-    `<span class="tick" style="top:${m / 70}%">${m === 0 ? "0" : (frame.neg ? "-" : "") + (m / 1000) + "k"}</span>`).join("");
-  return `<div class="ruler">${ticks}<span class="you" id="youMark" style="top:${Math.min(100, depthM / 70)}%">${frame.mark}</span></div>`;
-}
 function sceneHTML(ed){
   const sub = `CHAPTER ${ed} OF 45 · 7 prompts · 25 seconds each · ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"}`;
   const tb = `<div class="titleblock"><div class="gametitle px">BOOK OF<br>MORMILLION</div><div class="gamesub px">${sub}</div></div>`;
@@ -20150,16 +20139,15 @@ function sceneHTML(ed){
            <div class="prop" style="right:44px; bottom:38px; font-size:14px;">🫧</div>`}
     </div>`;
 }
-function topbarHTML(depthM){
+function topbarHTML(){
   const squares = runPrompts.map((_, i) => {
     const r = results[i];
     if (r){ const c = tierFor(r.pts).color; return `<i style="background:${c}; border-color:${c}"></i>`; }
     return i === qi ? `<i class="now"></i>` : `<i></i>`;
   }).join("");
   return `<div class="topbar">
-    <div class="side"><div class="k">${frame.k}</div><div class="v" id="depthVal">${depthM.toLocaleString()}${frame.id === "barges" ? "m" : ""}</div></div>
-    <div class="mid"><div class="squares">${squares}</div><div class="qn">${mode === "chapter" ? "CH " + chapterNo + " · " : ""}PROMPT ${qi + 1} OF ${runPrompts.length}</div></div>
-    <div class="side right"><div class="k">SCORE</div><div class="v">${totalPts().toLocaleString()}</div></div>
+    <div class="qn">${mode === "chapter" ? "CH " + chapterNo + " · " : ""}PROMPT ${qi + 1} OF ${runPrompts.length}</div>
+    <div class="bar2"><div class="squares">${squares}</div><div class="scorebox"><span class="k">SCORE</span><span class="v">${totalPts().toLocaleString()}</span></div></div>
   </div>`;
 }
 /* ================= START ================= */
@@ -20179,9 +20167,9 @@ function startScreen(){
   const sectionsHTML = SECTIONS.map((sx, si) => {
     const cells = CHAPTERS.slice(sx.first - 1, sx.first + 8).map((_, i) => {
       const n = sx.first + i, d = camp.done[n];
-      const cls = d ? "chcell done" : n === nxt ? "chcell now" : n < nxt ? "chcell open" : "chcell";
-      const tap = (d || n <= nxt) ? ` data-ch="${n}"` : "";
-      return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
+      const cls = d !== undefined ? "chcell done" : n === nxt ? "chcell now" : n < nxt ? "chcell open" : "chcell";
+      const tap = n === nxt ? ` data-ch="${n}"` : "";   // v19: completed chapters are locked — no replay
+      return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d !== undefined ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
     }).join("");
     const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
     const open = journeyOpenSecs.has(si);
@@ -20266,10 +20254,8 @@ function renderPrompt(){
   const depth = totalPts() * 10;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(depth)}">
-      ${zonewmHTML(depth)}
-      ${rulerHTML(depth)}
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
-      ${topbarHTML(depth)}
+      ${topbarHTML()}
       <div class="landmark">${landmarkFor(depth)}</div>
       <div class="timerbig"><span class="n" id="bigNum">25</span><span class="s">SECONDS</span></div>
       <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
@@ -20281,7 +20267,7 @@ function renderPrompt(){
       </div>
       <div class="sink-note">▼ ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"} ▼</div>
       <div class="statusline" id="statusLine">${frame.wait} · the clock starts in 3</div>
-      <div class="answerrow" style="margin-right:22px;">
+      <div class="answerrow">
         <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off" disabled>
         <button class="btn chunk dive-go" id="diveBtn" disabled>${frame.diveBtn}</button>
       </div>
@@ -20333,6 +20319,14 @@ function goLive(){
     if (left <= 0){ stopClocks(); expire(); }
   }, 100);
 }
+/* v19: after an echo the player types again immediately — keep focus in the
+   input and freeze scroll adjustments so the field never skips around. */
+function holdEchoFocus(input){
+  echoGuardUntil = Date.now() + 900;
+  if (input && document.activeElement !== input){
+    try{ input.focus({ preventScroll: true }); }catch(e){ try{ input.focus(); }catch(e2){} }
+  }
+}
 function submitAnswer(){
   if (phase !== "live") return;
   const pi = runPrompts[qi];
@@ -20345,10 +20339,12 @@ function submitAnswer(){
     pendingEntry = j.entry;
     if (input) input.value = j.entry.canon;
     setStatus(`&quot;${esc(raw.trim())}&quot; → &quot;${esc(j.entry.canon)}&quot;<br>submit again to confirm · or edit`, false);
+    holdEchoFocus(input);
   }
   else if (j.type === "reject"){
     setStatus(`&quot;${esc(raw.trim())}&quot;: no echo. try again`, true);
     if (input){ input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); }
+    holdEchoFocus(input);
   }
 }
 function expire(){
@@ -20387,14 +20383,12 @@ function renderReveal(){
   const last = qi >= runPrompts.length - 1;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(newDepth)}">
-      ${zonewmHTML(newDepth)}
-      ${rulerHTML(oldDepth)}
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
-      ${topbarHTML(oldDepth)}
+      ${topbarHTML()}
       <div class="ladder" id="ladder">
-        <div class="marker" id="marker" style="top:-40px;">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</div>
         ${rows}
       </div>
+      <div class="chiprow" id="ansChip" style="visibility:hidden;"><span class="marker${r.pts === 100 ? " gold" : ""}">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</span></div>
       <div class="pathstrip" id="pathStrip">
         <div class="ground"></div>
         ${[1000, 2000, 3000, 4000, 5000, 6000].map(m => `<span class="ptick2" style="left:${m / 70}%"></span>`).join("")}
@@ -20433,40 +20427,28 @@ function renderReveal(){
     });
   }
   const ladder = document.getElementById("ladder");
-  const marker = document.getElementById("marker");
-  const depthEl = document.getElementById("depthVal");
   const walkerEl = document.getElementById("walker");
-  let targetTop = 6, landedRow = null;
-  if (r.canon){
-    landedRow = ladder.querySelector(`.lrow[data-pts="${r.pts}"]`);
-    if (landedRow) targetTop = landedRow.offsetTop + landedRow.offsetHeight / 2 - 14;
-    if (r.pts === 100) marker.classList.add("gold");
-  }
-  marker.style.top = "6px";
+  let landedRow = null;
+  if (r.canon) landedRow = ladder.querySelector(`.lrow[data-pts="${r.pts}"]`);
   const dur = 1400, t0 = performance.now();
   let finished = false;
   const finish = () => {
     if (finished) return; finished = true;
-    marker.style.top = targetTop + "px";
-    if (depthEl) depthEl.textContent = newDepth.toLocaleString() + (frame.id === "barges" ? "m" : "");
-    const ym = document.getElementById("youMark");
-    if (ym) ym.style.top = Math.min(100, newDepth / 70) + "%";
     if (walkerEl){ walkerEl.style.left = (newDepth / 70) + "%"; walkerEl.classList.remove("walking"); }
     ladder.querySelectorAll(".lrow").forEach(row => {
       if (landedRow && row === landedRow) row.classList.add("landed");
       else row.classList.add("dim");
     });
+    const chip = document.getElementById("ansChip");
+    if (chip){ chip.style.visibility = "visible"; chip.classList.add("fadein"); }
     const info = document.getElementById("revealInfo");
     const nc = document.getElementById("nextCard");
     if (info){ info.style.visibility = "visible"; info.classList.add("fadein"); }
     if (nc){ nc.style.visibility = "visible"; nc.classList.add("fadein"); }
   };
   requestAnimationFrame(() => {
-    marker.style.transition = "top 1.4s cubic-bezier(.3,.7,.3,1)";
-    marker.style.top = targetTop + "px";
     const step = () => {
       const k = Math.min(1, (performance.now() - t0) / dur);
-      if (depthEl) depthEl.textContent = Math.round(oldDepth + (newDepth - oldDepth) * k).toLocaleString() + (frame.id === "barges" ? "m" : "");
       if (walkerEl && !reduceMotion) walkerEl.style.left = ((oldDepth + (newDepth - oldDepth) * k) / 70) + "%";
       if (k < 1 && !finished) requestAnimationFrame(step); else finish();
     };
@@ -20489,14 +20471,19 @@ function renderSummary(){
   const total = totalPts();
   let chBefore = 0, chDelta = 0, chAfter = 0;
   if (mode === "chapter"){
-    const prevBest = (campaign().done[chapterNo] || 0);
-    chBefore = campaignTotal(campaign());
-    chDelta = Math.max(0, total - prevBest);
+    /* v19: replay is gone — a chapter's FIRST score is its final score.
+       An already-recorded chapter is never overwritten or resubmitted. */
+    const c0 = campaign();
+    const already = c0.done[chapterNo] !== undefined;
+    chBefore = campaignTotal(c0);
+    chDelta = already ? 0 : total;
     chAfter = chBefore + chDelta;
-    const c = campaign();
-    c.done[chapterNo] = Math.max(c.done[chapterNo] || 0, total);
-    store.set("campaign", c);
-    submitChapterBest(chapterNo, total);
+    if (!already){
+      const c = campaign();
+      c.done[chapterNo] = total;
+      store.set("campaign", c);
+      submitChapterBest(chapterNo, total);
+    }
   }
   const campNow = campaign();
   const campDone = Object.keys(campNow.done).length;
@@ -20519,13 +20506,11 @@ function renderSummary(){
       return `<div class="chnode ${cls}">${n === chapterNo ? `<span class="wk">${nephiSVG()}</span>` : ""}<div class="dot"></div><div class="cn">${n}</div></div>`;
     }).join("");
     pathCard = `<div class="glass">
-        <p class="secttl">Along the Path</p>
         <div class="secname">${esc(sx.name.toUpperCase())}</div>
         <div class="chnodes">${nodes}</div>
         <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : "No new ground — your best stands"}</div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:8px;">${chDelta ? chBefore.toLocaleString() + " → " + chAfter.toLocaleString() + " / 31,500" : chAfter.toLocaleString() + " / 31,500"}</div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
-        <div class="pmeter mini"><i style="width:${Math.min(100, chBefore / 31500 * 100)}%"></i>${chDelta ? `<span class="gain" style="left:${chBefore / 31500 * 100}%; width:${chDelta / 31500 * 100}%"></span>` : ""}${[20, 40, 60, 80].map(p => `<span class="ptick" style="left:${p}%"></span>`).join("")}</div>
       </div>`;
   }
   $app.innerHTML = `
@@ -20553,7 +20538,6 @@ function renderSummary(){
         <button class="btn btn-light" id="copyBtn">SHARE YOUR SCORE</button>
         ${mode === "chapter" ? `
         ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>` : ""}
-        <button class="btn btn-light px" id="replayBtn" style="font-size:11px;">REPLAY CHAPTER ${chapterNo}</button>
         <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">HOME</button>`
         : mode === "practice" ? `
         <button class="btn chunk" id="againBtn">ANOTHER PRACTICE JOURNEY</button>
@@ -20585,8 +20569,6 @@ function renderSummary(){
   });
   const ag = document.getElementById("againBtn");
   if (ag) ag.addEventListener("click", () => mode === "chapter" ? startChapter(chapterNo + 1) : startPracticeDive());
-  const rp = document.getElementById("replayBtn");
-  if (rp) rp.addEventListener("click", () => startChapter(chapterNo));
   document.getElementById("homeBtn").addEventListener("click", () => mode === "chapter" ? startScreen() : (location.search = ""));
   const ab2 = document.getElementById("allBtn2");
   if (ab2) ab2.addEventListener("click", () => testHome());

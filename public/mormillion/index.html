@@ -20708,16 +20708,31 @@ function renderSummary(){
 /* v20: per-chapter percentile. Runs only after this chapter's score submission
    settles, then asks the backend where the score lands among all posted scores
    for the chapter. Shown from the first score — no threshold. Fail-silent: any
-   miss (no rows, zero total, dead call) leaves the line out entirely. */
+   miss (no rows, zero total, dead call) leaves the line out entirely.
+   v20.2: submitChapterBest used to resolve identically whether the score had
+   actually landed on the server or silently not (no player name set, failed
+   RPC, stale "submitted" cache), so the await below proved nothing — a real
+   run showed "BETTER THAN 100% OF PLAYERS" because the percentile was computed
+   against a pool the player's own score wasn't in yet. submitChapterBest now
+   resolves true only on a confirmed landing, and the guard below catches the
+   provably-wrong case: below == total is impossible when your own score is
+   counted (it adds to total, never to below), so re-query twice more ~600ms
+   apart and omit the line if it still reads that way. */
 async function fillPercentile(ch, score, submitP, seq){
   try{ await submitP; }catch(e){}
-  const rows = await sbRpc("mormillion_chapter_percentile", { p_chapter: ch, p_score: score });
-  if (seq !== summarySeq || !rows || !rows.length) return;
-  const t = Number(rows[0].total), b = Number(rows[0].below);
-  if (!t || isNaN(t) || isNaN(b)) return;
-  chapterPct = Math.round(100 * b / t);
-  const el = document.getElementById("pctLine");
-  if (el){ el.textContent = "BETTER THAN " + chapterPct + "% OF PLAYERS"; el.style.display = ""; }
+  for (let attempt = 0; attempt < 3; attempt++){
+    if (attempt) await new Promise(res => setTimeout(res, 600));
+    if (seq !== summarySeq) return;
+    const rows = await sbRpc("mormillion_chapter_percentile", { p_chapter: ch, p_score: score });
+    if (seq !== summarySeq || !rows || !rows.length) return;
+    const t = Number(rows[0].total), b = Number(rows[0].below);
+    if (!t || isNaN(t) || isNaN(b)) return;
+    if (b === t) continue;
+    chapterPct = Math.round(100 * b / t);
+    const el = document.getElementById("pctLine");
+    if (el){ el.textContent = "BETTER THAN " + chapterPct + "% OF PLAYERS"; el.style.display = ""; }
+    return;
+  }
 }
 
 /* ================= GROUPS (Supabase RPC, fail-silent) ================= */
@@ -20745,12 +20760,17 @@ async function sbRpc(fn, body){
   }catch(e){ return null; }
 }
 function playerName(){ return store.get("name", ""); }
+/* v20.2: resolves true only when the score is confirmed on the server (the
+   submit RPC just landed it, or the local cache already records a landing at
+   this score); false when nothing was submitted (no player name, dead RPC).
+   Callers that only fire-and-forget (backfill) are unaffected. */
 async function submitChapterBest(ch, score){
-  if (!playerName()) return;
+  if (!playerName()) return false;
   const sub = store.get("submitted", {});
-  if ((sub[ch] || 0) >= score) return;
+  if ((sub[ch] || 0) >= score) return true;
   const r = await sbRpc("mormillion_submit_chapter", { p_device: deviceId(), p_name: playerName(), p_chapter: ch, p_score: score });
-  if (r !== null){ sub[ch] = score; store.set("submitted", sub); }
+  if (r !== null){ sub[ch] = score; store.set("submitted", sub); return true; }
+  return false;
 }
 async function backfillChapters(){
   if (!playerName()) return;

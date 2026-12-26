@@ -130,7 +130,7 @@
   .shake{animation:shk .3s ease;}
   @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
   /* reveal */
-  .ladder{position:relative; margin:18px 4px 0; z-index:2;}
+  .ladder{position:relative; margin:18px 4px 0; z-index:2; flex:none;}
   .lrow{display:flex; align-items:center; gap:10px; padding:8px 10px; border-bottom:1px dashed rgba(255,255,255,.22); color:#fff; position:relative; border-radius:8px;}
   .lrow .ic{font-size:15px; width:24px; text-align:center;}
   .lrow .nm{font-size:10px; flex:1; font-family:"Press Start 2P", ui-monospace, monospace;}
@@ -141,10 +141,15 @@
     font-weight:900; font-size:12.5px; padding:7px 14px; border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,.45);
     max-width:88%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:"Press Start 2P", ui-monospace, monospace;}
   .marker.gold{background:var(--yellow);}
-  /* v19: the answer chip lives in its own row under the ladder — never over rung text */
-  .chiprow{text-align:center; margin-top:16px; min-height:31px; position:relative; z-index:2;}
+  /* v19: the answer chip lives in its own row — never over rung text.
+     v19.1: the row now sits BELOW the path strip, and both blocks are
+     flex:none — .ocean is a flex column, and when the reveal ran tall the
+     strip shrank and its absolutely-positioned walker spilled up over the
+     chip (Mark's SAMUEL THE LAMANITE shot). Unshrinkable blocks in
+     separate rows cannot overlap. */
+  .chiprow{text-align:center; margin-top:16px; min-height:31px; position:relative; z-index:2; flex:none;}
   .chiprow .marker{position:static; transform:none; display:inline-block;}
-  .revealinfo{text-align:center; padding:26px 18px 6px; position:relative; z-index:2;}
+  .revealinfo{text-align:center; padding:26px 18px 6px; position:relative; z-index:2; flex:none;}
   .revealinfo .ic{font-size:32px;}
   .revealinfo .tn{font-size:21px; line-height:1.5; margin-top:8px; font-family:"Press Start 2P", ui-monospace, monospace;}
   .revealinfo .ans{font-size:17px; font-weight:800; color:#E7F1F7; margin-top:10px;}
@@ -171,12 +176,17 @@
   .revealinfo .ic .ticon{width:44px; height:55px;}
   .logrow .arow .ticon{width:14px; height:18px; flex:0 0 auto;}
   /* reveal path strip + walker */
-  .pathstrip{position:relative; height:62px; margin:16px 4px 0; z-index:2;}
+  .pathstrip{position:relative; height:62px; margin:16px 4px 0; z-index:2; flex:none;}
   .pathstrip .ground{position:absolute; left:0; right:0; bottom:11px; border-top:3px dashed rgba(244,248,250,.55);}
   .pathstrip .ptick2{position:absolute; bottom:7px; width:2px; height:9px; background:rgba(244,248,250,.5); transform:translateX(-1px);}
   .pathstrip .walker{position:absolute; bottom:14px; width:24px; height:34px; transform:translateX(-50%); z-index:2;}
   .pathstrip .walker svg{width:24px; height:34px; display:block;}
   .walker .lgA,.walker .lgB,.chnode .wk .lgA,.chnode .wk .lgB{opacity:0;}
+  /* v19.1: the Nephite walker sprite in place of the generic 🚶 figure */
+  .nephiprop{width:27px; height:39px;}
+  .nephiprop svg{width:100%; height:100%; display:block;}
+  .sumscore .kr svg{width:27px; height:39px; display:block;}
+  .hrow .ic svg{width:22px; height:31px; display:inline-block;}
   .walker.walking .lgS{display:none;}
   .walker.walking .lgA{animation:wkA .34s steps(1) infinite;}
   .walker.walking .lgB{animation:wkB .34s steps(1) infinite;}
@@ -19742,9 +19752,27 @@ function keepAnswerVisible(){
     if (r.bottom > o.bottom - 4 || r.top < o.top) oc.scrollTop += (r.bottom - o.bottom) + 12;
   }
 }
+/* v19.1: overlay-keyboard inset. Safari shrinks visualViewport.height to
+   exclude the keyboard, so --app-h already ends above it. In-app browsers
+   (Facebook's WKWebView) instead overlay the keyboard on a full-height web
+   view: vv.height stays == innerHeight and the keyboard's form bar covers
+   the bottom ~50px of the page — exactly where the answer row sits
+   (Mark's screenshot: the input half-hidden behind the ^ / v / ✓ bar).
+   When a text input is focused on a touch device and the viewport has NOT
+   shrunk below the layout height, lift the app by the form-bar inset so
+   the answer row clears it. No inset when unfocused, so home and the other
+   screens keep the full height, and none in Safari (vv already shrank). */
+const KB_BAR_INSET = 54;
 function syncAppH(){
-  const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-  if (h) document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+  const vv = window.visualViewport;
+  const h = (vv && vv.height) || window.innerHeight;
+  if (h){
+    let use = h;
+    const ae = document.activeElement;
+    const kbOpen = !!(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA"));
+    if (kbOpen && vv && h >= window.innerHeight - 4 && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) use = h - KB_BAR_INSET;
+    document.documentElement.style.setProperty("--app-h", Math.round(use) + "px");
+  }
   resetWinScroll();
 }
 if (window.visualViewport){
@@ -19758,10 +19786,12 @@ document.addEventListener("focusin", e => {
   if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")){
     resetWinScroll();
     setTimeout(() => { syncAppH(); keepAnswerVisible(); }, 50);
+    setTimeout(syncAppH, 320);
     setTimeout(keepAnswerVisible, 300);
     setTimeout(keepAnswerVisible, 600);
   }
 });
+document.addEventListener("focusout", () => { setTimeout(syncAppH, 60); });
 window.addEventListener("orientationchange", () => setTimeout(syncAppH, 250));
 /* ---- custom pull-to-refresh (v18.1) ----
    Native pull-to-refresh can never fire here: the document doesn't
@@ -20010,7 +20040,7 @@ const FRAMES = [
     stages: [[0, "TOWER OF BABEL"], [200, "WILDERNESS"], [1000, "SEASHORE"], [3000, "SEEKING LIGHT"], [5000, "IN THE BARGES"], [6500, "PROMISED LAND"]],
     landmarks: [[0, "the tower — languages are confounded"], [200, "into the wilderness, led by the Lord"], [1000, "the seashore — they call it Moriancumer"], [2000, "the brother of Jared prays — the stones are prepared"], [3000, "the Lord touches the stones, and they shine"], [5000, "buried in the deep — driven by a furious wind"], [6500, "the barges come to rest"], [7000, "the promised land — they sing praises to the Lord"]] },
   { id: "path", name: "The Straight and Narrow Path", tag: "Hold to the rod — 1 Nephi 8",
-    begin: "PRESS FORWARD ▼", next: "PRESS FORWARD ▼", end: "ARRIVE ▲", diveBtn: "ONWARD →", wait: "setting out", mark: "🚶",
+    begin: "PRESS FORWARD ▼", next: "PRESS FORWARD ▼", end: "ARRIVE ▲", diveBtn: "ONWARD →", wait: "setting out", mark: nephiSVG(),
     k: "THE PATH · STEPS", unit: " steps", verb: "FORWARD", neg: false, scene: "path",
     stops: [[0, "#3E5A74", "#1D2F42"], [200, "#4A6B8A", "#24384E"], [1000, "#5A6B78", "#2E3B47"], [4000, "#6B7683", "#39424E"], [6000, "#7A6A4F", "#4A3B28"], [7000, "#8A6D3B", "#5C4520"]],
     icons: ["🚪", "🌫️", "🌊", "🦯", "🌳"],
@@ -20099,7 +20129,7 @@ function sceneHTML(ed){
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
-      <div class="prop bob" style="left:18px; bottom:15px; font-size:30px;">🚶</div>
+      <div class="prop bob nephiprop" style="left:18px; bottom:12px;">${nephiSVG()}</div>
       <div class="krill" style="left:auto; right:16px; bottom:14px; transform:none; font-size:36px;">🌳</div>
     </div>`;
   if (frame.scene === "desert") return `
@@ -20225,7 +20255,7 @@ function howToScreen(first){
       <div class="hrow"><div class="ic">⌨️</div><div class="tx">Type one answer for each prompt. 7 prompts, 25 seconds each.</div></div>
       <div class="hrow"><div class="ic">⏱️</div><div class="tx">When time runs out, whatever you've typed counts.</div></div>
       <div class="hrow"><div class="ic">💎</div><div class="tx">Rarer answers score more. The obvious answer is worth 10 — the one nobody thinks of is worth 100.</div></div>
-      <div class="hrow"><div class="ic">🚶</div><div class="tx">Points move you along the path. Finish all 45 chapters to prosper in the land.</div></div>
+      <div class="hrow"><div class="ic">${nephiSVG()}</div><div class="tx">Points move you along the path. Finish all 45 chapters to prosper in the land.</div></div>
       <div class="example">
         <div class="eq">Name a Book of Mormon prophet</div>
         <div class="erow"><span class="enm" style="color:#5B7A8C;">Nephi</span><span class="epts" style="color:#5B7A8C;">10 PTS</span></div>
@@ -20388,12 +20418,12 @@ function renderReveal(){
       <div class="ladder" id="ladder">
         ${rows}
       </div>
-      <div class="chiprow" id="ansChip" style="visibility:hidden;"><span class="marker${r.pts === 100 ? " gold" : ""}">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</span></div>
       <div class="pathstrip" id="pathStrip">
         <div class="ground"></div>
         ${[1000, 2000, 3000, 4000, 5000, 6000].map(m => `<span class="ptick2" style="left:${m / 70}%"></span>`).join("")}
         <div class="walker${walkerWalks ? " walking" : ""}" id="walker" style="left:${walkerStart}%;">${nephiSVG()}</div>
       </div>
+      <div class="chiprow" id="ansChip" style="visibility:hidden;"><span class="marker${r.pts === 100 ? " gold" : ""}">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</span></div>
       <div class="revealinfo" id="revealInfo" style="visibility:hidden;">
         ${r.canon ? `
           <div class="ic">${r.pts === 100 ? "✨ " + tierIconHTML(t) + " ✨" : tierIconHTML(t)}</div>

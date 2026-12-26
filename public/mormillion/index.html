@@ -20499,23 +20499,30 @@ function renderReveal(){
   ladder.addEventListener("click", finish);
 }
 /* ================= SUMMARY ================= */
+/* v20: per-chapter percentile — set by fillPercentile once the backend answers;
+   null = not computed, and the summary/share simply omit the line. */
+let chapterPct = null, summarySeq = 0;
 function shareText(){
   const emojis = results.map(r => tierFor(r.pts).emoji).join("");
+  const pctLine = (mode === "chapter" && chapterPct !== null) ? `\nBetter than ${chapterPct}% of players` : "";
   if (mode === "chapter" && chapterNo === 45 && nextChapter(campaign()) > 45)
-    return `Book of Mormillion — Chapter 45 · ${totalPts()} · ${emojis}\nThe journey is complete. I prospered in the land.`;
-  if (mode === "chapter") return `Book of Mormillion — Chapter ${chapterNo} · ${totalPts()} · ${emojis}`;
+    return `Book of Mormillion — Chapter 45 · ${totalPts()} · ${emojis}` + pctLine + `\nThe journey is complete. I prospered in the land.`;
+  if (mode === "chapter") return `Book of Mormillion — Chapter ${chapterNo} · ${totalPts()} · ${emojis}` + pctLine;
   if (mode === "practice") return `Book of Mormillion · practice · ${totalPts()} · ${emojis}`;
   return `Book of Mormillion · ${totalPts()} · ${emojis}`;
 }
 function renderSummary(){
   stopClocks(); phase = "idle"; runUI = false;
   const total = totalPts();
+  const seq = ++summarySeq; chapterPct = null;
   let chBefore = 0, chDelta = 0, chAfter = 0;
+  let submitP = Promise.resolve(), pctScore = null;
   if (mode === "chapter"){
     /* v19: replay is gone — a chapter's FIRST score is its final score.
        An already-recorded chapter is never overwritten or resubmitted. */
     const c0 = campaign();
     const already = c0.done[chapterNo] !== undefined;
+    pctScore = already ? c0.done[chapterNo] : total;
     chBefore = campaignTotal(c0);
     chDelta = already ? 0 : total;
     chAfter = chBefore + chDelta;
@@ -20523,7 +20530,7 @@ function renderSummary(){
       const c = campaign();
       c.done[chapterNo] = total;
       store.set("campaign", c);
-      submitChapterBest(chapterNo, total);
+      submitP = submitChapterBest(chapterNo, total);
     }
   }
   const campNow = campaign();
@@ -20550,6 +20557,7 @@ function renderSummary(){
         <div class="secname">${esc(sx.name.toUpperCase())}</div>
         <div class="chnodes">${nodes}</div>
         <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : "No new ground — your best stands"}</div>
+        <div class="px" id="pctLine" style="font-size:11px; color:var(--gold); line-height:1.8; display:none;"></div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:8px;">${chDelta ? chBefore.toLocaleString() + " → " + chAfter.toLocaleString() + " / 31,500" : chAfter.toLocaleString() + " / 31,500"}</div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
       </div>`;
@@ -20613,6 +20621,21 @@ function renderSummary(){
   document.getElementById("homeBtn").addEventListener("click", () => mode === "chapter" ? startScreen() : (location.search = ""));
   const ab2 = document.getElementById("allBtn2");
   if (ab2) ab2.addEventListener("click", () => testHome());
+  if (mode === "chapter" && pctScore !== null) fillPercentile(chapterNo, pctScore, submitP, seq);
+}
+/* v20: per-chapter percentile. Runs only after this chapter's score submission
+   settles, then asks the backend where the score lands among all posted scores
+   for the chapter. Shown from the first score — no threshold. Fail-silent: any
+   miss (no rows, zero total, dead call) leaves the line out entirely. */
+async function fillPercentile(ch, score, submitP, seq){
+  try{ await submitP; }catch(e){}
+  const rows = await sbRpc("mormillion_chapter_percentile", { p_chapter: ch, p_score: score });
+  if (seq !== summarySeq || !rows || !rows.length) return;
+  const t = Number(rows[0].total), b = Number(rows[0].below);
+  if (!t || isNaN(t) || isNaN(b)) return;
+  chapterPct = Math.round(100 * b / t);
+  const el = document.getElementById("pctLine");
+  if (el){ el.textContent = "BETTER THAN " + chapterPct + "% OF PLAYERS"; el.style.display = ""; }
 }
 
 /* ================= GROUPS (Supabase RPC, fail-silent) ================= */

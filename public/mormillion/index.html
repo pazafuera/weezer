@@ -224,6 +224,50 @@
   .sechead{cursor:pointer;}
   .sechead .chev{color:var(--teal); font-size:11px;}
   .btn-light{background:rgba(255,255,255,.10); color:#fff; border:1px solid rgba(255,255,255,.18);}
+  /* v22: world band — Book 1 stage scenes in a dedicated band in the flow of
+     the play/reveal screens (the v21 backdrop pilot was rejected: its art hid
+     behind the cards). Art ports the approved v4 world-band mock. */
+  .wbwrap{position:relative; height:168px; margin:12px 4px 0; border-radius:12px; overflow:hidden; flex:none; z-index:2; background:#0A1C38;}
+  .wbscene{position:absolute; inset:0;}
+  .wbscene svg{width:100%; height:100%; display:block;}
+  .wbscene.wb-in{animation:wbin 1s ease both;}
+  @keyframes wbin{from{opacity:0} to{opacity:1}}
+  .wbwalker{position:absolute; width:22px; height:31px; transform:translateX(-50%); z-index:3; pointer-events:none;}
+  .wbwalker svg{width:22px; height:31px; display:block;}
+  .wbflash{position:absolute; inset:0; background:#FFD23F; opacity:0; pointer-events:none; z-index:4;}
+  .wbflash.go{animation:wbflashA .55s ease-out both;}
+  @keyframes wbflashA{0%{opacity:0} 18%{opacity:.45} 100%{opacity:0}}
+  .wbcard{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:6; pointer-events:none;
+    background:#0A1622; color:var(--gold); border:2px solid var(--gold); border-radius:10px; padding:10px 14px;
+    font-size:11px; letter-spacing:.04em; white-space:nowrap; box-shadow:0 10px 30px rgba(0,0,0,.5); animation:wbcardA 1.6s ease both;}
+  @keyframes wbcardA{0%{opacity:0; transform:translate(-50%,-50%) scale(.7)} 14%{opacity:1; transform:translate(-50%,-50%) scale(1.06)}
+    22%{transform:translate(-50%,-50%) scale(1)} 82%{opacity:1} 100%{opacity:0; transform:translate(-50%,-54%) scale(1)}}
+  .wbparts{position:absolute; z-index:5; pointer-events:none; width:0; height:0;}
+  .wbparts i{position:absolute; left:-4px; top:-4px; width:8px; height:8px; animation:wbfly .75s ease-out both;}
+  @keyframes wbfly{from{transform:translate(0,0) scale(1); opacity:1} to{transform:translate(var(--dx), var(--dy)) scale(.4); opacity:0}}
+  .walker.celebrate{animation:wbhop .55s ease-in-out 2;}
+  @keyframes wbhop{0%,100%{transform:translateX(-50%) translateY(0)} 35%{transform:translateX(-50%) translateY(-11px)} 65%{transform:translateX(-50%) translateY(0)} 82%{transform:translateX(-50%) translateY(-5px)}}
+  .revealinfo .pts.slam-sm{display:inline-block; --popk:1.22; animation:wbpop .4s ease both;}
+  .revealinfo .pts.slam-md{display:inline-block; --popk:1.38; animation:wbpop .5s ease both;}
+  .revealinfo .pts.slam-lg{display:inline-block; --popk:1.55; color:#FFC72C; animation:wbpop .6s ease both;}
+  .revealinfo .pts.slam-xl{display:inline-block; --popk:1.75; color:#FFC72C; animation:wbpop .7s ease both;}
+  @keyframes wbpop{0%{transform:scale(.4)} 55%{transform:scale(var(--popk, 1.3))} 100%{transform:scale(1)}}
+  .wbscene .tw{animation:wbtw 2.8s steps(2) infinite;}
+  @keyframes wbtw{0%,100%{opacity:.95} 50%{opacity:.25}}
+  .wbscene .fruitp{animation:wbpulse 3.2s steps(3) infinite;}
+  @keyframes wbpulse{0%,100%{opacity:1} 50%{opacity:.55}}
+  .wbscene .spark{animation:wbspark 2.4s steps(2) infinite;}
+  @keyframes wbspark{0%,100%{opacity:.95} 50%{opacity:.2}}
+  .wbscene .mote{animation:wbmote 5.5s linear infinite;}
+  @keyframes wbmote{0%{transform:translateY(0); opacity:0} 15%{opacity:.95} 85%{opacity:.8} 100%{transform:translateY(26px); opacity:0}}
+  .wbscene .wisp{animation:wbwisp 7s ease-in-out infinite alternate;}
+  @keyframes wbwisp{from{transform:translateX(0)} to{transform:translateX(6px)}}
+  .wbscene .wbflow{animation:wbflow 3.8s ease-in-out infinite alternate;}
+  @keyframes wbflow{from{transform:translateX(0)} to{transform:translateX(5px)}}
+  @media (prefers-reduced-motion: reduce){
+    .wbscene *, .wbcard, .wbparts i, .walker.celebrate, .wbscene.wb-in,
+    .revealinfo .pts.slam-sm, .revealinfo .pts.slam-md, .revealinfo .pts.slam-lg, .revealinfo .pts.slam-xl{animation:none !important;}
+  }
 </style>
 </head>
 <body>
@@ -20269,6 +20313,318 @@ function topbarHTML(){
     <div class="bar2"><div class="squares">${squares}</div><div class="scorebox"><span class="k">SCORE</span><span class="v">${totalPts().toLocaleString()}</span></div></div>
   </div>`;
 }
+/* ================= v22: WORLD BAND — Book 1 stage scenes =================
+   Book 1 chapters (1–9), chapter mode: a dedicated scene band in the flow of
+   the play and reveal screens — NOT a backdrop (the v21 pilot hid its art
+   behind translucent cards and Mark rejected it; the band is fully visible).
+   The art ports the approved v4 world-band mock (~/workspace/mormillion-game/
+   world-band-mock4): stepped dusk sky, the dream's geography (path and rod
+   on one side, the river as divider, the great and spacious building rising
+   from mist beyond it), and the Tree of Life luminous at the final stage.
+   The mock's cleanliness rules are binding: NO per-pixel scatter on land —
+   texture lives in the tree, the water, and the light; the ground is base
+   color + soft tonal patches + sparse deliberate props; white only where it
+   means something (fruit, light, figures, river sparkle in the water); the
+   glow is rayed, never a disc; the rod is a continuous railing on posts.
+   Stage = Book 1 total points including the running chapter (path frame
+   thresholds 0 / 200 / 1000 / 4000 / 6000); the walker travels the band's
+   path continuously across the whole Book (total / 6300), so travel is
+   visible inside a single chapter, not only at stage jumps. Crossing a
+   stage on a reveal crossfades the scene and lands the stage name card
+   center-band; reveals slam scaled by tier (the v21 plumbing, re-homed).
+   Test mode: ?scene=gate|mist|river|rod|tree forces the band's stage for
+   visual review; no effect in normal play. Presentation only — no
+   mechanics, and the keyboard/viewport code paths are untouched. */
+const WB_MAX = 6300;
+const WB_PATHPTS = [[40.5, 98.8], [38.5, 82.4], [34.9, 71.8], [30.8, 64.7], [26.7, 61.2], [23.8, 59.4]];
+function wbFrame(){ return FRAMES.find(f => f.id === "path"); }
+function wbStage(total){
+  const st = wbFrame().stages;
+  let idx = 0;
+  for (let i = 0; i < st.length; i++) if (total >= st[i][0]) idx = i;
+  return { idx, name: st[idx][1], at: st[idx][0] };
+}
+function wbProg(total){ return Math.max(0, Math.min(1, total / WB_MAX)); }
+function wbStageMidProg(idx){
+  const st = wbFrame().stages;
+  const hi = idx + 1 < st.length ? st[idx + 1][0] : WB_MAX;
+  return wbProg((st[idx][0] + hi) / 2);
+}
+function wbForcedIdx(){
+  if (!testMode) return -1;
+  let s = null;
+  try{ s = new URLSearchParams(location.search).get("scene"); }catch(e){}
+  const map = { gate: 0, mist: 1, river: 2, rod: 3, tree: 4 };
+  return s && Object.prototype.hasOwnProperty.call(map, s) ? map[s] : -1;
+}
+function wbChapter(){ return !testMode && mode === "chapter" && chapterNo >= 1 && chapterNo <= 9; }
+function wbActive(){ return wbForcedIdx() >= 0 || wbChapter(); }
+function book1Total(){
+  const c = campaign();
+  let t = 0;
+  for (let n = 1; n <= 9; n++){
+    if (c.done[n] !== undefined) t += c.done[n];
+    else if (n === chapterNo) t += totalPts();
+  }
+  return t;
+}
+function wbWalkerPos(prog){
+  const W = 390, H = 170;
+  const pts = WB_PATHPTS.map(p => [p[0] / 100 * W, p[1] / 100 * H]);
+  const lens = [];
+  let tot = 0;
+  for (let i = 0; i < pts.length - 1; i++){
+    const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    lens.push(l); tot += l;
+  }
+  let d = Math.max(0, Math.min(1, prog)) * tot;
+  for (let i = 0; i < lens.length; i++){
+    if (d <= lens[i] || i === lens.length - 1){
+      const k = lens[i] ? d / lens[i] : 0;
+      const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k;
+      const y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k;
+      return { left: x / W * 100, bottom: 100 - y / H * 100 };
+    }
+    d -= lens[i];
+  }
+  const last = pts[pts.length - 1];
+  return { left: last[0] / W * 100, bottom: 100 - last[1] / H * 100 };
+}
+function wbRand(seed){
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+/* The tree, in a local 150x118 canvas with its base at (75, 113). Glow:
+   0 far/dim, 1 nearer, 2 fruit beginning to glow + first rays, 3 the full
+   luminous tree of the v4 mock — white fruit, rayed glow, falling motes. */
+function wbTreeSVG(glow){
+  const R = wbRand(40 + glow * 7);
+  const rows = [[0, 40, 110], [10, 26, 124], [20, 14, 136], [30, 6, 144], [40, 10, 140], [50, 20, 130], [60, 34, 116]];
+  const pal = glow <= 0 ? ["#223C28", "#28462E", "#1E3624"]
+    : glow === 1 ? ["#2E5A34", "#35703C", "#28512E"]
+    : glow === 2 ? ["#35703C", "#3E7D44", "#2E5A34"]
+    : ["#3E7D44", "#49914B", "#35703C"];
+  const lit = glow === 2 ? "#57A04E" : "#6FB45E";
+  const litP = glow === 2 ? 0.22 : glow === 3 ? 0.3 : 0;
+  const brightP = glow === 3 ? 0.12 : 0;
+  let s = "";
+  if (glow >= 2){
+    const cx = 75, cy = 40, n = glow === 2 ? 5 : 9, rr = glow === 2 ? 34 : 46;
+    const cols = glow === 2 ? ["#8A6D1F", "#8A6D1F", "#8A6D1F"] : ["#FFC72C", "#D9A441", "#B8862E"];
+    for (let i = 0; i < n; i++){
+      const a = (-72 + i * (144 / (n - 1))) * Math.PI / 180;
+      const x1 = cx + Math.sin(a - 0.06) * rr, y1 = cy - Math.cos(a - 0.06) * rr;
+      const x2 = cx + Math.sin(a + 0.06) * rr, y2 = cy - Math.cos(a + 0.06) * rr;
+      const d = Math.min(2, Math.abs(i - (n - 1) / 2));
+      s += `<polygon points="${cx},${cy} ${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="${cols[d]}"/>`;
+    }
+  }
+  s += `<rect x="69" y="62" width="11" height="50" fill="#4A3421"/><rect x="56" y="54" width="9" height="12" fill="#4A3421"/><rect x="85" y="52" width="9" height="14" fill="#4A3421"/><rect x="62" y="106" width="8" height="7" fill="#3A2A1A"/><rect x="80" y="106" width="8" height="7" fill="#3A2A1A"/>`;
+  for (const [y, x0, x1] of rows){
+    let x = x0;
+    while (x < x1){
+      const w = 9 + Math.floor(R() * 8);
+      const r = R();
+      let fill = pal[Math.floor(R() * pal.length)];
+      if (r < brightP) fill = "#A8D88E";
+      else if (r < brightP + litP) fill = lit;
+      s += `<rect x="${x}" y="${y}" width="${Math.min(w, x1 - x)}" height="11" fill="${fill}"/>`;
+      x += w;
+    }
+  }
+  const fruit = [[30, 26], [52, 15], [76, 29], [98, 19], [118, 33], [44, 43], [66, 47], [90, 43], [110, 51], [58, 59], [84, 61], [24, 43], [126, 47], [70, 23], [100, 59], [38, 57]];
+  const nF = glow === 2 ? 11 : glow === 3 ? 16 : 0;
+  for (let i = 0; i < nF; i++){
+    const [fx, fy] = fruit[i];
+    s += `<rect x="${fx - 2}" y="${fy - 2}" width="8" height="8" fill="${glow === 2 ? "#D9C08A" : "#FFECB0"}"/>`;
+    s += `<rect x="${fx}" y="${fy}" width="4" height="4" fill="${glow === 2 ? "#F4F8FA" : "#FFFFFF"}"${glow === 3 && i % 2 ? ' class="fruitp"' : ""}/>`;
+  }
+  if (glow === 3){
+    s += `<rect class="mote" x="44" y="64" width="3" height="3" fill="#FFECB0"/><rect class="mote" x="82" y="70" width="3" height="3" fill="#FFECB0" style="animation-delay:1.8s"/><rect class="mote" x="112" y="62" width="3" height="3" fill="#FFECB0" style="animation-delay:3.4s"/>`;
+  }
+  return s;
+}
+function wbBuildingSVG(dim){
+  const lit = dim ? "#A87F24" : "#FFC72C", lit2 = dim ? "#8A6D1F" : "#FFD23F";
+  let s = `<rect x="338" y="6" width="16" height="12" fill="#0B1A2E"/><rect x="330" y="16" width="34" height="12" fill="#0B1A2E"/><rect x="322" y="26" width="60" height="62" fill="#0B1A2E"/><rect x="312" y="42" width="12" height="46" fill="#0B1A2E"/>`;
+  const wins = [[330, 34], [344, 34], [358, 34], [330, 48], [344, 48], [358, 48], [330, 62], [344, 62], [358, 62], [330, 76], [344, 76], [358, 76]];
+  wins.forEach(([x, y], i) => {
+    const on = dim ? i % 3 === 0 : i % 4 !== 3;
+    s += `<rect x="${x}" y="${y}" width="6" height="8" fill="${on ? (i % 2 ? lit : lit2) : "#132A44"}"/>`;
+  });
+  return s;
+}
+function wbMistBank(x, y, w, seed, rows){
+  const R = wbRand(seed);
+  const fills = ["#8FA9C4", "#A9C2D4", "#A9C2D4", "#8FA9C4", "#C7D8E4"];
+  let s = "";
+  for (let r = 0; r < rows; r++){
+    let cx = x - 6 + Math.floor(R() * 16) + (r % 2) * 9;
+    const yy = y + r * 7;
+    while (cx < x + w){
+      const ww = 16 + Math.floor(R() * 24);
+      const op = (0.45 + R() * 0.35).toFixed(2);
+      s += `<rect x="${cx}" y="${yy}" width="${Math.min(ww, x + w - cx)}" height="${7 - r}" fill="${fills[Math.floor(R() * fills.length)]}" fill-opacity="${op}"/>`;
+      cx += ww + 9 + Math.floor(R() * 15);
+    }
+  }
+  return s;
+}
+function wbFigureSVG(x, y){
+  return `<rect x="${x + 2}" y="${y}" width="3" height="4" fill="#E8B98A"/><rect x="${x + 1}" y="${y + 4}" width="5" height="3" fill="#F4F8FA"/><rect x="${x}" y="${y + 7}" width="7" height="9" fill="#F4F8FA"/><rect x="${x - 1}" y="${y + 15}" width="9" height="2" fill="#DCE9F5"/>`;
+}
+/* One stage scene, 390x170. idx: 0 GATE, 1 MIST, 2 RIVER, 3 ROD, 4 TREE. */
+function wbSceneSVG(idx){
+  const R = wbRand(97);
+  let s = `<svg viewBox="0 0 390 170" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">`;
+  const sky = [[0, 16, "#0A1C38"], [16, 32, "#10264A"], [32, 46, "#17335E"], [46, 58, "#1F4070"], [58, 68, "#2A4C7E"]];
+  for (const [y, h, c] of sky) s += `<rect x="0" y="${y}" width="390" height="${h}" fill="${c}"/>`;
+  const starCols = ["#DCE9F5", "#B9CFE6", "#8FA9C4"];
+  for (let i = 0; i < 26; i++){
+    const x = 3 + Math.floor(R() * 384), y = 2 + Math.floor(R() * 52);
+    const tw = R() < 0.3 ? ` class="tw" style="animation-delay:${(R() * 2.5).toFixed(1)}s"` : "";
+    s += `<rect x="${x}" y="${y}" width="2" height="2" fill="${starCols[Math.floor(R() * 3)]}"${tw}/>`;
+  }
+  if (idx === 0) s += `<g transform="translate(52,14) scale(0.66)">${wbBuildingSVG(true)}</g>`;
+  else s += wbBuildingSVG(false);
+  s += `<rect x="0" y="63" width="302" height="9" fill="#132A1E"/>`;
+  for (const [x, w] of [[18, 34], [86, 26], [150, 40], [228, 30], [268, 24]]) s += `<rect x="${x}" y="60" width="${w}" height="5" fill="#132A1E"/>`;
+  s += `<rect x="0" y="70" width="390" height="100" fill="#2C5A34"/>`;
+  const patchCols = ["#27512E", "#35703C", "#2F6138"];
+  for (let i = 0; i < 9; i++){
+    const x = Math.floor(R() * 330), y = 76 + Math.floor(R() * 78), w = 34 + Math.floor(R() * 60), h = 7 + Math.floor(R() * 9);
+    const c = patchCols[Math.floor(R() * 3)];
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/><rect x="${x + 6}" y="${y + h}" width="${Math.max(10, w - 18)}" height="4" fill="${c}"/>`;
+  }
+  const bush = (x, y) => `<rect x="${x}" y="${y}" width="15" height="6" fill="#1E4023"/><rect x="${x + 3}" y="${y - 4}" width="9" height="5" fill="#1E4023"/><rect x="${x + 5}" y="${y - 6}" width="5" height="3" fill="#27512E"/>`;
+  s += bush(16, 156) + bush(238, 148) + bush(282, 162) + bush(120, 164);
+  const tuft = (x, y) => `<rect x="${x}" y="${y}" width="2" height="5" fill="#3E7D44"/><rect x="${x + 4}" y="${y + 1}" width="2" height="4" fill="#3E7D44"/><rect x="${x + 8}" y="${y}" width="2" height="5" fill="#35703C"/>`;
+  s += tuft(60, 132) + tuft(210, 158) + tuft(258, 128) + tuft(96, 148) + tuft(284, 152);
+  const rock = (x, y) => `<rect x="${x}" y="${y}" width="7" height="4" fill="#67766E"/><rect x="${x + 2}" y="${y - 2}" width="4" height="2" fill="#7E8B84"/>`;
+  s += rock(196, 146) + rock(36, 118) + rock(268, 108);
+  const flowers = (x, y) => `<rect x="${x}" y="${y}" width="2" height="2" fill="#F4F8FA"/><rect x="${x + 5}" y="${y + 1}" width="2" height="2" fill="#F4F8FA"/><rect x="${x + 2}" y="${y + 3}" width="2" height="2" fill="#F4F8FA"/><rect x="${x + 2}" y="${y + 1}" width="2" height="2" fill="#FFD23F"/>`;
+  s += flowers(214, 134) + flowers(52, 124);
+  /* the path — foreground at the bottom, narrowing to the tree's base */
+  const center = [[158, 170], [150, 140], [136, 122], [120, 110], [104, 104], [92, 102]];
+  const hw = [21, 16, 12, 9, 7, 5];
+  const edge = (f) => center.map(([x, y], i) => `${x + f(hw[i])},${y}`).join(" ");
+  s += `<polygon points="${edge(w => -w)} ${edge(w => w).split(" ").reverse().join(" ")}" fill="#8F6B35"/>`;
+  s += `<polygon points="${edge(w => -Math.max(2, w * 0.55))} ${edge(w => Math.max(2, w * 0.55)).split(" ").reverse().join(" ")}" fill="#A37C40"/>`;
+  for (const [x, y] of [[150, 152], [143, 128], [128, 114], [112, 106], [152, 160], [138, 133]])
+    s += `<rect x="${x}" y="${y}" width="4" height="2" fill="#77572A"/><rect x="${x + 6}" y="${y + 2}" width="3" height="2" fill="#B08A4C"/>`;
+  center.forEach(([x, y], i) => {
+    if (!i) return;
+    s += `<rect x="${x - hw[i] - 4}" y="${y - 2}" width="4" height="3" fill="#7E8B84"/><rect x="${x + hw[i] + 1}" y="${y - 1}" width="4" height="3" fill="#67766E"/>`;
+  });
+  if (idx === 4){
+    s += `<rect x="30" y="104" width="112" height="6" fill="#C9B478"/><rect x="42" y="110" width="88" height="5" fill="#BFA95F"/><rect x="54" y="115" width="64" height="4" fill="#D9C08A"/>`;
+    for (const [x, y] of [[52, 107], [70, 112], [98, 108], [112, 111], [64, 116]])
+      s += `<rect x="${x - 1}" y="${y - 1}" width="5" height="5" fill="#FFECB0"/><rect x="${x}" y="${y}" width="3" height="3" fill="#FFFFFF"/>`;
+  }
+  const tPos = [[47, 47.8, 0.52], [41, 38.8, 0.6], [27.5, 18.6, 0.78], [18.5, 5.2, 0.9], [15.5, 0.7, 0.94]][idx];
+  const tGlow = [0, 0, 1, 2, 3][idx];
+  s += `<g transform="translate(${tPos[0]},${tPos[1]}) scale(${tPos[2]})">${wbTreeSVG(tGlow)}</g>`;
+  if (idx === 4) s += wbFigureSVG(124, 93) + wbFigureSVG(141, 98) + wbFigureSVG(48, 95);
+  if (idx >= 3){
+    const rail = center.map(([x, y], i) => [x + hw[i] + 5, y]);
+    rail.forEach(([x, y]) => { s += `<rect x="${x - 1}" y="${y - 11}" width="3" height="11" fill="#5F6B74"/>`; });
+    for (let i = 0; i < rail.length - 1; i++){
+      const [x1, y1] = rail[i], [x2, y2] = rail[i + 1];
+      s += `<polygon points="${x1},${y1 - 12} ${x2},${y2 - 12} ${x2},${y2 - 9} ${x1},${y1 - 9}" fill="#B9CFDD"/>`;
+    }
+  }
+  /* the river — the divider between the path and the building */
+  const pr = idx === 2 ? 2 : (idx === 0 || idx === 1) ? 0 : 1;
+  const polys = [
+    ["322,64 390,56 390,170 348,170 328,118", "344,62 390,56 390,170 362,170 342,118", "#10263F", "#16324F"],
+    ["306,64 390,56 390,170 330,170 310,116", "330,62 390,56 390,170 352,170 330,116", "#14304F", "#1B4066"],
+    ["284,62 390,52 390,170 314,170 290,114", "312,60 390,52 390,170 340,170 314,114", "#14304F", "#1E4A73"]
+  ][pr];
+  s += `<polygon points="${polys[0]}" fill="${polys[2]}"/><polygon points="${polys[1]}" fill="${polys[3]}"/>`;
+  const sparks = [
+    [[356, 88, 9], [368, 120, 7], [360, 150, 8]],
+    [[340, 86, 9], [366, 102, 7], [350, 124, 10], [372, 138, 8], [358, 156, 9], [378, 74, 6]],
+    [[330, 84, 9], [356, 98, 7], [338, 120, 10], [364, 132, 8], [346, 150, 9], [372, 112, 6], [322, 140, 7], [380, 70, 7]]
+  ][pr];
+  s += `<g class="wbflow">` + sparks.map(([x, y, w], i) => `<rect x="${x}" y="${y}" width="${w}" height="2" fill="${i % 2 ? "#7FA8CC" : "#B9CFE6"}"${i % 3 === 0 ? ` class="spark" style="animation-delay:${(i * 0.4).toFixed(1)}s"` : ""}/>`).join("") + `</g>`;
+  if (pr === 2) for (const [x, y] of [[293, 118], [297, 136], [291, 150], [301, 102]]) s += `<rect x="${x}" y="${y}" width="4" height="2" fill="#DCE9F5"/>`;
+  /* mist — layered stepped banks, low and soft (never v2's lumps) */
+  if (idx === 1){
+    s += `<g class="wisp" style="animation-duration:8s">${wbMistBank(-12, 82, 300, 11, 3)}</g>`;
+    s += `<g class="wisp" style="animation-duration:11s">${wbMistBank(70, 102, 320, 23, 3)}</g>`;
+    s += `<g class="wisp" style="animation-duration:9.5s">${wbMistBank(-24, 122, 290, 37, 2)}</g>`;
+  } else if (idx === 2){
+    s += `<g class="wisp" style="animation-duration:10s">${wbMistBank(-40, 98, 120, 51, 2)}</g>`;
+    s += `<g class="wisp" style="animation-duration:12s">${wbMistBank(316, 128, 110, 67, 2)}</g>`;
+  } else if (idx === 4){
+    s += `<g class="wisp" style="animation-duration:9s">${wbMistBank(292, 78, 112, 71, 2)}</g>`;
+    s += `<g class="wisp" style="animation-duration:11s">${wbMistBank(310, 92, 96, 83, 2)}</g>`;
+  }
+  return s + `</svg>`;
+}
+function wbBandHTML(stageIdx, prog, walking){
+  const pos = wbWalkerPos(prog);
+  return `<div class="wbwrap" id="wbWrap" aria-hidden="true"><div class="wbscene" data-stage="${stageIdx}">${wbSceneSVG(stageIdx)}</div><div class="wbwalker walker${walking ? " walking" : ""}" id="wbWalker" style="left:${pos.left.toFixed(2)}%; bottom:${pos.bottom.toFixed(2)}%;">${nephiSVG()}</div><div class="wbflash"></div></div>`;
+}
+function wbBurst(anchor, pts){
+  const ocean = anchor.closest(".ocean");
+  if (!ocean) return;
+  let x = 0, y = 0, el = anchor;
+  while (el && el !== ocean){ x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+  x += anchor.offsetWidth / 2;
+  const box = document.createElement("div");
+  box.className = "wbparts";
+  box.style.left = x + "px"; box.style.top = y + "px";
+  const n = pts >= 100 ? 26 : pts >= 85 ? 18 : 10;
+  const gold = pts >= 85;
+  for (let i = 0; i < n; i++){
+    const sp = document.createElement("i");
+    const ang = (i / n) * Math.PI * 2 + (i % 3) * 0.35;
+    const dist = (gold ? 64 : 44) + (i % 4) * 13;
+    sp.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
+    sp.style.setProperty("--dy", Math.round(Math.sin(ang) * dist) + "px");
+    sp.style.background = gold ? (i % 3 ? "#FFD23F" : "#FFC72C") : (i % 3 ? "#57C7D9" : "#FFD23F");
+    if (i % 4 === 0){ sp.style.width = "5px"; sp.style.height = "5px"; }
+    box.appendChild(sp);
+  }
+  ocean.appendChild(box);
+  setTimeout(() => { try{ box.remove(); }catch(e){} }, 850);
+}
+/* Runs inside renderReveal's finish(): on a stage crossing, crossfade the
+   band's scene and land the stage name card center-band; then the
+   tier-scaled slam. Chapter-mode Book 1 only (the test-mode ?scene=
+   override is for looking, not slamming). */
+function wbRevealFinish(r, crossed, newIdx, rm){
+  const wrap = document.getElementById("wbWrap");
+  if (crossed && wrap && !rm){
+    const oldScene = wrap.querySelector(".wbscene");
+    const ns = document.createElement("div");
+    ns.className = "wbscene wb-in";
+    ns.setAttribute("data-stage", newIdx);
+    ns.innerHTML = wbSceneSVG(newIdx);
+    wrap.insertBefore(ns, wrap.querySelector(".wbwalker"));
+    if (oldScene) setTimeout(() => { try{ oldScene.remove(); }catch(e){} }, 1100);
+    const card = document.createElement("div");
+    card.className = "wbcard px";
+    card.textContent = wbFrame().stages[newIdx][1];
+    wrap.appendChild(card);
+    setTimeout(() => { try{ card.remove(); }catch(e){} }, 1700);
+  }
+  if (rm || !r.canon) return;
+  const info = document.getElementById("revealInfo");
+  const ptsEl = info ? info.querySelector(".pts") : null;
+  if (ptsEl){
+    ptsEl.classList.add(r.pts >= 100 ? "slam-xl" : r.pts >= 85 ? "slam-lg" : r.pts >= 30 ? "slam-md" : "slam-sm");
+    if (r.pts >= 60) wbBurst(ptsEl, r.pts);
+  }
+  if (r.pts >= 100){
+    if (wrap){ const fl = wrap.querySelector(".wbflash"); if (fl) fl.classList.add("go"); }
+    const wk = document.getElementById("walker");
+    if (wk) wk.classList.add("celebrate");
+    const bw = document.getElementById("wbWalker");
+    if (bw) bw.classList.add("celebrate");
+  }
+}
 /* ================= START ================= */
 let journeyOpenSecs = null;
 function startScreen(){
@@ -20371,10 +20727,17 @@ function renderPrompt(){
   const pi = runPrompts[qi];
   const p = PROMPTS[pi];
   const depth = totalPts() * 10;
+  const wbF = wbForcedIdx();
+  let wbPromptBand = "";
+  if (wbActive()){
+    if (wbF >= 0) wbPromptBand = wbBandHTML(wbF, wbStageMidProg(wbF), false);
+    else { const wbt = book1Total(); wbPromptBand = wbBandHTML(wbStage(wbt).idx, wbProg(wbt), false); }
+  }
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(depth)}">
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
       ${topbarHTML()}
+      ${wbPromptBand}
       <div class="landmark">${landmarkFor(depth)}</div>
       <div class="timerbig"><span class="n" id="bigNum">25</span><span class="s">SECONDS</span></div>
       <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
@@ -20500,6 +20863,20 @@ function renderReveal(){
   const walkerStart = (reduceMotion ? newDepth : oldDepth) / 70;
   const walkerWalks = newDepth > oldDepth && !reduceMotion;
   const last = qi >= runPrompts.length - 1;
+  const wbF2 = wbForcedIdx();
+  const wbOn = wbActive();
+  let wbOldIdx = -1, wbNewIdx = -1, wbOldProg = 0, wbNewProg = 0, wbCrossed = false;
+  if (wbOn){
+    if (wbF2 >= 0){ wbOldIdx = wbNewIdx = wbF2; wbOldProg = wbNewProg = wbStageMidProg(wbF2); }
+    else {
+      const wbNewT = book1Total(), wbOldT = wbNewT - r.pts;
+      wbOldIdx = wbStage(wbOldT).idx; wbNewIdx = wbStage(wbNewT).idx;
+      wbCrossed = wbNewIdx !== wbOldIdx;
+      wbOldProg = wbProg(wbOldT); wbNewProg = wbProg(wbNewT);
+    }
+  }
+  const wbStartIdx = reduceMotion ? wbNewIdx : wbOldIdx;
+  const wbStartProg = reduceMotion ? wbNewProg : wbOldProg;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(newDepth)}">
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
@@ -20512,6 +20889,7 @@ function renderReveal(){
         ${[1000, 2000, 3000, 4000, 5000, 6000].map(m => `<span class="ptick2" style="left:${m / 70}%"></span>`).join("")}
         <div class="walker${walkerWalks ? " walking" : ""}" id="walker" style="left:${walkerStart}%;">${nephiSVG()}</div>
       </div>
+      ${wbOn ? wbBandHTML(wbStartIdx, wbStartProg, walkerWalks && wbNewProg > wbOldProg) : ""}
       <div class="chiprow" id="ansChip" style="visibility:hidden;"><span class="marker${r.pts === 100 ? " gold" : ""}">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</span></div>
       <div class="revealinfo" id="revealInfo" style="visibility:hidden;">
         ${r.canon ? `
@@ -20547,6 +20925,7 @@ function renderReveal(){
   }
   const ladder = document.getElementById("ladder");
   const walkerEl = document.getElementById("walker");
+  const wbWalkerEl = document.getElementById("wbWalker");
   let landedRow = null;
   if (r.canon) landedRow = ladder.querySelector(`.lrow[data-pts="${r.pts}"]`);
   const dur = 1400, t0 = performance.now();
@@ -20554,6 +20933,8 @@ function renderReveal(){
   const finish = () => {
     if (finished) return; finished = true;
     if (walkerEl){ walkerEl.style.left = (newDepth / 70) + "%"; walkerEl.classList.remove("walking"); }
+    if (wbWalkerEl){ const wp2 = wbWalkerPos(wbNewProg); wbWalkerEl.style.left = wp2.left + "%"; wbWalkerEl.style.bottom = wp2.bottom + "%"; wbWalkerEl.classList.remove("walking"); }
+    if (wbOn && wbChapter()) wbRevealFinish(r, wbCrossed, wbNewIdx, reduceMotion);
     ladder.querySelectorAll(".lrow").forEach(row => {
       if (landedRow && row === landedRow) row.classList.add("landed");
       else row.classList.add("dim");
@@ -20569,6 +20950,7 @@ function renderReveal(){
     const step = () => {
       const k = Math.min(1, (performance.now() - t0) / dur);
       if (walkerEl && !reduceMotion) walkerEl.style.left = ((oldDepth + (newDepth - oldDepth) * k) / 70) + "%";
+      if (wbWalkerEl && !reduceMotion){ const wp = wbWalkerPos(wbOldProg + (wbNewProg - wbOldProg) * k); wbWalkerEl.style.left = wp.left + "%"; wbWalkerEl.style.bottom = wp.bottom + "%"; }
       if (k < 1 && !finished) requestAnimationFrame(step); else finish();
     };
     step();

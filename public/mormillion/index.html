@@ -169,8 +169,10 @@
   .logrow .arow{display:flex; align-items:center; gap:8px; margin-top:6px;}
   .logrow .arow .anm{font-family:"Press Start 2P", ui-monospace, monospace; font-size:11px; line-height:1.6; color:#fff;}
   .logrow .arow .apts{margin-left:auto; font-family:"Press Start 2P", ui-monospace, monospace; font-size:8px; line-height:1.9; color:var(--mist); white-space:nowrap;}
-  .logrow .bar{height:14px; border-radius:3px; background:#0A1B2A; overflow:hidden; margin-top:6px;}
-  .logrow .bar i{display:block; height:100%; border-radius:3px;}
+  .logrow .bar{display:flex; gap:2px; height:14px; margin-top:6px;}
+  .logrow .bar i{flex:1 1 0; height:100%; background:#0A1B2A;}
+  .logrow .bar i.on{animation:blkfill .16s ease both; animation-delay:calc(var(--i) * 45ms);}
+  @keyframes blkfill{from{background:#0A1B2A;}}
   /* pixel tier icons (SVG) */
   .lrow .ic .ticon{width:19px; height:24px;}
   .revealinfo .ic .ticon{width:44px; height:55px;}
@@ -16672,7 +16674,8 @@ const PROMPTS = [
     10,
     "Nephi's Ship",
     [
-     "the ship nephi built"
+     "the ship nephi built",
+     "nephi's boat"
     ]
    ],
    [
@@ -17980,7 +17983,9 @@ const PROMPTS = [
     "Earthquake",
     [
      "earthquakes",
-     "the earth shook"
+     "the earth shook",
+     "quaking",
+     "quaking of the earth"
     ]
    ],
    [
@@ -17988,7 +17993,9 @@ const PROMPTS = [
     "Fire",
     [
      "fires",
-     "cities burned"
+     "cities burned",
+     "zarahemla burned",
+     "zarahemla took fire"
     ]
    ],
    [
@@ -17996,6 +18003,22 @@ const PROMPTS = [
     "Tempest",
     [
      "tempests"
+    ]
+   ],
+   [
+    30,
+    "Flood",
+    [
+     "flooding",
+     "floods"
+    ]
+   ],
+   [
+    30,
+    "Storm",
+    [
+     "great storm",
+     "the storm"
     ]
    ],
    [
@@ -18011,14 +18034,28 @@ const PROMPTS = [
     "Cities Sunk",
     [
      "cities sunk in the sea",
-     "sunk cities"
+     "sunk cities",
+     "city sunk",
+     "city of moroni sunk",
+     "city sunk in the sea",
+     "sinking"
     ]
    ],
    [
     60,
     "Whirlwinds",
     [
-     "whirlwind"
+     "whirlwind",
+     "carried away in the whirlwind"
+    ]
+   ],
+   [
+    60,
+    "Buildings Fell",
+    [
+     "buildings collapsed",
+     "buildings fallen",
+     "cities shaken"
     ]
    ],
    [
@@ -18035,13 +18072,43 @@ const PROMPTS = [
     [
      "thunderings",
      "lightnings",
-     "thunderings and lightnings"
+     "thunderings and lightnings",
+     "thunder"
     ]
    ],
    [
     85,
     "Vapor of Darkness",
-    []
+    [
+     "mists of darkness"
+    ]
+   ],
+   [
+    85,
+    "Great Mountain",
+    [
+     "mountain",
+     "a great mountain",
+     "mountain formed"
+    ]
+   ],
+   [
+    85,
+    "Face of the Land Changed",
+    [
+     "face of the earth deformed",
+     "the face of the land was changed",
+     "land changed"
+    ]
+   ],
+   [
+    85,
+    "No Light",
+    [
+     "no light at all",
+     "fires would not kindle",
+     "candles gave no light"
+    ]
    ],
    [
     100,
@@ -18057,7 +18124,18 @@ const PROMPTS = [
     "Level Places Made Rough",
     [
      "rough places",
-     "level places were made rough"
+     "level places were made rough",
+     "level roads spoiled",
+     "roads spoiled"
+    ]
+   ],
+   [
+    100,
+    "Seams and Cracks",
+    [
+     "cracks",
+     "cracks in the earth",
+     "seams"
     ]
    ]
   ]
@@ -20539,10 +20617,14 @@ function renderSummary(){
   const journeyDone = mode === "chapter" && chapterNo === 45 && campDone === 45;
   const logRows = results.map(r => {
     const t = tierFor(r.pts);
+    /* v20.1: the Record bar is 20 pixel squares — filled count = pts/5,
+       lit left-to-right in the tier color over the track color. */
+    const filled = Math.max(0, Math.min(20, Math.round(r.pts / 5)));
+    const blocks = Array.from({ length: 20 }, (_, k) => k < filled ? `<i class="on" style="--i:${k}; background:${t.color}"></i>` : `<i></i>`).join("");
     return `<div class="logrow">
       <div class="q">${esc(PROMPTS[r.pi].q)}</div>
       <div class="arow">${r.canon ? `<span style="display:inline-flex;">${tierIconHTML(t)}</span><span class="anm">${esc(r.canon)}</span><span class="apts">${r.pts} pts</span>` : `<span class="anm">—</span><span class="apts">miss, 0 pts</span>`}</div>
-      <div class="bar"><i style="width:${r.pts}%; background:${t.color}"></i></div>
+      <div class="bar">${blocks}</div>
     </div>`;
   }).join("");
   let pathCard = "";

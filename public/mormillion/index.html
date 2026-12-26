@@ -194,6 +194,83 @@
   .walker.walking .lgB{animation:wkB .34s steps(1) infinite;}
   @keyframes wkA{0%,49%{opacity:1}50%,100%{opacity:0}}
   @keyframes wkB{0%,49%{opacity:0}50%,100%{opacity:1}}
+
+  /* v21: Book 1 living scene — play/reveal only, behind all UI (z 0 vs UI z 1+),
+     pointer-events none, never over the prompt card or answer field. */
+  .ocean.has-scene > *:not(.b1scene):not(.b1stagecard):not(.b1parts){position:relative; z-index:1;}
+  .b1scene{position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+    background:linear-gradient(#2A3A52 0%, #3E5A74 55%, #2E3B47 78%, #24382A 100%);}
+  .b1scene .b1stars{position:absolute; left:0; right:0; top:0; height:46%; opacity:.45;
+    background-image:radial-gradient(2px 2px at 22px 30px, #F4F8FA 50%, transparent 51%),
+      radial-gradient(2px 2px at 130px 74px, #F4F8FA 50%, transparent 51%),
+      radial-gradient(3px 3px at 240px 40px, #F4F8FA 50%, transparent 51%),
+      radial-gradient(2px 2px at 320px 96px, #F4F8FA 50%, transparent 51%),
+      radial-gradient(2px 2px at 70px 130px, #F4F8FA 50%, transparent 51%),
+      radial-gradient(3px 3px at 190px 150px, #F4F8FA 50%, transparent 51%),
+      radial-gradient(2px 2px at 350px 170px, #F4F8FA 50%, transparent 51%);
+    animation:b1twinkle 2.6s ease-in-out infinite alternate;}
+  @keyframes b1twinkle{from{opacity:.28} to{opacity:.6}}
+  .b1scene .b1glow{position:absolute; inset:0; opacity:0; transition:opacity 1.2s ease;
+    background:linear-gradient(#7A6A4F 0%, #8A6D3B 55%, #4A3B28 100%);}
+  .b1scene .b1ground{position:absolute; left:0; right:0; bottom:0; height:24%; background:#22392A;}
+  .b1scene .b1path{position:absolute; bottom:0; left:6%; width:34%; height:26%;
+    background:#8A7A52; clip-path:polygon(38% 0, 62% 0, 100% 100%, 0 100%);}
+  .b1scene .b1river{position:absolute; left:0; right:0; bottom:0; height:13%; background:#101E2E;
+    opacity:0; transform:translateY(30%); transition:opacity 1s ease, transform 1s ease;}
+  .b1scene .b1river i{position:absolute; left:-40px; right:-40px; top:0; bottom:0; opacity:.5;
+    background:repeating-linear-gradient(90deg, transparent 0 26px, #3E6B8C 26px 44px, transparent 44px 74px);
+    animation:b1flow 3.2s linear infinite;}
+  @keyframes b1flow{from{transform:translateX(0)} to{transform:translateX(74px)}}
+  .b1scene .b1rod{position:absolute; bottom:12%; left:31%; width:56%; height:7px;
+    background:repeating-linear-gradient(90deg, #C7D8E4 0 14px, #5A6B78 14px 18px);
+    transform-origin:left center; transform:scaleX(0); transition:transform 1s ease .15s;}
+  .b1scene .b1halo{position:absolute; right:1%; bottom:24%; width:150px; height:150px; border-radius:50%;
+    background:radial-gradient(circle, #FFD23F 0%, transparent 62%); opacity:0; transition:opacity 1.2s ease;}
+  .b1scene .b1tree{position:absolute; right:4%; bottom:16%; width:118px; height:150px;}
+  .b1scene .b1tree svg{width:100%; height:100%; display:block;}
+  .b1scene .canopy{fill:#2E4A2E; transition:fill 1s ease;}
+  .b1scene .fruit{fill:#5A6B45; transition:fill 1s ease;}
+  .b1scene .b1fog{position:absolute; left:-30%; width:160%; height:15%; opacity:0; transition:opacity 1s ease;
+    background:linear-gradient(90deg, transparent, #C7D8E4 22%, #C7D8E4 78%, transparent);}
+  .b1scene .b1fog.f1{top:16%; animation:b1drift 17s linear infinite alternate;}
+  .b1scene .b1fog.f2{top:34%; animation:b1drift 23s linear infinite alternate-reverse;}
+  .b1scene .b1fog.f3{top:52%; animation:b1drift 29s linear infinite alternate;}
+  @keyframes b1drift{from{transform:translateX(-4%)} to{transform:translateX(4%)}}
+  .b1scene.st-mist .b1fog, .b1scene.st-river .b1fog{opacity:.5;}
+  .b1scene.st-river .b1river, .b1scene.st-rod .b1river, .b1scene.st-tree .b1river{opacity:1; transform:none;}
+  .b1scene.st-rod .b1fog{opacity:.16;}
+  .b1scene.st-rod .b1rod, .b1scene.st-tree .b1rod{transform:scaleX(1);}
+  .b1scene.st-tree .b1fog{opacity:0;}
+  .b1scene.st-tree .b1glow{opacity:.85;}
+  .b1scene.st-tree .b1halo{opacity:.55; animation:b1pulse 2.4s ease-in-out infinite alternate;}
+  .b1scene.st-tree .canopy{fill:#3E6B34;}
+  .b1scene.st-tree .fruit{fill:#FFD23F;}
+  @keyframes b1pulse{from{opacity:.4} to{opacity:.65}}
+  .b1scene .b1flash{position:absolute; inset:0; background:#FFD23F; opacity:0;}
+  .b1scene .b1flash.go{animation:b1flashA .55s ease-out both;}
+  @keyframes b1flashA{0%{opacity:0} 18%{opacity:.5} 100%{opacity:0}}
+  .b1stagecard{position:absolute; left:50%; top:34%; transform:translate(-50%,-50%); z-index:6; pointer-events:none;
+    background:#0A1622; color:#FFD23F; border:3px solid #FFD23F; padding:16px 22px; text-align:center;
+    font-family:"Press Start 2P", ui-monospace, monospace; font-size:15px; line-height:1.7; letter-spacing:.04em;
+    box-shadow:0 10px 30px rgba(0,0,0,.5); animation:b1card 1.6s ease both;}
+  @keyframes b1card{0%{opacity:0; transform:translate(-50%,-50%) scale(.7)} 14%{opacity:1; transform:translate(-50%,-50%) scale(1.06)}
+    22%{transform:translate(-50%,-50%) scale(1)} 82%{opacity:1} 100%{opacity:0; transform:translate(-50%,-46%) scale(1)}}
+  .revealinfo .pts.slam-sm{display:inline-block; --popk:1.22; animation:b1pop .4s ease both;}
+  .revealinfo .pts.slam-md{display:inline-block; --popk:1.38; animation:b1pop .5s ease both;}
+  .revealinfo .pts.slam-lg{display:inline-block; --popk:1.55; color:#FFC72C; animation:b1pop .6s ease both;}
+  .revealinfo .pts.slam-xl{display:inline-block; --popk:1.75; color:#FFC72C; animation:b1pop .7s ease both;}
+  @keyframes b1pop{0%{transform:scale(.4)} 55%{transform:scale(var(--popk, 1.3))} 100%{transform:scale(1)}}
+  .b1parts{position:absolute; z-index:5; pointer-events:none; width:0; height:0;}
+  .b1parts i{position:absolute; left:-4px; top:-4px; width:8px; height:8px; animation:b1fly .75s ease-out both;}
+  @keyframes b1fly{from{transform:translate(0,0) scale(1); opacity:1} to{transform:translate(var(--dx), var(--dy)) scale(.4); opacity:0}}
+  .pathstrip .walker.celebrate{animation:b1hop .55s ease-in-out 2;}
+  @keyframes b1hop{0%,100%{transform:translateX(-50%) translateY(0)} 35%{transform:translateX(-50%) translateY(-13px)} 65%{transform:translateX(-50%) translateY(0)} 82%{transform:translateX(-50%) translateY(-6px)}}
+  @media (prefers-reduced-motion: reduce){
+    .b1scene *, .b1stagecard, .b1parts i, .pathstrip .walker.celebrate,
+    .revealinfo .pts.slam-sm, .revealinfo .pts.slam-md, .revealinfo .pts.slam-lg, .revealinfo .pts.slam-xl{animation:none !important;}
+    .b1scene .b1river, .b1scene .b1rod, .b1scene .b1fog, .b1scene .b1halo, .b1scene .b1glow,
+    .b1scene .canopy, .b1scene .fruit{transition:none !important;}
+  }
   /* along-the-path chapter nodes */
   .secname{font-size:9px; letter-spacing:.08em; color:#A9C2D4; font-family:"Press Start 2P", ui-monospace, monospace; line-height:1.9;}
   .chnodes{position:relative; display:flex; justify-content:space-between; margin:36px 2px 6px;}
@@ -20269,6 +20346,101 @@ function topbarHTML(){
     <div class="bar2"><div class="squares">${squares}</div><div class="scorebox"><span class="k">SCORE</span><span class="v">${totalPts().toLocaleString()}</span></div></div>
   </div>`;
 }
+/* ================= v21: BOOK 1 LIVING SCENE (animation pilot) =================
+   Book 1 chapters (1–9), chapter mode only: a pixel scene behind the play and
+   reveal UI whose state is the player's current Book 1 stage — Book 1 total
+   points, including points earned so far in the running chapter. Crossing a
+   stage threshold on a reveal animates the scene and lands the stage name
+   card; reveals slam scaled by tier. Presentation only — no mechanics, and
+   the keyboard/viewport code paths are untouched. */
+const B1_STAGE_CLASS = ["st-gate", "st-mist", "st-river", "st-rod", "st-tree"];
+function b1Active(){ return !testMode && mode === "chapter" && chapterNo >= 1 && chapterNo <= 9; }
+function book1Total(){
+  const c = campaign();
+  let t = 0;
+  for (let n = 1; n <= 9; n++){
+    if (c.done[n] !== undefined) t += c.done[n];
+    else if (n === chapterNo) t += totalPts();
+  }
+  return t;
+}
+function b1Stage(total){
+  const st = FRAMES.find(f => f.id === "path").stages;
+  let idx = 0;
+  for (let i = 0; i < st.length; i++) if (total >= st[i][0]) idx = i;
+  return { idx, name: st[idx][1], at: st[idx][0] };
+}
+function b1TreeSVG(){
+  return `<svg viewBox="0 0 118 150" aria-hidden="true">
+    <rect x="54" y="96" width="10" height="46" fill="#4A3421"/>
+    <g class="canopy"><rect x="34" y="14" width="50" height="14"/><rect x="20" y="28" width="78" height="14"/><rect x="10" y="42" width="98" height="14"/><rect x="18" y="56" width="82" height="14"/><rect x="30" y="70" width="58" height="14"/><rect x="42" y="84" width="34" height="12"/></g>
+    <circle class="fruit" cx="30" cy="49" r="4"/><circle class="fruit" cx="59" cy="35" r="4"/><circle class="fruit" cx="86" cy="49" r="4"/><circle class="fruit" cx="44" cy="63" r="4"/><circle class="fruit" cx="74" cy="63" r="4"/><circle class="fruit" cx="59" cy="77" r="4"/>
+  </svg>`;
+}
+function b1SceneHTML(idx){
+  return `<div class="b1scene ${B1_STAGE_CLASS[idx]}" aria-hidden="true">
+    <div class="b1stars"></div><div class="b1glow"></div>
+    <div class="b1ground"></div><div class="b1path"></div>
+    <div class="b1river"><i></i></div>
+    <div class="b1rod"></div>
+    <div class="b1halo"></div>
+    <div class="b1tree">${b1TreeSVG()}</div>
+    <div class="b1fog f1"></div><div class="b1fog f2"></div><div class="b1fog f3"></div>
+    <div class="b1flash"></div>
+  </div>`;
+}
+function b1Burst(anchor, pts){
+  const ocean = anchor.closest(".ocean");
+  if (!ocean) return;
+  let x = 0, y = 0, el = anchor;
+  while (el && el !== ocean){ x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+  x += anchor.offsetWidth / 2;
+  const box = document.createElement("div");
+  box.className = "b1parts";
+  box.style.left = x + "px"; box.style.top = y + "px";
+  const n = pts >= 100 ? 26 : pts >= 85 ? 18 : 10;
+  const gold = pts >= 85;
+  for (let i = 0; i < n; i++){
+    const s = document.createElement("i");
+    const ang = (i / n) * Math.PI * 2 + (i % 3) * 0.35;
+    const dist = (gold ? 64 : 44) + (i % 4) * 13;
+    s.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
+    s.style.setProperty("--dy", Math.round(Math.sin(ang) * dist) + "px");
+    s.style.background = gold ? (i % 3 ? "#FFD23F" : "#FFC72C") : (i % 3 ? "#57C7D9" : "#FFD23F");
+    if (i % 4 === 0){ s.style.width = "5px"; s.style.height = "5px"; }
+    box.appendChild(s);
+  }
+  ocean.appendChild(box);
+  setTimeout(() => { try{ box.remove(); }catch(e){} }, 850);
+}
+/* Runs inside renderReveal's finish(): scene transition + stage card on a
+   threshold crossing, then the tier-scaled slam. */
+function b1RevealFinish(r, crossed, newSt, rm){
+  const scene = document.querySelector(".b1scene");
+  if (crossed && scene && !rm){
+    scene.className = "b1scene " + B1_STAGE_CLASS[newSt.idx];
+    const ocean = scene.parentElement;
+    if (ocean){
+      const card = document.createElement("div");
+      card.className = "b1stagecard px";
+      card.textContent = newSt.name;
+      ocean.appendChild(card);
+      setTimeout(() => { try{ card.remove(); }catch(e){} }, 1700);
+    }
+  }
+  if (rm || !r.canon) return;
+  const info = document.getElementById("revealInfo");
+  const ptsEl = info ? info.querySelector(".pts") : null;
+  if (ptsEl){
+    ptsEl.classList.add(r.pts >= 100 ? "slam-xl" : r.pts >= 85 ? "slam-lg" : r.pts >= 30 ? "slam-md" : "slam-sm");
+    if (r.pts >= 60) b1Burst(ptsEl, r.pts);
+  }
+  if (r.pts >= 100){
+    if (scene){ const fl = scene.querySelector(".b1flash"); if (fl) fl.classList.add("go"); }
+    const wk = document.getElementById("walker");
+    if (wk) wk.classList.add("celebrate");
+  }
+}
 /* ================= START ================= */
 let journeyOpenSecs = null;
 function startScreen(){
@@ -20371,8 +20543,11 @@ function renderPrompt(){
   const pi = runPrompts[qi];
   const p = PROMPTS[pi];
   const depth = totalPts() * 10;
+  const b1 = b1Active();
+  const b1St = b1 ? b1Stage(book1Total()) : null;
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(depth)}">
+    <div class="ocean${b1 ? " has-scene" : ""}" style="${oceanBG(depth)}">
+      ${b1 ? b1SceneHTML(b1St.idx) : ""}
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
       ${topbarHTML()}
       <div class="landmark">${landmarkFor(depth)}</div>
@@ -20497,11 +20672,18 @@ function renderReveal(){
   const rows = ladderTiers.map(tt =>
     `<div class="lrow" data-pts="${tt.pts}"><span class="ic">${tierIconHTML(tt)}</span><span class="nm">${tt.name.toUpperCase()}</span><span class="pt">· ${tt.pts}</span></div>`).join("");
   const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const b1 = b1Active();
+  const b1NewTotal = b1 ? book1Total() : 0;
+  const b1OldSt = b1 ? b1Stage(b1NewTotal - r.pts) : null;
+  const b1NewSt = b1 ? b1Stage(b1NewTotal) : null;
+  const b1Cross = b1 && b1NewSt.idx > b1OldSt.idx;
+  const b1StartIdx = b1 ? (reduceMotion ? b1NewSt.idx : b1OldSt.idx) : 0;
   const walkerStart = (reduceMotion ? newDepth : oldDepth) / 70;
   const walkerWalks = newDepth > oldDepth && !reduceMotion;
   const last = qi >= runPrompts.length - 1;
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(newDepth)}">
+    <div class="ocean${b1 ? " has-scene" : ""}" style="${oceanBG(newDepth)}">
+      ${b1 ? b1SceneHTML(b1StartIdx) : ""}
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
       ${topbarHTML()}
       <div class="ladder" id="ladder">
@@ -20564,6 +20746,7 @@ function renderReveal(){
     const nc = document.getElementById("nextCard");
     if (info){ info.style.visibility = "visible"; info.classList.add("fadein"); }
     if (nc){ nc.style.visibility = "visible"; nc.classList.add("fadein"); }
+    if (b1) b1RevealFinish(r, b1Cross, b1NewSt, reduceMotion);
   };
   requestAnimationFrame(() => {
     const step = () => {

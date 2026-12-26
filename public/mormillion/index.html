@@ -19,11 +19,16 @@
     background:#020C1A; color:#fff; height:var(--app-h, 100dvh); min-height:var(--app-h, 100dvh); overflow:hidden;
   }
   .px{font-family:"Press Start 2P", ui-monospace, Menlo, monospace;}
-  #app{max-width:430px; margin:0 auto; height:var(--app-h, 100dvh); overflow:hidden; background:#020C1A;}
-  .screen-scroll{height:var(--app-h, 100dvh); overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; background:#020C1A; display:flex; flex-direction:column;}
+  #appwrap{max-width:430px; margin:0 auto; height:var(--app-h, 100dvh); display:flex; flex-direction:column; background:#020C1A;}
+  #apphead{flex:0 0 auto; height:40px; display:flex; align-items:center; gap:8px; padding:0 8px 0 14px; position:relative; z-index:50; background:#020C1A; border-bottom:1px solid rgba(255,255,255,.08);}
+  .ah-title{flex:1; font-size:10px; color:var(--gold); white-space:nowrap; overflow:hidden;}
+  .ah-ham{flex:0 0 auto; width:30px; height:30px; font-size:14px;}
+  #appMenu{top:44px; right:8px;}
+  #app{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; background:#020C1A;}
+  .screen-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; background:#020C1A; display:flex; flex-direction:column;}
   .screen-scroll .panel{flex:1 0 auto;}
   .screen-scroll .scene{flex:0 0 auto; width:100%;}
-  .ocean{height:var(--app-h, 100dvh); padding:16px 16px 36px; position:relative; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column;}
+  .ocean{flex:1 1 auto; min-height:0; padding:16px 16px 36px; position:relative; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column;}
   .zonewm{position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-16deg);
     font-size:27px; color:rgba(255,255,255,.055); white-space:nowrap; pointer-events:none; letter-spacing:.04em;}
   .ruler{position:absolute; right:7px; top:104px; bottom:96px; width:38px; border-right:2px solid rgba(255,255,255,.28); pointer-events:none;}
@@ -199,8 +204,7 @@
   .example .erow{display:flex; align-items:center; gap:8px; margin-top:12px; font-family:"Press Start 2P", ui-monospace, monospace;}
   .example .enm{font-size:12px;}
   .example .epts{margin-left:auto; font-size:9px; white-space:nowrap;}
-  /* home hamburger menu */
-  .ham{position:absolute; top:12px; right:12px; z-index:30; font-size:15px;}
+  /* hamburger dropdown (v17 home-only; v18 global, anchored in #apphead) */
   .homemenu{position:absolute; top:52px; right:12px; z-index:30; min-width:216px; background:#0A1B2A; border:1px solid rgba(255,255,255,.20); border-radius:12px; box-shadow:0 14px 30px rgba(0,0,0,.5); padding:6px; display:none;}
   .homemenu button{display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; border-bottom:1px dashed rgba(255,255,255,.12); color:#fff; font:inherit; font-size:14.5px; font-weight:800; text-align:left; padding:13px 12px; cursor:pointer;}
   .homemenu button:last-child{border-bottom:none;}
@@ -211,7 +215,19 @@
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="appwrap">
+  <header id="apphead">
+    <div class="px ah-title">BOOK OF MORMILLION</div>
+    <button class="x-btn ah-ham" id="appHam" aria-label="Menu">☰</button>
+    <div class="homemenu" id="appMenu">
+      <button id="amHome">🏠 Home</button>
+      <button id="amGroups">👥 Groups</button>
+      <button id="amBoard">🏆 Leaderboard</button>
+      <button id="amHowto">❓ How to Play</button>
+    </div>
+  </header>
+  <div id="app"></div>
+</div>
 <script>
 "use strict";
 /* ================= PIXEL SPRITES (inline SVG, flat rects) =================
@@ -19689,7 +19705,23 @@ const CHAPTERS = [[192,247,285,265,172,191,17],[18,5,304,4,211,286,212],[241,0,2
 /* ================= ENGINE ================= */
 const $app = document.getElementById("app");
 /* ---- app height: track the real visible viewport (keyboard, Safari chrome) ---- */
-function resetWinScroll(){ try{ window.scrollTo(0, 0); }catch(e){} try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){} }
+/* v18 refresh fix: the v13 scroll lock reset the window scroll on every
+   viewport/scroll event and every app re-render, around the clock. That
+   fights the browser during load/refresh (scroll restore, reload
+   settling). The lock only matters while a run screen is mounted or a
+   text input is focused (the v13 keyboard scenario), so it is now
+   scoped to exactly those moments, and fully off for the first second
+   after boot. keepAnswerVisible() still scrolls inside .ocean itself,
+   ungated, whenever it is called. */
+const BOOT_T = Date.now();
+let runUI = false;   // true while a prompt/reveal run screen is mounted
+function scrollLockArmed(){
+  if (Date.now() - BOOT_T < 1000) return false;
+  if (runUI) return true;
+  const a = document.activeElement;
+  return !!(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"));
+}
+function resetWinScroll(){ if (!scrollLockArmed()) return; try{ window.scrollTo(0, 0); }catch(e){} try{ document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }catch(e){} }
 function keepAnswerVisible(){
   resetWinScroll();
   const oc = document.querySelector(".ocean");
@@ -20032,7 +20064,7 @@ function topbarHTML(depthM){
 /* ================= START ================= */
 let journeyOpenSecs = null;
 function startScreen(){
-  stopClocks(); phase = "idle";
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("home");
   const camp = campaign();
   const doneCount = Object.keys(camp.done).length;
   const total = campaignTotal(camp);
@@ -20059,12 +20091,6 @@ function startScreen(){
     <div class="screen-scroll">
     <div style="position:relative;">
     ${sceneHTML(complete ? 45 : nxt)}
-    <button class="x-btn ham" id="hamBtn" aria-label="Menu">☰</button>
-    <div class="homemenu" id="homeMenu">
-      <button id="miGroups">👥 Groups</button>
-      <button id="miBoard">🏆 Leaderboard</button>
-      <button id="miHowto">❓ How to Play</button>
-    </div>
     </div>
     <div class="panel">
       <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2; margin-bottom:10px;">${complete ? "THE JOURNEY IS COMPLETE" : `BOOK ${secIdx + 1} · ${sec.name.toUpperCase()}`}<br><span style="color:#A9C2D4;">${complete ? "You prospered in the land." : esc(frame.tag)}</span></div>
@@ -20091,19 +20117,6 @@ function startScreen(){
     </div>`;
   const cb = document.getElementById("chapBtn");
   if (cb) cb.addEventListener("click", () => startChapter(nxt));
-  const ham = document.getElementById("hamBtn"), hmenu = document.getElementById("homeMenu");
-  if (ham && hmenu){
-    const closeMenu = () => { hmenu.style.display = "none"; document.removeEventListener("click", outside); };
-    const outside = (e) => { if (!hmenu.contains(e.target) && !ham.contains(e.target)) closeMenu(); };
-    ham.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (hmenu.style.display === "block") closeMenu();
-      else { hmenu.style.display = "block"; document.addEventListener("click", outside); }
-    });
-    document.getElementById("miGroups").addEventListener("click", () => groupsScreen());
-    document.getElementById("miBoard").addEventListener("click", () => globalBoard());
-    document.getElementById("miHowto").addEventListener("click", () => howToScreen(false));
-  }
   $app.querySelectorAll(".sechead").forEach(h => h.addEventListener("click", () => {
     const si = Number(h.getAttribute("data-sec"));
     const g = document.getElementById("chgrid-" + si), ch = h.querySelector(".chev");
@@ -20114,7 +20127,7 @@ function startScreen(){
     el.addEventListener("click", () => startChapter(Number(el.getAttribute("data-ch")))));
 }
 function howToScreen(first){
-  stopClocks(); phase = "idle";
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("howto");
   try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
     <div class="screen-scroll">
@@ -20135,7 +20148,7 @@ function howToScreen(first){
   document.getElementById("howtoGo").addEventListener("click", () => { store.set("howto_seen", true); startScreen(); });
 }
 function startChapter(n){
-  stopClocks();
+  stopClocks(); enterScreen("play");
   mode = "chapter"; chapterNo = n;
   frame = frameForChapter(n);
   runPrompts = CHAPTERS[n - 1].slice();
@@ -20144,7 +20157,7 @@ function startChapter(n){
 }
 /* ================= PROMPT ================= */
 function renderPrompt(){
-  stopClocks();
+  stopClocks(); runUI = true;
   pendingEntry = null;
   phase = "pre";
   const pi = runPrompts[qi];
@@ -20260,7 +20273,7 @@ function miss(){
 }
 /* ================= REVEAL ================= */
 function renderReveal(){
-  stopClocks();
+  stopClocks(); runUI = true;
   const r = results[results.length - 1];
   const t = tierFor(r.pts);
   const oldDepth = (totalPts() - r.pts) * 10, newDepth = totalPts() * 10;
@@ -20371,7 +20384,7 @@ function shareText(){
   return `Book of Mormillion · ${totalPts()} · ${emojis}`;
 }
 function renderSummary(){
-  stopClocks(); phase = "idle";
+  stopClocks(); phase = "idle"; runUI = false;
   const total = totalPts();
   let chBefore = 0, chDelta = 0, chAfter = 0;
   if (mode === "chapter"){
@@ -20516,7 +20529,7 @@ async function backfillChapters(){
   for (const n of Object.keys(c.done)) await submitChapterBest(Number(n), c.done[n]);
 }
 async function groupsScreen(){
-  stopClocks(); phase = "idle";
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("groups");
   const name = playerName();
   $app.innerHTML = `
     <div class="ocean" style="${inkBG()}">
@@ -20600,7 +20613,7 @@ async function groupsScreen(){
   });
 }
 async function groupBoard(g){
-  stopClocks(); phase = "idle";
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("group");
   await backfillChapters();
   $app.innerHTML = `
     <div class="ocean" style="${inkBG()}">
@@ -20651,7 +20664,7 @@ async function groupBoard(g){
 }
 /* ================= TEST MODE (?test=1) ================= */
 async function globalBoard(){
-  stopClocks(); phase = "idle";
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("board");
   await backfillChapters();
   const myTotal = campaignTotal(campaign());
   $app.innerHTML = `
@@ -20686,19 +20699,19 @@ async function globalBoard(){
 }
 function homeFn(){ if (testMode) testHome(); else startScreen(); }
 function startPracticeDive(){
-  stopClocks(); mode = "practice";
+  stopClocks(); enterScreen("play"); mode = "practice";
   runPrompts = pickPrompts(Math.random);
   qi = 0; results = [];
   renderPrompt();
 }
 function startSolo(pi){
-  stopClocks(); mode = "solo";
+  stopClocks(); enterScreen("play"); mode = "solo";
   runPrompts = [pi];
   qi = 0; results = [];
   renderPrompt();
 }
 function testHome(){
-  stopClocks(); phase = "idle";
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("test");
   const rows = PROMPTS.map((p, i) =>
     `<div class="logrow"><div class="barwrap"><div class="q" style="flex:1; color:#334155;">${esc(p.q)}</div><button class="btn chunk" data-pi="${i}" style="width:auto; padding:9px 14px; font-size:11px;">PLAY</button></div></div>`).join("");
   $app.innerHTML = `
@@ -20729,11 +20742,72 @@ function testHome(){
   $app.querySelectorAll("button[data-pi]").forEach(b =>
     b.addEventListener("click", () => startSolo(Number(b.getAttribute("data-pi")))));
 }
+/* ================= APP HEADER MENU + IN-APP HISTORY (v18) =================
+   The header lives outside #app (static HTML), so it survives every
+   screen render; this wiring runs once. Menu semantics match v17
+   (item tap / hamburger re-tap / outside tap closes). Navigating from
+   a run abandons it exactly like the ✕ quit: every target screen
+   stops the clocks and nothing is saved mid-run (scores only save in
+   renderSummary). */
+(function wireAppMenu(){
+  const ham = document.getElementById("appHam"), menu = document.getElementById("appMenu");
+  if (!ham || !menu) return;
+  const outside = (e) => { if (!menu.contains(e.target) && !ham.contains(e.target)) closeAppMenu(); };
+  function closeAppMenu(){ menu.style.display = "none"; document.removeEventListener("click", outside); }
+  ham.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (menu.style.display === "block") closeAppMenu();
+    else { menu.style.display = "block"; document.addEventListener("click", outside); }
+  });
+  const go = (fn) => () => { closeAppMenu(); fn(); };
+  document.getElementById("amHome").addEventListener("click", go(() => { if (!isRootScreen(curScreen)) homeFn(); }));
+  document.getElementById("amGroups").addEventListener("click", go(() => groupsScreen()));
+  document.getElementById("amBoard").addEventListener("click", go(() => globalBoard()));
+  document.getElementById("amHowto").addEventListener("click", go(() => howToScreen(false)));
+})();
+/* In-app history. Before v18 this file never touched the History API
+   (no pushState / popstate / replaceState anywhere), so the browser
+   Back button had no in-app entry to land on and left /mormillion
+   entirely, and there was no way back from a sub-screen but the app's
+   own buttons. Now: navigating forward to a sub-screen (groups, group
+   board, leaderboard, how-to, a run) pushes one entry per screen
+   change; Back pops it and lands home (mid-run Back quits the run,
+   no score saved — same as ✕). Arriving home via in-app buttons
+   consumes the pushed entries with history.go(-n), so Back from home
+   itself still leaves the page: no trap, no loop, and popstate
+   landings never push. */
+let curScreen = "boot";
+let navPushed = 0;
+let navInPop = false;
+let navReady = false;
+const ROOT_SCREENS = { home: 1, test: 1 };
+function isRootScreen(n){ return !!ROOT_SCREENS[n]; }
+function enterScreen(name){
+  if (!navReady || navInPop){ curScreen = name; return; }
+  if (isRootScreen(name)){
+    curScreen = name;
+    if (navPushed > 0){
+      const n = navPushed; navPushed = 0; navInPop = true;
+      try{ history.go(-n); }catch(e){ navInPop = false; }
+    }
+    return;
+  }
+  if (curScreen !== name){ try{ history.pushState({ mm: name }, ""); navPushed++; }catch(e){} }
+  curScreen = name;
+}
+window.addEventListener("popstate", () => {
+  if (navInPop){ navInPop = false; return; }
+  navPushed = 0;
+  navInPop = true;
+  try{ homeFn(); } finally { navInPop = false; }
+});
+try{ history.replaceState({ mm: "base" }, ""); }catch(e){}
 const bootQs = new URLSearchParams(location.search);
 if (bootQs.has("test")){ testMode = true; testHome(); }
 else if (bootQs.get("join")){ pendingJoin = String(bootQs.get("join")).toUpperCase().slice(0, 8); groupsScreen(); }
 else if (!store.get("howto_seen", false)) howToScreen(true);
 else startScreen();
+navReady = true;
 </script>
 </body>
 </html>

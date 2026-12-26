@@ -29,6 +29,10 @@
   .screen-scroll .panel{flex:1 0 auto;}
   .screen-scroll .scene{flex:0 0 auto; width:100%;}
   .ocean{flex:1 1 auto; min-height:0; padding:16px 16px 36px; position:relative; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column;}
+  /* custom pull-to-refresh indicator (v18.1): grown inside a .ptrzone by the touch handlers; height driven inline */
+  .ptrind{flex:0 0 auto; height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; pointer-events:none;}
+  .ptrind .ptr-tx{font-family:"Press Start 2P", ui-monospace, monospace; font-size:9px; letter-spacing:.06em; color:var(--teal); white-space:nowrap; padding:12px 0;}
+  .ptrind.armed .ptr-tx{color:var(--gold);}
   .zonewm{position:absolute; top:46%; left:50%; transform:translate(-50%,-50%) rotate(-16deg);
     font-size:27px; color:rgba(255,255,255,.055); white-space:nowrap; pointer-events:none; letter-spacing:.04em;}
   .ruler{position:absolute; right:7px; top:104px; bottom:96px; width:38px; border-right:2px solid rgba(255,255,255,.28); pointer-events:none;}
@@ -15088,7 +15092,9 @@ const PROMPTS = [
    [
     10,
     "Gold Plates",
-    []
+    [
+     "plates of gold"
+    ]
    ],
    [
     30,
@@ -15114,6 +15120,13 @@ const PROMPTS = [
     "Plates of Mormon",
     [
      "mormons plates"
+    ]
+   ],
+   [
+    60,
+    "Plates of Ore",
+    [
+     "ore"
     ]
    ],
    [
@@ -19752,6 +19765,94 @@ document.addEventListener("focusin", e => {
   }
 });
 window.addEventListener("orientationchange", () => setTimeout(syncAppH, 250));
+/* ---- custom pull-to-refresh (v18.1) ----
+   Native pull-to-refresh can never fire here: the document doesn't
+   scroll (overflow hidden) and overscroll-behavior is none. So the
+   app's own scroll screens do it themselves. Containers marked
+   .ptrzone (home, How to Play, groups, group board, leaderboard,
+   summary) grow a .ptrind indicator at their top when dragged down
+   from scrollTop 0 — a rubber-band inside the container; the document
+   itself never moves. Releasing past the threshold reloads the page,
+   which lands on the normal boot screen. The play/reveal .ocean is
+   deliberately NOT a .ptrzone: a stray pull mid-chapter must never
+   reload. Taps and normal scrolling are untouched — tracking only
+   engages on a clear downward drag from the very top, and
+   preventDefault is only called once a pull is engaged. */
+const PTR_THRESHOLD = 70;
+let ptrTrack = null;
+function ptrTouchY(e){
+  const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+  return t ? t.clientY : null;
+}
+function ptrFindInd(zone){
+  for (const c of zone.children) if (c.classList && c.classList.contains("ptrind")) return c;
+  return null;
+}
+function ptrMakeInd(zone){
+  let ind = ptrFindInd(zone);
+  if (!ind){
+    ind = document.createElement("div");
+    ind.className = "ptrind";
+    ind.innerHTML = `<span class="ptr-tx">↓ PULL TO REFRESH</span>`;
+    zone.insertBefore(ind, zone.firstChild);
+  }
+  return ind;
+}
+function ptrSetPull(zone, dy){
+  const ind = ptrMakeInd(zone);
+  ind.style.transition = "none";
+  ind.style.height = Math.min(96, Math.round(dy * 0.55)) + "px";
+  const armed = dy >= PTR_THRESHOLD;
+  ind.classList.toggle("armed", armed);
+  ind.querySelector(".ptr-tx").textContent = armed ? "↑ RELEASE TO REFRESH" : "↓ PULL TO REFRESH";
+}
+function ptrFinishPull(zone, reload){
+  const ind = ptrFindInd(zone);
+  if (!ind) return;
+  if (reload){
+    ind.classList.add("armed");
+    ind.querySelector(".ptr-tx").textContent = "REFRESHING…";
+    ind.style.height = "44px";
+    return; /* stays up until the reload tears the page down */
+  }
+  ind.style.transition = "height .22s ease";
+  ind.style.height = "0px";
+  setTimeout(() => { if (ind.parentNode) ind.parentNode.removeChild(ind); }, 260);
+}
+$app.addEventListener("touchstart", e => {
+  ptrTrack = null;
+  if (!e.touches || e.touches.length !== 1) return;
+  const zone = e.target && e.target.closest ? e.target.closest(".ptrzone") : null;
+  if (!zone || zone.scrollTop > 0) return;
+  const y = ptrTouchY(e);
+  if (y === null) return;
+  ptrTrack = { zone, startY: y, pulling: false };
+}, { passive: true });
+$app.addEventListener("touchmove", e => {
+  if (!ptrTrack) return;
+  const y = ptrTouchY(e);
+  if (y === null){ ptrTrack = null; return; }
+  const dy = y - ptrTrack.startY;
+  if (!ptrTrack.pulling){
+    if (dy < -8){ ptrTrack = null; return; }
+    if (dy <= 8 || ptrTrack.zone.scrollTop > 0) return;
+    ptrTrack.pulling = true;
+  }
+  if (dy <= 0){ ptrSetPull(ptrTrack.zone, 0); return; }
+  if (e.cancelable) e.preventDefault();
+  ptrSetPull(ptrTrack.zone, dy);
+}, { passive: false });
+function ptrTouchEnd(e){
+  if (!ptrTrack) return;
+  const tr = ptrTrack; ptrTrack = null;
+  if (!tr.pulling) return;
+  const y = ptrTouchY(e);
+  const dy = y === null ? 0 : y - tr.startY;
+  if (dy >= PTR_THRESHOLD){ ptrFinishPull(tr.zone, true); location.reload(); }
+  else ptrFinishPull(tr.zone, false);
+}
+$app.addEventListener("touchend", ptrTouchEnd);
+$app.addEventListener("touchcancel", ptrTouchEnd);
 new MutationObserver(() => { syncAppH(); setTimeout(syncAppH, 350); setTimeout(syncAppH, 900); }).observe($app, { childList: true });
 syncAppH();
 const store = {
@@ -20088,7 +20189,7 @@ function startScreen(){
   }).join("");
   try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
-    <div class="screen-scroll">
+    <div class="screen-scroll ptrzone">
     <div style="position:relative;">
     ${sceneHTML(complete ? 45 : nxt)}
     </div>
@@ -20130,7 +20231,7 @@ function howToScreen(first){
   stopClocks(); phase = "idle"; runUI = false; enterScreen("howto");
   try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
-    <div class="screen-scroll">
+    <div class="screen-scroll ptrzone">
     <div class="panel" style="padding-top:36px;">
       <div class="px" style="font-size:17px; text-align:center; line-height:1.6;">HOW TO PLAY</div>
       <div class="hrow"><div class="ic">⌨️</div><div class="tx">Type one answer for each prompt. 7 prompts, 25 seconds each.</div></div>
@@ -20428,7 +20529,7 @@ function renderSummary(){
       </div>`;
   }
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(total * 10)}">
+    <div class="ocean ptrzone" style="${oceanBG(total * 10)}">
       <div class="px" style="font-size:9px; color:var(--mist);">${mode === "chapter" ? "CHAPTER " + chapterNo + " OF 45 COMPLETE" : mode === "practice" ? "PRACTICE JOURNEY COMPLETE" : "PROMPT COMPLETE"}</div>
       <div class="sumscore">
         <div class="big">${total}</div>
@@ -20532,7 +20633,7 @@ async function groupsScreen(){
   stopClocks(); phase = "idle"; runUI = false; enterScreen("groups");
   const name = playerName();
   $app.innerHTML = `
-    <div class="ocean" style="${inkBG()}">
+    <div class="ocean ptrzone" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">COMPETE WITH YOUR PEOPLE</div>
       <div class="px" style="font-size:16px; line-height:1.6; margin-top:10px;">GROUPS</div>
       <div id="grpBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
@@ -20616,7 +20717,7 @@ async function groupBoard(g){
   stopClocks(); phase = "idle"; runUI = false; enterScreen("group");
   await backfillChapters();
   $app.innerHTML = `
-    <div class="ocean" style="${inkBG()}">
+    <div class="ocean ptrzone" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">GROUP</div>
       <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">${esc(g.group_name).toUpperCase()}</div>
       <div class="glass">
@@ -20668,7 +20769,7 @@ async function globalBoard(){
   await backfillChapters();
   const myTotal = campaignTotal(campaign());
   $app.innerHTML = `
-    <div class="ocean" style="${inkBG()}">
+    <div class="ocean ptrzone" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">LEADERBOARD</div>
       <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">EVERYONE · BY TOTAL POINTS</div>
       <div class="glass">

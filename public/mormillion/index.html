@@ -19,7 +19,7 @@
     background:#020C1A; color:#fff; height:var(--app-h, 100dvh); min-height:var(--app-h, 100dvh); overflow:hidden;
   }
   .px{font-family:"Press Start 2P", ui-monospace, Menlo, monospace;}
-  #appwrap{max-width:430px; margin:0 auto; height:var(--app-h, 100dvh); display:flex; flex-direction:column; background:#020C1A;}
+  #appwrap{max-width:430px; margin:0 auto; height:var(--app-h, 100dvh); display:flex; flex-direction:column; background:#020C1A; position:relative;}
   #apphead{flex:0 0 auto; height:40px; display:flex; align-items:center; gap:8px; padding:0 8px 0 14px; position:relative; z-index:50; background:#020C1A; border-bottom:1px solid rgba(255,255,255,.08);}
   .ah-title{flex:1; font-size:10px; color:var(--gold); white-space:nowrap; overflow:hidden;}
   .ah-ham{flex:0 0 auto; width:30px; height:30px; font-size:14px;}
@@ -115,12 +115,16 @@
   .prompt{font-size:15px; line-height:1.65; margin:12px 0 2px; font-family:"Press Start 2P", ui-monospace, monospace; color:#0A2A3F;}
   .prule{color:#5B7A8C; font-size:13px; font-weight:600; margin:10px 0 0;}
   .promptcard hr{border:none; border-top:2px solid rgba(10,42,63,.10); margin:14px 0 0;}
-  .sink-note{color:var(--mist); font-size:12px; font-weight:700; text-align:center; margin-top:12px; position:relative; z-index:2;}
-  /* v19: fixed-height echo slot — accept/reject/suggest text never changes layout */
+  .sink-note{color:var(--mist); font-size:12px; font-weight:700; text-align:center; margin-top:12px; margin-bottom:14px; position:relative; z-index:2;}
+  /* v19: fixed-height echo slot — accept/reject/suggest text never changes layout.
+     v21 (B9): the slot's margin-top is auto, so the free space in the prompt
+     column collects ABOVE it and the status line sits directly over the
+     answer row (which no longer carries the auto margin) instead of
+     floating mid-screen away from the input it talks about. */
   .statusline{height:56px; overflow:hidden; display:flex; align-items:center; justify-content:center; text-align:center; font-size:10px; line-height:1.8; font-weight:400; color:var(--gold);
-    margin-top:14px; padding:0 10px; position:relative; z-index:2; font-family:"Press Start 2P", ui-monospace, monospace;}
+    margin-top:auto; padding:0 10px; position:relative; z-index:2; font-family:"Press Start 2P", ui-monospace, monospace;}
   .statusline.err{color:#FB7185;}
-  .answerrow{margin-top:auto; display:flex; gap:10px; padding-top:18px; position:relative; z-index:2;}
+  .answerrow{margin-top:0; display:flex; gap:10px; padding-top:18px; position:relative; z-index:2;}
   .answer{flex:1; min-width:0; background:#0A1B2A; border:2px solid rgba(255,255,255,.25);
     border-radius:10px; color:#fff; font-size:16px; font-weight:700; padding:13px 14px; outline:none; font-family:inherit;}
   .answer:focus{border-color:var(--yellow);}
@@ -163,6 +167,13 @@
      at any content height, and the ocean's scrollport ends above the bar, so
      the points line can never slide under it and continuing never scrolls. */
   .actionbar{flex:none; padding:12px 16px 16px; background:#020C1A; border-top:1px solid rgba(255,255,255,.08); position:relative; z-index:5;}
+  /* v21 (B7): abandon-run confirmation card, the game's own overlay */
+  .abandonov{position:absolute; inset:0; z-index:60; background:rgba(2,12,26,.86); display:flex; align-items:center; justify-content:center; padding:20px;}
+  /* v21 (B12): tapping a locked Journey cell flashes the next playable one */
+  .chcell[data-locked]{cursor:pointer;}
+  .chcell.flashnext{animation:flashnext .9s ease;}
+  @keyframes flashnext{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,0)}25%,70%{box-shadow:0 0 0 3px var(--yellow)}}
+  @media (prefers-reduced-motion: reduce){ .chcell.flashnext{animation:none; outline:3px solid var(--yellow);} }
   .fadein{animation:fin .45s ease both;}
   @keyframes fin{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
   /* summary */
@@ -268,7 +279,7 @@ const TIERS = [
   { pts: 60,  name: "Institute",  icon: "🎓", color: "#8E5EA2", emoji: "🎓", flav: "Deep in the footnotes. Nice pull." },
   { pts: 30,  name: "Seminary",   icon: "🌅", color: "#35B6FF", emoji: "🌅", flav: "Solid. Up before dawn for this one." },
   { pts: 15,  name: "Sunday School", icon: "📖", color: "#E5537A", emoji: "📖", flav: "The answer everyone gives in class." },
-  { pts: 10,  name: "Primary", icon: "🧒", color: "#7FB3D5", emoji: "🧒", flav: "The first one everyone learns." },
+  { pts: 10,  name: "Primary", icon: "🧒", color: "#7FB3D5", emoji: "🧒", flav: "A Primary-class answer." },
   { pts: 0,   name: "Miss",       icon: "⬛", color: "#64748B", emoji: "⬛" }
 ];
 function tierFor(pts){ return TIERS.find(t => t.pts === pts) || TIERS[TIERS.length - 1]; }
@@ -20242,7 +20253,7 @@ function landmarkF(f, v){ let s = f.landmarks[0][1]; for (const [m, t] of f.land
 function landmarkFor(d){ return landmarkF(frame, d); }
 function sceneHTML(ed){
   const sub = `CHAPTER ${ed} OF 45 · 7 prompts · 25 seconds each · ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"}`;
-  const tb = `<div class="titleblock"><div class="gametitle px">BOOK OF<br>MORMILLION</div><div class="gamesub px">${sub}</div></div>`;
+  const tb = `<div class="titleblock"><div class="gamesub px">${sub}</div></div>`;
   if (frame.scene === "path") return `
     <div class="scene" style="background:linear-gradient(#7A6A4F 0%, #5C5240 52%, #3E4A3A 52.2%, #3E4A3A 74%, #24382A 74.2%);">
       <div class="sun"></div>
@@ -20318,7 +20329,7 @@ function startScreen(){
     const cells = CHAPTERS.slice(sx.first - 1, sx.first + 8).map((_, i) => {
       const n = sx.first + i, d = camp.done[n];
       const cls = d !== undefined ? "chcell done" : n === nxt ? "chcell now" : n < nxt ? "chcell open" : "chcell";
-      const tap = n === nxt ? ` data-ch="${n}"` : "";   // v19: completed chapters are locked — no replay
+      const tap = n === nxt ? ` data-ch="${n}"` : n > nxt ? ` data-locked="1"` : "";   // v19: completed chapters are locked — no replay
       return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d !== undefined ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
     }).join("");
     const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
@@ -20364,6 +20375,13 @@ function startScreen(){
   }));
   $app.querySelectorAll("[data-ch]").forEach(el =>
     el.addEventListener("click", () => startChapter(Number(el.getAttribute("data-ch")))));
+  /* v21 (B12): a locked cell answers a tap by flashing the next playable
+     chapter — no modal, no copy, just the pointer. */
+  $app.querySelectorAll("[data-locked]").forEach(el =>
+    el.addEventListener("click", () => {
+      const nx = $app.querySelector(".chcell.now");
+      if (nx){ nx.classList.remove("flashnext"); void nx.offsetWidth; nx.classList.add("flashnext"); }
+    }));
 }
 function howToScreen(first){
   stopClocks(); phase = "idle"; runUI = false; enterScreen("howto");
@@ -20372,13 +20390,14 @@ function howToScreen(first){
     <div class="screen-scroll ptrzone">
     <div class="panel" style="padding-top:36px;">
       <div class="px" style="font-size:17px; text-align:center; line-height:1.6;">HOW TO PLAY</div>
-      <div class="hrow"><div class="ic">⌨️</div><div class="tx">Type one answer for each prompt. 7 prompts, 25 seconds each.</div></div>
-      <div class="hrow"><div class="ic">⏱️</div><div class="tx">When time runs out, whatever you've typed counts.</div></div>
       <div class="hrow"><div class="ic">💎</div><div class="tx">Rarer answers score more. The obvious answer is worth 10 — the one nobody thinks of is worth 100.</div></div>
-      <div class="hrow"><div class="ic">${nephiSVG()}</div><div class="tx">Points move you along the path. Finish all 45 chapters to prosper in the land.</div></div>
+      <div class="hrow"><div class="ic">⌨️</div><div class="tx">Type one answer for each prompt — 7 prompts, 25 seconds each. A miss doesn't end the prompt: keep trying until the clock runs out.</div></div>
+      <div class="hrow"><div class="ic">💡</div><div class="tx">If the game suggests an answer, submit again to confirm it — or edit it and keep trying.</div></div>
+      <div class="hrow"><div class="ic">⏱️</div><div class="tx">When time runs out, only a confirmed answer counts — or one you typed exactly right.</div></div>
+      <div class="hrow"><div class="ic">👥</div><div class="tx">Your first score in each chapter is final — and in Groups you can compare with friends.</div></div>
       <div class="example">
         <div class="eq">Name a Book of Mormon prophet</div>
-        <div class="erow"><span class="enm" style="color:#5B7A8C;">Nephi</span><span class="epts" style="color:#5B7A8C;">10 PTS</span></div>
+        <div class="erow"><span class="enm" style="color:#4A6A7C;">Nephi</span><span class="epts" style="color:#4A6A7C;">10 PTS</span></div>
         <div class="erow"><span class="enm" style="color:#8A6D1F;">Omni</span><span class="epts" style="color:#8A6D1F;">85 PTS</span></div>
       </div>
       <button class="btn chunk" id="howtoGo" style="margin-top:26px;">${first ? "LET'S GO" : "GOT IT"}</button>
@@ -20393,6 +20412,29 @@ function startChapter(n){
   runPrompts = CHAPTERS[n - 1].slice();
   qi = 0; results = [];
   renderPrompt();
+}
+/* v21 (B7): leaving a run with points banked asks first — the ✕ on the
+   prompt/reveal screens and the header menu both route through here.
+   With nothing banked, leaving is exactly as instant as before. The card
+   is the game's own markup and styling, not a browser confirm(). */
+function confirmAbandon(go){
+  if (!runUI || totalPts() <= 0){ go(); return; }
+  if (document.getElementById("abandonCard")) return;
+  const wrap = document.getElementById("appwrap");
+  if (!wrap){ go(); return; }
+  const ov = document.createElement("div");
+  ov.id = "abandonCard";
+  ov.className = "abandonov";
+  ov.innerHTML = `
+    <div class="glass" style="margin-top:0; max-width:320px; width:100%; text-align:center;">
+      <p style="font-weight:900; font-size:16px; color:#fff; margin:2px 0 0;">${mode === "chapter" ? "Leave this chapter?" : "Leave this run?"}</p>
+      <p style="font-weight:600; font-size:13.5px; color:#D7E6EF; margin:8px 0 0;">Your progress in it won't be saved.</p>
+      <button class="btn chunk" id="abStay" style="margin-top:16px;">STAY</button>
+      <button class="btn btn-light px" id="abLeave" style="font-size:11px;">LEAVE</button>
+    </div>`;
+  wrap.appendChild(ov);
+  ov.querySelector("#abStay").addEventListener("click", () => ov.remove());
+  ov.querySelector("#abLeave").addEventListener("click", () => { ov.remove(); go(); });
 }
 /* ================= PROMPT ================= */
 function renderPrompt(){
@@ -20410,7 +20452,6 @@ function renderPrompt(){
       <div class="timerbig"><span class="n" id="bigNum">25</span><span class="s">SECONDS</span></div>
       <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
       <div class="promptcard">
-        <div class="peeb">PROMPT ${qi + 1} OF ${runPrompts.length}</div>
         <div class="prompt">${esc(p.q)}</div>
         ${p.rule ? `<p class="prule">${esc(p.rule)}</p>` : ""}
         <hr>
@@ -20418,11 +20459,11 @@ function renderPrompt(){
       <div class="sink-note">▼ ${frame.id === "barges" ? "rarer answers sink deeper" : "rarer answers go further"} ▼</div>
       <div class="statusline" id="statusLine">${frame.wait} · the clock starts in 3</div>
       <div class="answerrow">
-        <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off" disabled>
+        <input class="answer" id="answerInput" type="text" placeholder="Your answer" autocomplete="off" autocapitalize="off">
         <button class="btn chunk dive-go" id="diveBtn" disabled>${frame.diveBtn}</button>
       </div>
     </div>`;
-  document.getElementById("exitBtn").addEventListener("click", () => homeFn());
+  document.getElementById("exitBtn").addEventListener("click", () => confirmAbandon(() => homeFn()));
   const input = document.getElementById("answerInput");
   const diveBtn = document.getElementById("diveBtn");
   diveBtn.addEventListener("click", () => submitAnswer());
@@ -20435,6 +20476,10 @@ function renderPrompt(){
     }
   });
   if (mode === "solo"){ goLive(); return; }
+  /* v21 (B5): the countdown beats run only before prompt 1 of a run, and the
+     input is never disabled during them — typing carries into the live clock.
+     Prompts 2-7 start live immediately. */
+  if (qi > 0){ goLive(); return; }
   let beats = 3;
   preId = setInterval(() => {
     beats -= 1;
@@ -20492,7 +20537,7 @@ function submitAnswer(){
     holdEchoFocus(input);
   }
   else if (j.type === "reject"){
-    setStatus(`&quot;${esc(raw.trim())}&quot;: no echo. try again`, true);
+    setStatus(`&quot;${esc(raw.trim())}&quot; didn't match — try again`, true);
     if (input){ input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); }
     holdEchoFocus(input);
   }
@@ -20503,19 +20548,26 @@ function expire(){
   const pi = runPrompts[qi];
   const input = document.getElementById("answerInput");
   const raw = input ? input.value : "";
-  if (!raw.trim()){ miss(); return; }
-  if (pendingEntry && norm(raw) === norm(pendingEntry.canon)){ accept(pendingEntry); return; }
+  if (!raw.trim()){ miss("clock"); return; }
+  /* v21 (B6): a pending suggestion the player never confirmed no longer
+     locks in at expiry — the confirm tap is what makes an answer theirs.
+     Only an exactly-typed match (judged fresh here, with no suggestion
+     pending) still counts when the clock runs out. */
+  if (pendingEntry){ miss("unmatched"); return; }
   const j = judge(pi, raw);
-  if (j.type === "accept") accept(j.entry); else miss();
+  if (j.type === "accept") accept(j.entry); else miss("unmatched");
 }
 function accept(entry){
   stopClocks(); phase = "done";
   results.push({ pi: runPrompts[qi], canon: entry.canon, pts: entry.pts, blurb: entry.blurb });
   renderReveal();
 }
-function miss(){
+/* v21 (A10): missKind says why the prompt scored 0 — "clock" when the box
+   was empty at expiry, "unmatched" when text was there but never landed —
+   so the reveal copy blames the right cause. */
+function miss(kind){
   stopClocks(); phase = "done";
-  results.push({ pi: runPrompts[qi], canon: null, pts: 0, blurb: null });
+  results.push({ pi: runPrompts[qi], canon: null, pts: 0, blurb: null, missKind: kind || "clock" });
   renderReveal();
 }
 /* ================= REVEAL ================= */
@@ -20540,7 +20592,6 @@ function renderReveal(){
       </div>
       <div class="pathstrip" id="pathStrip">
         <div class="ground"></div>
-        ${[1000, 2000, 3000, 4000, 5000, 6000].map(m => `<span class="ptick2" style="left:${m / 70}%"></span>`).join("")}
         <div class="walker${walkerWalks ? " walking" : ""}" id="walker" style="left:${walkerStart}%;">${nephiSVG()}</div>
       </div>
       <div class="chiprow" id="ansChip" style="visibility:hidden;"><span class="marker${r.pts === 100 ? " gold" : ""}">${r.canon ? esc(r.canon.toUpperCase()) : "—"}</span></div>
@@ -20555,7 +20606,7 @@ function renderReveal(){
           <div class="tn">NOTHING LANDED</div>
           <div class="ans">—</div>
           <div class="pts">+0 PTS</div>
-          <p class="flav">the clock beat you to it.</p>`}
+          <p class="flav">${r.missKind === "unmatched" ? "that one didn't match." : "the clock beat you to it."}</p>`}
       </div>
     </div>
     <div class="actionbar" id="nextCard" style="visibility:hidden;">
@@ -20565,7 +20616,7 @@ function renderReveal(){
       <button class="btn btn-light px" id="allBtn" style="font-size:11px;">ALL PROMPTS</button>`
       : `<button class="btn chunk" id="nextBtn">${last ? frame.end : frame.next}</button>`}
     </div>`;
-  document.getElementById("exitBtn").addEventListener("click", () => homeFn());
+  document.getElementById("exitBtn").addEventListener("click", () => confirmAbandon(() => homeFn()));
   if (mode === "solo"){
     document.getElementById("againBtn").addEventListener("click", () => { results = []; qi = 0; renderPrompt(); });
     document.getElementById("allBtn").addEventListener("click", () => testHome());
@@ -20615,8 +20666,8 @@ function shareText(){
   const emojis = results.map(r => tierFor(r.pts).emoji).join("");
   const pctLine = (mode === "chapter" && chapterPct !== null) ? `\nBetter than ${chapterPct}% of players` : "";
   if (mode === "chapter" && chapterNo === 45 && nextChapter(campaign()) > 45)
-    return `Book of Mormillion — Chapter 45 · ${totalPts()} · ${emojis}` + pctLine + `\nThe journey is complete. I prospered in the land.`;
-  if (mode === "chapter") return `Book of Mormillion — Chapter ${chapterNo} · ${totalPts()} · ${emojis}` + pctLine;
+    return `Book of Mormillion — Chapter 45 · ${totalPts()} / 700 · ${emojis}` + pctLine + `\nThe journey is complete. I prospered in the land.\nrankingweezer.com/mormillion`;
+  if (mode === "chapter") return `Book of Mormillion — Chapter ${chapterNo} · ${totalPts()} / 700 · ${emojis}` + pctLine + `\nrankingweezer.com/mormillion`;
   if (mode === "practice") return `Book of Mormillion · practice · ${totalPts()} · ${emojis}`;
   return `Book of Mormillion · ${totalPts()} · ${emojis}`;
 }
@@ -20625,7 +20676,7 @@ function renderSummary(){
   const total = totalPts();
   const seq = ++summarySeq; chapterPct = null;
   let chBefore = 0, chDelta = 0, chAfter = 0;
-  let submitP = Promise.resolve(), pctScore = null;
+  let submitP = Promise.resolve(false), pctScore = null, firstZero = false;
   if (mode === "chapter"){
     /* v19: replay is gone — a chapter's FIRST score is its final score.
        An already-recorded chapter is never overwritten or resubmitted. */
@@ -20635,11 +20686,17 @@ function renderSummary(){
     chBefore = campaignTotal(c0);
     chDelta = already ? 0 : total;
     chAfter = chBefore + chDelta;
+    /* v21 (A1): a first-ever chapter that scores 0 is a first play, not a
+       replay — it gets first-play wording and no percentile line. */
+    firstZero = !already && total === 0;
     if (!already){
       const c = campaign();
       c.done[chapterNo] = total;
       store.set("campaign", c);
       submitP = submitChapterBest(chapterNo, total);
+    } else {
+      const sub = store.get("submitted", {});
+      submitP = Promise.resolve((sub[chapterNo] || 0) >= pctScore);
     }
   }
   const campNow = campaign();
@@ -20669,7 +20726,7 @@ function renderSummary(){
     pathCard = `<div class="glass">
         <div class="secname">${esc(sx.name.toUpperCase())}</div>
         <div class="chnodes">${nodes}</div>
-        <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : "No new ground — your best stands"}</div>
+        <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : firstZero ? "Chapter recorded — 0 points. The next chapter is open." : "No new ground — your best stands"}</div>
         <div class="px" id="pctLine" style="font-size:11px; color:var(--gold); line-height:1.8; display:none;"></div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:8px;">${chDelta ? chBefore.toLocaleString() + " → " + chAfter.toLocaleString() + " / 31,500" : chAfter.toLocaleString() + " / 31,500"}</div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
@@ -20734,12 +20791,12 @@ function renderSummary(){
   document.getElementById("homeBtn").addEventListener("click", () => mode === "chapter" ? startScreen() : (location.search = ""));
   const ab2 = document.getElementById("allBtn2");
   if (ab2) ab2.addEventListener("click", () => testHome());
-  if (mode === "chapter" && pctScore !== null) fillPercentile(chapterNo, pctScore, submitP, seq);
+  if (mode === "chapter" && pctScore !== null && !firstZero) fillPercentile(chapterNo, pctScore, submitP, seq);
 }
 /* v20: per-chapter percentile. Runs only after this chapter's score submission
    settles, then asks the backend where the score lands among all posted scores
-   for the chapter. Shown from the first score — no threshold. Fail-silent: any
-   miss (no rows, zero total, dead call) leaves the line out entirely.
+   for the chapter. Fail-silent: any miss (no rows, zero total, dead call)
+   leaves the line out entirely.
    v20.2: submitChapterBest used to resolve identically whether the score had
    actually landed on the server or silently not (no player name set, failed
    RPC, stale "submitted" cache), so the await below proved nothing — a real
@@ -20748,9 +20805,17 @@ function renderSummary(){
    resolves true only on a confirmed landing, and the guard below catches the
    provably-wrong case: below == total is impossible when your own score is
    counted (it adds to total, never to below), so re-query twice more ~600ms
-   apart and omit the line if it still reads that way. */
+   apart and omit the line if it still reads that way.
+   v21 (A2): two gates on top. The percentile is never queried for a score
+   that wasn't submitted (no player name, or the submit didn't land — the
+   awaited submit promise now has to resolve true), and it only shows once
+   the chapter's pool reaches 20 posted scores; below that the number swings
+   too wildly to mean anything. This reverses v20's show-from-the-first-score
+   call, per the Dec 26 UAT. */
 async function fillPercentile(ch, score, submitP, seq){
-  try{ await submitP; }catch(e){}
+  let submitted = false;
+  try{ submitted = await submitP; }catch(e){}
+  if (!submitted) return;
   for (let attempt = 0; attempt < 3; attempt++){
     if (attempt) await new Promise(res => setTimeout(res, 600));
     if (seq !== summarySeq) return;
@@ -20758,6 +20823,7 @@ async function fillPercentile(ch, score, submitP, seq){
     if (seq !== summarySeq || !rows || !rows.length) return;
     const t = Number(rows[0].total), b = Number(rows[0].below);
     if (!t || isNaN(t) || isNaN(b)) return;
+    if (t < 20) return;
     if (b === t) continue;
     chapterPct = Math.round(100 * b / t);
     const el = document.getElementById("pctLine");
@@ -20825,6 +20891,7 @@ async function groupsScreen(){
     body.innerHTML = `
       <div class="glass">
         <p class="secttl">Your name on the board</p>
+        <p style="color:#D7E6EF; font-weight:600; font-size:13.5px; margin:0 0 12px;">Your name is how you appear in groups and on the leaderboard.</p>
         <input class="tin" id="nameIn" maxlength="24" placeholder="First name or nickname">
         ${pendingJoin ? `<p style="color:var(--mist); font-weight:700; font-size:13px; margin:10px 0 0;">You're joining a group — set your name first.</p>` : ""}
         <button class="btn chunk" id="nameSave" style="margin-top:12px;">SAVE NAME</button>
@@ -20925,7 +20992,26 @@ async function groupBoard(g){
     else done();
   });
   document.getElementById("boardBack").addEventListener("click", () => groupsScreen());
-  document.getElementById("leaveBtn").addEventListener("click", async () => {
+  /* v21 (B11): leaving a group takes two taps — the first arms the button,
+     a tap anywhere else (or a few seconds) disarms it. */
+  const leaveBtn = document.getElementById("leaveBtn");
+  let leaveArmed = false, leaveTimer = null;
+  const disarmLeave = () => {
+    leaveArmed = false;
+    if (leaveTimer){ clearTimeout(leaveTimer); leaveTimer = null; }
+    document.removeEventListener("click", onDocLeave, true);
+    if (leaveBtn) leaveBtn.textContent = "LEAVE GROUP";
+  };
+  const onDocLeave = (e) => { if (e.target !== leaveBtn) disarmLeave(); };
+  leaveBtn.addEventListener("click", async () => {
+    if (!leaveArmed){
+      leaveArmed = true;
+      leaveBtn.textContent = "TAP AGAIN TO LEAVE";
+      document.addEventListener("click", onDocLeave, true);
+      leaveTimer = setTimeout(disarmLeave, 4000);
+      return;
+    }
+    disarmLeave();
     await sbRpc("mormillion_leave_group", { p_device: deviceId(), p_group_id: g.group_id });
     groupsScreen();
   });
@@ -20947,14 +21033,19 @@ async function globalBoard(){
   stopClocks(); phase = "idle"; runUI = false; enterScreen("board");
   await backfillChapters();
   const myTotal = campaignTotal(campaign());
+  const named = !!playerName();
   $app.innerHTML = `
     <div class="ocean ptrzone" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">LEADERBOARD</div>
       <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">EVERYONE · BY TOTAL POINTS</div>
-      <div class="glass">
+      ${named ? `<div class="glass">
         <p class="secttl">Your prospering</p>
         ${meterHTML(myTotal)}
-      </div>
+      </div>` : `<div class="glass">
+        <p class="secttl">Your prospering</p>
+        <p style="font-weight:600; color:#D7E6EF; margin:0 0 12px;">Standings are posted under your name — set yours to get on the board.</p>
+        <button class="btn chunk" id="lbSetName">SET YOUR NAME</button>
+      </div>`}
       <div class="glass">
         <p class="secttl">Standings</p>
         <div id="lbBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
@@ -20965,6 +21056,8 @@ async function globalBoard(){
       <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
     </div>`;
   document.getElementById("lbBack").addEventListener("click", () => startScreen());
+  const lbn = document.getElementById("lbSetName");
+  if (lbn) lbn.addEventListener("click", () => groupsScreen());
   const rows = await sbRpc("mormillion_global_board", { p_device: deviceId(), p_limit: 50 });
   const body = document.getElementById("lbBody");
   if (!body) return;
@@ -21039,7 +21132,9 @@ function testHome(){
     if (menu.style.display === "block") closeAppMenu();
     else { menu.style.display = "block"; document.addEventListener("click", outside); }
   });
-  const go = (fn) => () => { closeAppMenu(); fn(); };
+  /* v21 (B7): menu navigation out of a run with points banked asks first,
+     same as the ✕ — confirmAbandon passes straight through otherwise. */
+  const go = (fn) => () => { closeAppMenu(); confirmAbandon(fn); };
   document.getElementById("amHome").addEventListener("click", go(() => { if (!isRootScreen(curScreen)) homeFn(); }));
   document.getElementById("amGroups").addEventListener("click", go(() => groupsScreen()));
   document.getElementById("amBoard").addEventListener("click", go(() => globalBoard()));

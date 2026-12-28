@@ -19896,6 +19896,153 @@ const PROMPTS = [
  }
 ];
 const CHAPTERS = [[192,247,285,265,172,191,17],[18,5,304,4,211,286,212],[241,0,255,252,20,233,1],[11,19,113,279,156,9,120],[2,284,254,49,242,106,243],[199,89,42,3,293,27,299],[240,213,66,185,6,23,178],[271,176,245,301,272,48,92],[249,175,274,112,134,146,281],[305,7,56,67,244,150,306],[117,96,287,8,278,280,283],[218,135,217,147,43,184,119],[109,308,216,186,86,21,232],[35,253,46,230,264,303,224],[149,177,28,267,173,108,250],[39,297,295,180,103,24,45],[52,170,276,198,63,294,174],[282,12,33,13,275,208,290],[15,144,292,257,261,133,268],[41,302,269,202,22,32,100],[85,239,155,91,228,234,54],[190,270,40,10,179,159,55],[97,114,25,231,196,167,121],[262,94,201,296,187,77,259],[162,307,236,104,273,80,51],[29,69,165,122,223,53,209],[76,288,205,227,263,195,37],[203,26,197,38,93,221,137],[95,47,68,154,14,215,258],[145,266,57,116,87,139,291],[141,152,110,310,168,98,64],[126,16,102,111,31,309,132],[115,311,90,123,260,99,313],[107,142,235,78,72,289,222],[140,193,118,65,256,161,36],[34,73,246,206,62,226,74],[194,88,136,79,166,207,153],[143,200,277,82,300,125,124],[312,58,237,84,75,171,129],[30,50,81,298,181,59,210],[248,229,148,105,130,151,71],[169,160,182,157,158,188,128],[214,163,164,83,238,61,127],[251,60,101,183,225,314,204],[138,44,189,220,219,70,131]];
+/* ================= COME FOLLOW MELLION (v25) =================
+   The weekly mode: one 7-prompt set per Come, Follow Me block,
+   played inside groups, Fri–Sun, first score final — the campaign
+   engine with a different bank. Weeks are keyed by number; week 1
+   is the Mon Dec 28, 2026 block. A new week ships as one more
+   entry here (block reference + 7 prompts) — nothing else changes.
+   These prompts live OUTSIDE PROMPTS/CHAPTERS on purpose: the
+   campaign bank stays 315 prompts / 3,236 answers, untouched. */
+const CFM_WEEKS = [
+ {
+  "n": 1,
+  "block": "Matthew 1; Luke 1",
+  "prompts": [
+   {
+    "q": "Name a man in the genealogy of Jesus (Matthew 1)",
+    "answers": [
+     [10, "Abraham"],
+     [10, "David"],
+     [10, "Joseph"],
+     [15, "Isaac"],
+     [15, "Jacob"],
+     [15, "Solomon"],
+     [15, "Jesus", ["Jesus Christ"]],
+     [30, "Judah", ["Judas"]],
+     [30, "Boaz", ["Booz"]],
+     [30, "Jesse"],
+     [30, "Hezekiah", ["Ezekias"]],
+     [30, "Josiah", ["Josias"]],
+     [60, "Perez", ["Phares"]],
+     [60, "Salmon"],
+     [60, "Obed"],
+     [60, "Rehoboam", ["Roboam"]],
+     [60, "Jehoshaphat", ["Josaphat"]],
+     [60, "Zerubbabel", ["Zorobabel"]],
+     [60, "Jeconiah", ["Jeconias"]],
+     [85, "Hezron", ["Esrom"]],
+     [85, "Ram", ["Aram"]],
+     [85, "Amminadab", ["Aminadab"]],
+     [85, "Nahshon", ["Naasson"]],
+     [85, "Asa"],
+     [85, "Abijah", ["Abia"]],
+     [85, "Jotham", ["Joatham"]],
+     [85, "Ahaz", ["Achaz"]],
+     [85, "Uzziah", ["Ozias"]],
+     [85, "Manasseh", ["Manasses"]],
+     [85, "Amon"],
+     [85, "Shealtiel", ["Salathiel"]],
+     [85, "Uriah", ["Urias"]],
+     [100, "Abiud", null, "Named only here — he exists in Scripture solely as a link in this list."],
+     [100, "Eliakim", null, "A son of Abiud who appears nowhere else in the Bible."],
+     [100, "Azor", null, "One of the third fourteen — a name with no story attached."],
+     [100, "Akim", ["Achim"], "The KJV spells him Achim; he is named only in this genealogy."],
+     [100, "Eliud", null, "Grandfather of Matthan — and otherwise unknown."],
+     [100, "Eleazar", null, "Not Aaron's son — this Eleazar belongs only to the third fourteen."],
+     [100, "Matthan", null, "Joseph's great-grandfather, two generations from the end of the list."],
+     [100, "Zadok", ["Sadoc"], "Not David's priest — this Zadok is an ancestor in the final fourteen."]
+    ]
+   },
+   {
+    "q": "Name a woman in the genealogy of Jesus (Matthew 1)",
+    "answers": [
+     [10, "Mary"],
+     [15, "Ruth"],
+     [30, "Rahab", ["Rachab"]],
+     [60, "Bathsheba", ["wife of Uriah", "wife of Urias", "Uriah's wife", "bath sheba"]],
+     [85, "Tamar", ["Thamar"]]
+    ]
+   },
+   {
+    "q": "Name a person in Luke 1",
+    "answers": [
+     [10, "Mary"],
+     [10, "Gabriel"],
+     [15, "Elizabeth", ["Elisabeth"]],
+     [30, "Zacharias", ["Zachariah"]],
+     [30, "John", ["John the Baptist"]],
+     [30, "Jesus"],
+     [60, "Herod"],
+     [60, "Joseph"],
+     [60, "David"],
+     [85, "Aaron"],
+     [85, "Abraham"],
+     [85, "God"],
+     [100, "Jacob", null, "Named once — Jesus will reign over 'the house of Jacob' for ever (Luke 1:33)."]
+    ]
+   },
+   {
+    "q": "Name a title of Jesus in Matthew 1 or Luke 1",
+    "answers": [
+     [10, "Christ"],
+     [15, "Emmanuel", ["Immanuel", "God with us"]],
+     [30, "Saviour", ["Savior"]],
+     [30, "Son of God"],
+     [60, "Son of David"],
+     [60, "Son of the Highest"],
+     [60, "King"],
+     [85, "Lord", ["my Lord"]],
+     [85, "Son of Abraham"],
+     [85, "Horn of Salvation"],
+     [100, "Dayspring", ["Dayspring from on High"], "'The dayspring from on high hath visited us' — Zacharias, at the end of his prophecy (Luke 1:78)."]
+    ]
+   },
+   {
+    "q": "Name something that happened to Zacharias (Luke 1)",
+    "answers": [
+     [10, "Struck Dumb", ["made mute", "became mute", "could not speak", "lost his speech", "was made dumb", "struck mute"]],
+     [15, "Burned Incense", ["offered incense", "burning incense", "incense"]],
+     [30, "Saw a Vision", ["saw an angel", "saw Gabriel", "vision", "angel appeared to him"]],
+     [30, "Cast Lots", ["his lot fell", "chosen by lot", "lot", "lots"]],
+     [60, "Filled with the Holy Ghost", ["filled with the Holy Spirit"]],
+     [60, "Prophesied", ["he prophesied"]],
+     [85, "Asked for a Sign", ["asked whereby shall I know this", "doubted Gabriel", "asked for proof"]],
+     [85, "Wrote on a Tablet", ["wrote His name is John", "his name is John", "asked for a writing table", "writing tablet", "wrote on a table"]],
+     [100, "His Tongue Was Loosed", ["tongue loosed", "his mouth was opened", "he spoke and praised God", "he spake"], "'His mouth was opened immediately, and his tongue loosed, and he spake, and praised God' (Luke 1:64)."]
+    ]
+   },
+   {
+    "q": "Name a place in Matthew 1 or Luke 1",
+    "answers": [
+     [10, "Nazareth"],
+     [15, "Galilee"],
+     [30, "Judaea", ["Judea"]],
+     [30, "The Temple", ["temple"]],
+     [60, "Hill Country", ["the hill country", "hills"]],
+     [85, "The Deserts", ["desert", "the desert", "wilderness", "the wilderness"]],
+     [85, "House of Zacharias", ["Zacharias' house"]],
+     [100, "City of Judah", ["city of Judaea", "a city of Judah", "city of Juda"], "Mary's destination in Luke 1:39 — 'a city of Juda' — is never named, only its country."]
+    ]
+   },
+   {
+    "q": "Name something said about John the Baptist in Luke 1",
+    "answers": [
+     [15, "Filled with the Holy Ghost", ["filled with the Holy Spirit", "filled with the Holy Ghost from the womb"]],
+     [30, "Go Before the Lord", ["go before him", "prepare his ways", "prepare the way of the Lord", "go before the face of the Lord"]],
+     [30, "Turn the Hearts of the Fathers", ["turn the hearts of the fathers to the children", "turn hearts of fathers", "turn the heart of the fathers"]],
+     [60, "Drink No Wine", ["drink neither wine nor strong drink", "no strong drink", "never drink wine", "drink no strong drink"]],
+     [60, "Turn Many to the Lord", ["turn many of the children of Israel", "turn many to the Lord their God", "many shall he turn"]],
+     [85, "Spirit and Power of Elias", ["spirit and power of Elijah", "in the spirit of Elias", "spirit of Elijah"]],
+     [85, "Give Knowledge of Salvation", ["give knowledge of salvation unto his people", "knowledge of salvation"]],
+     [85, "Great in the Sight of the Lord", ["he shall be great", "great in the sight of the Lord"]],
+     [100, "Guide Feet into the Way of Peace", ["guide our feet into the way of peace", "way of peace"], "The last line of Zacharias's prophecy — 'to guide our feet into the way of peace' (Luke 1:79)."],
+     [100, "Many Shall Rejoice at His Birth", ["rejoice at his birth", "joy and gladness", "many shall rejoice"], "Gabriel's first promise about John: 'thou shalt have joy and gladness; and many shall rejoice at his birth' (Luke 1:14)."]
+    ]
+   }
+  ]
+ }
+];
 </script>
 <script>
 "use strict";
@@ -20109,26 +20256,34 @@ function variantsOf(n){
    Used where the stripped form is a different thing entirely:
    "River Laman" / "Valley of Lemuel" — bare "Laman" / "Lemuel" are
    people, not the places (Mark, Dec 25, Ch. 4 review). */
-const ANSWER_INDEX = PROMPTS.map(p => {
-  const m = new Map();
-  for (const [pts, canon, aliases, blurb, exactOnly] of p.answers){
-    const entry = { pts, canon, blurb: blurb || null, exact: !!exactOnly };
-    m.set(norm(canon), entry);
-    for (const a of (aliases || [])) m.set(norm(a), entry);
-  }
-  for (const [key, entry] of [...m]){
-    if (entry.exact) continue;
-    for (const v of variantsOf(key)) if (!m.has(v)) m.set(v, entry);
-  }
-  return m;
-});
+function buildAnswerIndex(list){
+  return list.map(p => {
+    const m = new Map();
+    for (const [pts, canon, aliases, blurb, exactOnly] of p.answers){
+      const entry = { pts, canon, blurb: blurb || null, exact: !!exactOnly };
+      m.set(norm(canon), entry);
+      for (const a of (aliases || [])) m.set(norm(a), entry);
+    }
+    for (const [key, entry] of [...m]){
+      if (entry.exact) continue;
+      for (const v of variantsOf(key)) if (!m.has(v)) m.set(v, entry);
+    }
+    return m;
+  });
+}
+const ANSWER_INDEX = buildAnswerIndex(PROMPTS);
+/* v25: the run engine (prompt / judge / reveal / summary) reads the
+   ACTIVE bank, so a Come Follow Mellion week runs the identical flow
+   on its own prompts. Every run starter sets these: chapter and
+   practice/solo runs use the campaign bank, a CFM week its own. */
+let activeBank = PROMPTS, activeIndex = ANSWER_INDEX;
 /* Judge one typed answer the way Krillion does: exact, alias or
    natural-variant match accepts; a near miss offers an autocorrect
    to confirm; anything else gets "no echo" and the player retries. */
 function judge(pi, raw){
   const n = norm(raw);
   if (!n) return { type: "empty" };
-  const idx = ANSWER_INDEX[pi];
+  const idx = activeIndex[pi];
   for (const v of variantsOf(n)){
     const hit = idx.get(v);
     if (hit) return { type: "accept", entry: hit };
@@ -20186,6 +20341,7 @@ function campaign(){ return store.get("campaign", { done: {} }); }
 function campaignTotal(c){ return Object.values(c.done).reduce((s, v) => s + v, 0); }
 function nextChapter(c){ for (let n = 1; n <= 45; n++) if (c.done[n] === undefined) return n; return 46; }
 let chapterNo = 0;
+let cfmWeekNo = 0;   // v25: the CFM week of the current run (mode "cfm")
 /* ================= STATE ================= */
 let mode = "daily", endlessNo = 0;
 let runPrompts = [], qi = 0, results = [];
@@ -20358,7 +20514,7 @@ function topbarHTML(){
     return i === qi ? `<i class="now"></i>` : `<i></i>`;
   }).join("");
   return `<div class="topbar">
-    <div class="qn">${mode === "chapter" ? "CH " + chapterNo + " · " : ""}PROMPT ${qi + 1} OF ${runPrompts.length}</div>
+    <div class="qn">${mode === "chapter" ? "CH " + chapterNo + " · " : mode === "cfm" ? "WK " + cfmWeekNo + " · " : ""}PROMPT ${qi + 1} OF ${runPrompts.length}</div>
     <div class="bar2"><div class="squares">${squares}</div><div class="scorebox"><span class="k">SCORE</span><span class="v">${totalPts().toLocaleString()}</span></div></div>
   </div>`;
 }
@@ -20403,6 +20559,7 @@ function startScreen(){
         <p class="prosper-sub">Your overall progress</p>
         ${meterHTML(total)}
       </div>
+      ${cfmCardHTML()}
       <div class="glass">
         <p class="secttl">The Journey</p>
         ${sectionsHTML}
@@ -20418,6 +20575,8 @@ function startScreen(){
     </div>`;
   const cb = document.getElementById("chapBtn");
   if (cb) cb.addEventListener("click", () => startChapter(nxt));
+  const cc = document.getElementById("cfmCard");
+  if (cc) cc.addEventListener("click", () => cfmScreen());
   $app.querySelectorAll(".sechead").forEach(h => h.addEventListener("click", () => {
     const si = Number(h.getAttribute("data-sec"));
     const g = document.getElementById("chgrid-" + si), ch = h.querySelector(".chev");
@@ -20472,6 +20631,7 @@ function startChapter(n){
 function beginChapter(n){
   stopClocks(); enterScreen("play");
   mode = "chapter"; chapterNo = n;
+  activeBank = PROMPTS; activeIndex = ANSWER_INDEX;
   frame = frameForChapter(n);
   runPrompts = CHAPTERS[n - 1].slice();
   qi = 0; results = [];
@@ -20532,7 +20692,7 @@ function renderPrompt(){
   pendingEntry = null;
   phase = "pre";
   const pi = runPrompts[qi];
-  const p = PROMPTS[pi];
+  const p = activeBank[pi];
   const depth = totalPts() * 10;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(depth)}">
@@ -20762,6 +20922,7 @@ function shareText(){
   if (mode === "chapter" && chapterNo === 45 && nextChapter(campaign()) > 45)
     return `Book of Mormillion — Chapter 45 · ${totalPts()} / 700 · ${emojis}` + pctLine + `\nThe journey is complete. I prospered in the land.\nrankingweezer.com/mormillion`;
   if (mode === "chapter") return `Book of Mormillion — Chapter ${chapterNo} · ${totalPts()} / 700 · ${emojis}` + pctLine + `\nrankingweezer.com/mormillion`;
+  if (mode === "cfm"){ const wk = CFM_WEEKS.find(x => x.n === cfmWeekNo); return `Come Follow Mellion — Week ${cfmWeekNo}${wk ? " · " + wk.block : ""} · ${totalPts()} / 700 · ${emojis}\nrankingweezer.com/mormillion`; }
   if (mode === "practice") return `Book of Mormillion · practice · ${totalPts()} · ${emojis}`;
   return `Book of Mormillion · ${totalPts()} · ${emojis}`;
 }
@@ -20807,6 +20968,21 @@ function renderSummary(){
       const sub = store.get("submitted", {});
       submitP = Promise.resolve((sub[chapterNo] || 0) >= pctScore);
     }
+  } else if (mode === "cfm"){
+    /* v25: a CFM week's FIRST score is its final score, same rule as
+       chapters — recorded once, locally, with the run's results kept
+       for the answer sheet, and submitted to the weekly board
+       (fail-silent until the CFM SQL is live). Test-mode weeks are
+       practice: nothing is recorded or submitted. */
+    if (!testMode){
+      const cd = cfmData();
+      if (cd.done[cfmWeekNo] === undefined){
+        cd.done[cfmWeekNo] = total;
+        cd.runs[cfmWeekNo] = results.map(r => ({ pi: r.pi, canon: r.canon, pts: r.pts }));
+        store.set("cfm", cd);
+        submitCfmBest(cfmWeekNo, total);
+      }
+    }
   }
   const campNow = campaign();
   const campDone = Object.keys(campNow.done).length;
@@ -20819,7 +20995,7 @@ function renderSummary(){
     const filled = Math.max(0, Math.min(20, Math.round(r.pts / 5)));
     const blocks = Array.from({ length: 20 }, (_, k) => k < filled ? `<i class="on" style="--i:${k}; background:${t.color}"></i>` : `<i></i>`).join("");
     return `<div class="logrow">
-      <div class="q">${esc(PROMPTS[r.pi].q)}</div>
+      <div class="q">${esc(activeBank[r.pi].q)}</div>
       <div class="arow">${r.canon ? `<span style="display:inline-flex;">${tierIconHTML(t)}</span><span class="anm">${esc(r.canon)}</span><span class="apts">${r.pts} pts</span>` : `<span class="anm">—</span><span class="apts">miss, 0 pts</span>`}</div>
       <div class="bar">${blocks}</div>
     </div>`;
@@ -20840,9 +21016,19 @@ function renderSummary(){
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
       </div>`;
   }
+  let seasonCard = "";
+  if (mode === "cfm"){
+    const cd = cfmData();
+    const wkCount = Object.keys(cd.done).length;
+    const season = Object.values(cd.done).reduce((s, v) => s + v, 0);
+    seasonCard = `<div class="glass">
+        <div class="secname">THE SEASON</div>
+        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF;">${season.toLocaleString()} points · ${wkCount} week${wkCount === 1 ? "" : "s"}</div>
+      </div>`;
+  }
   $app.innerHTML = `
     <div class="ocean ptrzone" style="${oceanBG(total * 10)}">
-      <div class="px" style="font-size:9px; color:var(--mist);">${mode === "chapter" ? "CHAPTER " + chapterNo + " OF 45 COMPLETE" : mode === "practice" ? "PRACTICE JOURNEY COMPLETE" : "PROMPT COMPLETE"}</div>
+      <div class="px" style="font-size:9px; color:var(--mist);">${mode === "chapter" ? "CHAPTER " + chapterNo + " OF 45 COMPLETE" : mode === "cfm" ? "COME FOLLOW MELLION · WEEK " + cfmWeekNo + " COMPLETE" : mode === "practice" ? "PRACTICE JOURNEY COMPLETE" : "PROMPT COMPLETE"}</div>
       <div class="sumscore">
         <div class="big">${total}</div>
         <div class="dep">POINTS</div>
@@ -20861,8 +21047,9 @@ function renderSummary(){
         <p class="secttl">The Record — further = rarer</p>
         ${logRows}
       </div>
-      ${mode === "chapter" ? `<button class="btn btn-light px" id="sheetBtn" style="font-size:11px; margin-top:14px;">SEE THE ANSWERS</button>` : ""}
+      ${(mode === "chapter" || mode === "cfm") ? `<button class="btn btn-light px" id="sheetBtn" style="font-size:11px; margin-top:14px;">SEE THE ANSWERS</button>` : ""}
       ${pathCard}
+      ${seasonCard}
       ${mode === "chapter" && campDone ? `<div class="logbook">
         <div class="cell"><div class="v">${campDone}</div><div class="k">Chapters</div></div>
         <div class="cell"><div class="v">${campTotal.toLocaleString()}</div><div class="k">Total</div></div>
@@ -20875,6 +21062,8 @@ function renderSummary(){
       <button class="btn btn-light" id="copyBtn">SHARE YOUR SCORE</button>
       ${mode === "chapter" ? `
       ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>` : ""}
+      <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">HOME</button>`
+      : mode === "cfm" ? `
       <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">HOME</button>`
       : mode === "practice" ? `
       <button class="btn chunk" id="againBtn">ANOTHER PRACTICE JOURNEY</button>
@@ -20897,10 +21086,10 @@ function renderSummary(){
     } else copyFallback();
   });
   const shb = document.getElementById("sheetBtn");
-  if (shb) shb.addEventListener("click", () => answerSheet(chapterNo, "summary"));
+  if (shb) shb.addEventListener("click", () => mode === "cfm" ? cfmAnswerSheet(cfmWeekNo, "summary") : answerSheet(chapterNo, "summary"));
   const ag = document.getElementById("againBtn");
   if (ag) ag.addEventListener("click", () => mode === "chapter" ? startChapter(chapterNo + 1) : startPracticeDive());
-  document.getElementById("homeBtn").addEventListener("click", () => mode === "chapter" ? startScreen() : (location.search = ""));
+  document.getElementById("homeBtn").addEventListener("click", () => (mode === "chapter" || mode === "cfm") ? homeFn() : (location.search = ""));
   const ab2 = document.getElementById("allBtn2");
   if (ab2) ab2.addEventListener("click", () => testHome());
   if (mode === "chapter" && pctScore !== null && !firstZero) fillPercentile(chapterNo, pctScore, submitP, seq);
@@ -20951,15 +21140,11 @@ async function fillPercentile(ch, score, submitP, seq){
    saved at summary time (store "runs"); chapters finished before v24
    have none saved and simply show the bank unmarked. A scroll screen
    with pull-to-refresh, like the summary it extends. */
-let sheetFrom = "home";
-function answerSheet(n, from){
-  stopClocks(); phase = "idle"; runUI = false; enterScreen("sheet");
-  sheetFrom = from || "home";
-  const runs = store.get("runs", {});
-  const mineByPi = {};
-  for (const r of (runs[n] || [])) if (r.canon) mineByPi[r.pi] = r;
-  const blocks = CHAPTERS[n - 1].map(pi => {
-    const p = PROMPTS[pi];
+/* v25: the sheet's per-prompt blocks, shared by the chapter sheet
+   and the CFM week sheet — same bank rendering, same YOU marks. */
+function sheetBlocksHTML(bank, idxs, mineByPi){
+  return idxs.map(pi => {
+    const p = bank[pi];
     const mine = mineByPi[pi];
     let g = "";
     for (const t of TIERS){
@@ -20973,6 +21158,15 @@ function answerSheet(n, from){
     }
     return `<div class="glass sheetp"><div class="q">${esc(p.q)}</div>${g}</div>`;
   }).join("");
+}
+let sheetFrom = "home";
+function answerSheet(n, from){
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("sheet");
+  sheetFrom = from || "home";
+  const runs = store.get("runs", {});
+  const mineByPi = {};
+  for (const r of (runs[n] || [])) if (r.canon) mineByPi[r.pi] = r;
+  const blocks = sheetBlocksHTML(PROMPTS, CHAPTERS[n - 1], mineByPi);
   try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
     <div class="ocean ptrzone" style="${inkBG()}">
@@ -20984,6 +21178,155 @@ function answerSheet(n, from){
     if (sheetFrom === "summary") renderSummary();
     else startScreen();
   });
+}
+
+/* ================= COME FOLLOW MELLION (v25) =================
+   Weekly mode, played inside groups. Calendar: week 1 is the block
+   that starts Mon Dec 28, 2026; every Monday starts the next week.
+   The play window is device-local Friday 00:00 – Sunday 23:59 of
+   the current week. First score per week is final, like chapters.
+   Scores live in the "cfm" store ({done, runs}) mirroring the
+   campaign's, and submit through mormillion_submit_weekly —
+   fail-silent until Mark runs the CFM SQL, exactly like groups were
+   before theirs. A `cfmdate=YYYY-MM-DD` URL param overrides "today"
+   for this module only (UAT clock control). */
+const CFM_INDEX = {};
+for (const wk of CFM_WEEKS) CFM_INDEX[wk.n] = buildAnswerIndex(wk.prompts);
+const CFM_EPOCH = new Date(2026, 11, 28);   // Mon Dec 28, 2026, local
+function cfmToday(){
+  try{
+    const q = new URLSearchParams(location.search).get("cfmdate");
+    if (q){ const d = new Date(q + "T12:00:00"); if (!isNaN(d)) return d; }
+  }catch(e){}
+  return new Date();
+}
+function cfmWeekInfo(now){
+  const t = now || cfmToday();
+  const day = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const diffDays = Math.round((day - CFM_EPOCH) / 86400000);
+  return {
+    week: Math.floor(diffDays / 7) + 1,
+    dayIdx: (t.getDay() + 6) % 7,           // Mon 0 … Sun 6
+    open: diffDays >= 0 && ((t.getDay() + 6) % 7) >= 4,
+    beforeStart: diffDays < 0
+  };
+}
+function cfmWeek(w){ return CFM_WEEKS.find(x => x.n === w) || null; }
+function cfmData(){ return store.get("cfm", { done: {}, runs: {} }); }
+function cfmStateLine(info, dispW, wk, cd){
+  if (cd.done[dispW] !== undefined) return "YOUR SCORE · " + cd.done[dispW] + " PTS";
+  if (!wk) return "OPENS FRIDAY";
+  if (info.open && info.week >= 1) return info.dayIdx === 6 ? "OPEN · CLOSES TONIGHT" : "OPEN · THROUGH SUNDAY";
+  return "OPENS FRIDAY";
+}
+async function submitCfmBest(week, score){
+  if (!playerName()) return false;
+  const sub = store.get("cfmSubmitted", {});
+  if (sub[week] !== undefined) return true;
+  const r = await sbRpc("mormillion_submit_weekly", { p_device: deviceId(), p_name: playerName(), p_week: week, p_score: score });
+  if (r !== null){ sub[week] = score; store.set("cfmSubmitted", sub); return true; }
+  return false;
+}
+async function backfillCfm(){
+  if (!playerName()) return;
+  const cd = cfmData();
+  for (const w of Object.keys(cd.done)) await submitCfmBest(Number(w), cd.done[w]);
+}
+function beginCfmWeek(w){
+  const wk = cfmWeek(w);
+  if (!wk){ cfmScreen(); return; }
+  stopClocks(); enterScreen("play");
+  mode = "cfm"; cfmWeekNo = w;
+  frame = FRAMES.find(f => f.id === "path") || FRAMES[0];
+  activeBank = wk.prompts; activeIndex = CFM_INDEX[w];
+  runPrompts = wk.prompts.map((_, i) => i);
+  qi = 0; results = [];
+  renderPrompt();
+}
+function cfmScreen(){
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("cfm");
+  const info = cfmWeekInfo();
+  const dispW = Math.max(1, info.week);
+  const wk = cfmWeek(dispW);
+  const cd = cfmData();
+  const played = cd.done[dispW] !== undefined;
+  const canPlay = !!wk && (testMode || (info.open && info.week >= 1 && !played));
+  const wkCount = Object.keys(cd.done).length;
+  const season = Object.values(cd.done).reduce((s, v) => s + v, 0);
+  const lastW = dispW - 1;
+  const lastPlayed = lastW >= 1 && cd.done[lastW] !== undefined;
+  const lastWk = cfmWeek(lastW);
+  try{ document.body.style.background = "#020C1A"; }catch(e){}
+  $app.innerHTML = `
+    <div class="ocean ptrzone" style="${inkBG()}">
+      <div class="px" style="font-size:10px; color:var(--teal);">COME FOLLOW ME · WEEKLY</div>
+      <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">COME FOLLOW MELLION</div>
+      <div class="glass">
+        <p class="secttl">Week ${dispW}${wk ? " · " + esc(wk.block) : ""}</p>
+        <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${cfmStateLine(info, dispW, wk, cd)}</div>
+        ${canPlay ? `<button class="btn chunk" id="cfmPlay" style="margin-top:12px;">PLAY WEEK ${dispW}</button>` : ""}
+        ${played && wk ? `<button class="btn btn-light px" id="cfmSheet" style="font-size:11px; margin-top:12px;">SEE THE ANSWERS</button>` : ""}
+      </div>
+      ${lastPlayed ? `<div class="glass">
+        <p class="secttl">Last week · Week ${lastW}${lastWk ? " · " + esc(lastWk.block) : ""}</p>
+        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF;">Your score · ${cd.done[lastW]} pts</div>
+        ${lastWk ? `<button class="btn btn-light px" id="cfmSheetLast" style="font-size:11px; margin-top:12px;">SEE THE ANSWERS</button>` : ""}
+      </div>` : ""}
+      ${wkCount ? `<div class="glass">
+        <p class="secttl">Season</p>
+        <div style="font-weight:800; font-size:12.5px; color:#D7E6EF;">${season.toLocaleString()} points · ${wkCount} week${wkCount === 1 ? "" : "s"}</div>
+      </div>` : ""}
+      <div class="glass">
+        <button class="btn btn-light px" id="cfmGroups" style="font-size:11px;">GROUP STANDINGS</button>
+        <button class="btn btn-light px" id="cfmBack" style="font-size:11px; margin-top:10px;">← BACK TO THE JOURNEY</button>
+      </div>
+      <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>`;
+  const pl = document.getElementById("cfmPlay");
+  if (pl) pl.addEventListener("click", () => beginCfmWeek(dispW));
+  const sh = document.getElementById("cfmSheet");
+  if (sh) sh.addEventListener("click", () => cfmAnswerSheet(dispW, "cfm"));
+  const shl = document.getElementById("cfmSheetLast");
+  if (shl) shl.addEventListener("click", () => cfmAnswerSheet(lastW, "cfm"));
+  document.getElementById("cfmGroups").addEventListener("click", () => groupsScreen());
+  document.getElementById("cfmBack").addEventListener("click", () => homeFn());
+}
+/* v25: the CFM week sheet — the B2 machinery on the week's bank. */
+function cfmAnswerSheet(w, from){
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("sheet");
+  const wk = cfmWeek(w);
+  if (!wk){ cfmScreen(); return; }
+  const cd = cfmData();
+  const mineByPi = {};
+  for (const r of (cd.runs[w] || [])) if (r.canon) mineByPi[r.pi] = r;
+  const blocks = sheetBlocksHTML(wk.prompts, wk.prompts.map((_, i) => i), mineByPi);
+  try{ document.body.style.background = "#020C1A"; }catch(e){}
+  $app.innerHTML = `
+    <div class="ocean ptrzone" style="${inkBG()}">
+      <div class="px" style="font-size:9px; color:var(--mist);">WEEK ${w} · ${esc(wk.block.toUpperCase())} · ANSWERS</div>
+      ${blocks}
+      <button class="btn btn-light px" id="sheetBack" style="font-size:11px; margin-top:14px;">BACK</button>
+    </div>`;
+  document.getElementById("sheetBack").addEventListener("click", () => {
+    if (from === "summary") renderSummary();
+    else cfmScreen();
+  });
+}
+/* v25: the home entry card — current week, its block, its window
+   state. No explainer copy; the state line is the whole story. */
+function cfmCardHTML(){
+  const info = cfmWeekInfo();
+  const dispW = Math.max(1, info.week);
+  const wk = cfmWeek(dispW);
+  const cd = cfmData();
+  const state = cfmStateLine(info, dispW, wk, cd);
+  return `<div class="glass" id="cfmCard" style="cursor:pointer;">
+        <p class="secttl">Come Follow Mellion</p>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px;">
+          <span style="font-weight:800; font-size:13px; color:#D7E6EF;">Week ${dispW}${wk ? " · " + esc(wk.block) : ""}</span>
+          <span class="px" style="font-size:9px; color:var(--gold); white-space:nowrap;">${state}</span>
+        </div>
+      </div>`;
 }
 
 /* ================= GROUPS (Supabase RPC, fail-silent) ================= */
@@ -21116,6 +21459,8 @@ async function groupsScreen(){
 async function groupBoard(g){
   stopClocks(); phase = "idle"; runUI = false; enterScreen("group");
   await backfillChapters();
+  await backfillCfm();
+  const cfmW = Math.max(1, cfmWeekInfo().week);
   $app.innerHTML = `
     <div class="ocean ptrzone" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">GROUP</div>
@@ -21131,6 +21476,10 @@ async function groupBoard(g){
       <div class="glass">
         <p class="secttl">Standings — chapters &amp; points</p>
         <div id="boardBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
+      </div>
+      <div class="glass">
+        <p class="secttl">Come Follow Mellion — Week ${cfmW} · season</p>
+        <div id="cfmBody"><p style="color:var(--mist); font-weight:700;">Loading…</p></div>
       </div>
       <div class="glass">
         <button class="btn btn-light px" id="boardBack" style="font-size:11px;">← ALL GROUPS</button>
@@ -21181,6 +21530,21 @@ async function groupBoard(g){
       <div style="font-weight:900; color:var(--gold); min-width:52px; text-align:right;">${r.total}</div>
     </div>`).join("")
     : `<p style="color:var(--mist); font-weight:700;">No scores yet — finish a chapter to get on the board.</p>`;
+  /* v25: the group's weekly section — this week's CFM scores with the
+     season total riding along. Fail-silent like the board above: until
+     the CFM SQL is live the RPC 404s and the section says so. */
+  const cfmRows = await sbRpc("mormillion_group_week", { p_device: deviceId(), p_group_id: g.group_id, p_week: cfmW });
+  const cfmBody = document.getElementById("cfmBody");
+  if (!cfmBody) return;
+  if (cfmRows === null){ cfmBody.innerHTML = `<p style="color:var(--mist); font-weight:700;">Weekly standings aren't available yet.</p>`; return; }
+  cfmBody.innerHTML = cfmRows.length ? cfmRows.map((r, i) => `
+    <div class="brow"${r.is_you ? ` style="background:rgba(255,210,63,.08); border-radius:10px; padding-left:8px; padding-right:8px;"` : ""}>
+      <div class="rk">${i + 1}</div>
+      <div style="flex:1; font-weight:${r.is_you ? "900" : "700"}; color:#fff;">${esc(r.name)}${r.is_you ? " (you)" : ""}</div>
+      <div style="color:var(--mist); font-weight:700; font-size:12.5px;">${r.week_score === null || r.week_score === undefined ? "—" : r.week_score} WK</div>
+      <div style="font-weight:900; color:var(--gold); min-width:52px; text-align:right;">${r.season_total}</div>
+    </div>`).join("")
+    : `<p style="color:var(--mist); font-weight:700;">No members yet.</p>`;
 }
 /* ================= TEST MODE (?test=1) ================= */
 async function globalBoard(){
@@ -21227,12 +21591,14 @@ async function globalBoard(){
 function homeFn(){ if (testMode) testHome(); else startScreen(); }
 function startPracticeDive(){
   stopClocks(); enterScreen("play"); mode = "practice";
+  activeBank = PROMPTS; activeIndex = ANSWER_INDEX;
   runPrompts = pickPrompts(Math.random);
   qi = 0; results = [];
   renderPrompt();
 }
 function startSolo(pi){
   stopClocks(); enterScreen("play"); mode = "solo";
+  activeBank = PROMPTS; activeIndex = ANSWER_INDEX;
   runPrompts = [pi];
   qi = 0; results = [];
   renderPrompt();
@@ -21252,6 +21618,7 @@ function testHome(){
           ${FRAMES.map(f => `<button class="btn ${f.id === frame.id ? "chunk" : "btn-light"}" data-frame="${f.id}" style="width:auto; padding:10px 13px; font-size:11px;">${f.name}</button>`).join("")}
         </div>
         <button class="btn chunk" id="pracBtn">PRACTICE JOURNEY · 7 PROMPTS</button>
+        <button class="btn btn-light" id="cfmTestBtn" style="margin-top:10px;">COME FOLLOW MELLION · WEEK 1</button>
         <button class="btn btn-light px" id="clockBtn" style="font-size:11px;">CLOCK: ${practiceClock ? "25 SECONDS" : "OFF"}</button>
         <p style="text-align:center; color:var(--mist); font-size:12.5px; font-weight:600; margin:12px 0 0;">Solo prompts skip the countdown beat so you can test answers fast. The practice dive keeps it.</p>
       </div>
@@ -21264,6 +21631,7 @@ function testHome(){
   $app.querySelectorAll("button[data-frame]").forEach(b =>
     b.addEventListener("click", () => { frame = FRAMES.find(f => f.id === b.getAttribute("data-frame")) || FRAMES[0]; testHome(); }));
   document.getElementById("pracBtn").addEventListener("click", () => startPracticeDive());
+  document.getElementById("cfmTestBtn").addEventListener("click", () => beginCfmWeek(1));
   document.getElementById("clockBtn").addEventListener("click", () => { practiceClock = !practiceClock; testHome(); });
   document.getElementById("exitTest").addEventListener("click", () => { location.search = ""; });
   $app.querySelectorAll("button[data-pi]").forEach(b =>

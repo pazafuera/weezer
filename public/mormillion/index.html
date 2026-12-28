@@ -204,6 +204,16 @@
   .ocean.reveal .revealinfo .ans{margin-top:6px;}
   .ocean.reveal .revealinfo .pts{margin-top:7px;}
   .ocean.reveal .revealinfo .flav{margin-top:7px;}
+  /* v24 (B2): the answer sheet — a completed chapter's full bank grouped
+     by tier, the player's own answers marked. Completed Journey cells
+     open it, so they take a pointer cursor like the playable ones. */
+  .chcell[data-sheet]{cursor:pointer;}
+  .sheetp .q{font-size:14.5px; font-weight:800; color:#E7F1F7; line-height:1.45;}
+  .tgroup{font-size:9px; letter-spacing:.08em; line-height:1.9; margin:14px 0 4px; font-family:"Press Start 2P", ui-monospace, monospace;}
+  .srow{display:flex; align-items:center; gap:8px; padding:5px 8px; margin:0 -8px; border-radius:8px; font-size:13.5px; font-weight:600; color:#D7E6EF;}
+  .srow .snm{flex:1; line-height:1.4;}
+  .srow.mine{background:#14304A; font-weight:900;}
+  .srow .you{font-size:8px; color:var(--gold); font-family:"Press Start 2P", ui-monospace, monospace;}
   /* v21 (B7): abandon-run confirmation card, the game's own overlay */
   .abandonov{position:absolute; inset:0; z-index:60; background:rgba(2,12,26,.86); display:flex; align-items:center; justify-content:center; padding:20px;}
   /* v21 (B12): tapping a locked Journey cell flashes the next playable one */
@@ -20370,7 +20380,7 @@ function startScreen(){
     const cells = CHAPTERS.slice(sx.first - 1, sx.first + 8).map((_, i) => {
       const n = sx.first + i, d = camp.done[n];
       const cls = d !== undefined ? "chcell done" : n === nxt ? "chcell now" : n < nxt ? "chcell open" : "chcell";
-      const tap = n === nxt ? ` data-ch="${n}"` : n > nxt ? ` data-locked="1"` : "";   // v19: completed chapters are locked — no replay
+      const tap = n === nxt ? ` data-ch="${n}"` : n > nxt ? ` data-locked="1"` : ` data-sheet="${n}"`;   // v19: completed chapters are locked — no replay; v24 (B2): a completed cell opens its answer sheet instead
       return `<div class="${cls}"${tap}><div class="n">${n}</div><div class="s">${d !== undefined ? d + " PTS" : n === nxt ? "NEXT" : ""}</div></div>`;
     }).join("");
     const sc = CHAPTERS.slice(sx.first - 1, sx.first + 8).filter((_, i) => camp.done[sx.first + i]).length;
@@ -20416,6 +20426,8 @@ function startScreen(){
   }));
   $app.querySelectorAll("[data-ch]").forEach(el =>
     el.addEventListener("click", () => startChapter(Number(el.getAttribute("data-ch")))));
+  $app.querySelectorAll("[data-sheet]").forEach(el =>
+    el.addEventListener("click", () => answerSheet(Number(el.getAttribute("data-sheet")), "home")));
   /* v21 (B12): a locked cell answers a tap by flashing the next playable
      chapter — no modal, no copy, just the pointer. */
   $app.querySelectorAll("[data-locked]").forEach(el =>
@@ -20447,12 +20459,49 @@ function howToScreen(first){
   document.getElementById("howtoGo").addEventListener("click", () => { store.set("howto_seen", true); startScreen(); });
 }
 function startChapter(n){
+  /* v24 (B8): the first chapter of a new Book (10/19/28/37) opens with a
+     one-time intro card before play. Book 1 gets none — its framing is
+     the home hero. The flag is set when the card is shown, so once seen
+     it never interrupts again. */
+  if (!testMode && n > 1 && sectionForChapter(n).first === n && !store.get("bookintro" + SECTIONS.indexOf(sectionForChapter(n)), false)){
+    bookIntroScreen(n);
+    return;
+  }
+  beginChapter(n);
+}
+function beginChapter(n){
   stopClocks(); enterScreen("play");
   mode = "chapter"; chapterNo = n;
   frame = frameForChapter(n);
   runPrompts = CHAPTERS[n - 1].slice();
   qi = 0; results = [];
   renderPrompt();
+}
+/* v24 (B8): the Book intro card — the Book's own masthead scene (the same
+   sceneHTML home uses, so the art is the game's, not new illustration),
+   the Book number and title, the frame tag home already shows for it,
+   and one BEGIN button into the chapter. A normal screen in every way:
+   the header menu navigates away from it like any other. */
+function bookIntroScreen(n){
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("book");
+  const sx = sectionForChapter(n);
+  const bi = SECTIONS.indexOf(sx);
+  frame = frameForChapter(n);
+  store.set("bookintro" + bi, true);
+  try{ document.body.style.background = "#020C1A"; }catch(e){}
+  $app.innerHTML = `
+    <div class="screen-scroll">
+    <div style="position:relative;">
+    ${sceneHTML(n)}
+    </div>
+    <div class="panel">
+      <div class="px" style="font-size:9px; color:var(--teal); text-align:center; line-height:2.2;">BOOK ${bi + 1}</div>
+      <div class="px" style="font-size:15px; color:var(--gold); text-align:center; line-height:1.7; margin-top:6px;">${esc(sx.name.toUpperCase())}</div>
+      <p style="font-size:13px; font-weight:700; color:#A9C2D4; text-align:center; margin:10px 0 0;">${esc(frame.tag)}</p>
+      <button class="btn chunk" id="bookBegin" style="margin-top:26px;">BEGIN</button>
+    </div>
+    </div>`;
+  document.getElementById("bookBegin").addEventListener("click", () => beginChapter(n));
 }
 /* v21 (B7): leaving a run with points banked asks first — the ✕ on the
    prompt/reveal screens and the header menu both route through here.
@@ -20703,6 +20752,10 @@ function renderReveal(){
 /* v20: per-chapter percentile — set by fillPercentile once the backend answers;
    null = not computed, and the summary/share simply omit the line. */
 let chapterPct = null, summarySeq = 0;
+/* v24 (B2): the just-played chapter's summary numbers, kept so coming
+   back from its answer sheet re-renders the summary the player earned
+   (the chapter itself is recorded exactly once, at first render). */
+let sheetReturn = null;
 function shareText(){
   const emojis = results.map(r => tierFor(r.pts).emoji).join("");
   const pctLine = (mode === "chapter" && chapterPct !== null) ? `\nBetter than ${chapterPct}% of players` : "";
@@ -20734,7 +20787,22 @@ function renderSummary(){
       const c = campaign();
       c.done[chapterNo] = total;
       store.set("campaign", c);
+      /* v24 (B2): keep this run's per-prompt results — the answer sheet
+         marks what the player answered from them. First score is final,
+         so this is written exactly once per chapter. */
+      const runs = store.get("runs", {});
+      runs[chapterNo] = results.map(r => ({ pi: r.pi, canon: r.canon, pts: r.pts }));
+      store.set("runs", runs);
+      sheetReturn = { ch: chapterNo, before: chBefore, delta: chDelta, firstZero };
       submitP = submitChapterBest(chapterNo, total);
+    } else if (sheetReturn && sheetReturn.ch === chapterNo){
+      /* v24 (B2): back from this chapter's answer sheet — show the
+         just-played numbers, not the already-recorded wording. Nothing
+         is rewritten; the submit promise re-checks the local cache. */
+      chBefore = sheetReturn.before; chDelta = sheetReturn.delta;
+      chAfter = chBefore + chDelta; firstZero = sheetReturn.firstZero;
+      const sub = store.get("submitted", {});
+      submitP = Promise.resolve((sub[chapterNo] || 0) >= pctScore);
     } else {
       const sub = store.get("submitted", {});
       submitP = Promise.resolve((sub[chapterNo] || 0) >= pctScore);
@@ -20768,7 +20836,6 @@ function renderSummary(){
         <div class="secname">${esc(sx.name.toUpperCase())}</div>
         <div class="chnodes">${nodes}</div>
         <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${chDelta ? "+" + chDelta.toLocaleString() + " this chapter" : firstZero ? "Chapter recorded — 0 points. The next chapter is open." : "No new ground — your best stands"}</div>
-        <div class="px" id="pctLine" style="font-size:11px; color:var(--gold); line-height:1.8; display:none;"></div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:8px;">${chDelta ? chBefore.toLocaleString() + " → " + chAfter.toLocaleString() + " / 31,500" : chAfter.toLocaleString() + " / 31,500"}</div>
         <div style="font-weight:800; font-size:12.5px; color:#D7E6EF; margin-top:4px;">${standingRank(chAfter) > standingRank(chBefore) ? "New standing — " : ""}${esc(prosperStanding(chAfter))}</div>
       </div>`;
@@ -20779,6 +20846,7 @@ function renderSummary(){
       <div class="sumscore">
         <div class="big">${total}</div>
         <div class="dep">POINTS</div>
+        <div class="px" id="pctLine" style="font-size:11px; color:var(--gold); line-height:1.8; display:none; padding-bottom:5px;"></div>
         <div class="kr">${frame.mark}</div>
       </div>
       ${mode === "chapter" && chapterNo % 9 === 0 && chapterNo < 45 ? `<div class="glass" style="text-align:center;">
@@ -20793,20 +20861,8 @@ function renderSummary(){
         <p class="secttl">The Record — further = rarer</p>
         ${logRows}
       </div>
+      ${mode === "chapter" ? `<button class="btn btn-light px" id="sheetBtn" style="font-size:11px; margin-top:14px;">SEE THE ANSWERS</button>` : ""}
       ${pathCard}
-      <div class="glass">
-        <button class="btn btn-light" id="copyBtn">SHARE YOUR SCORE</button>
-        ${mode === "chapter" ? `
-        ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>` : ""}
-        <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">HOME</button>`
-        : mode === "practice" ? `
-        <button class="btn chunk" id="againBtn">ANOTHER PRACTICE JOURNEY</button>
-        <button class="btn btn-light px" id="allBtn2" style="font-size:11px;">ALL PROMPTS</button>
-        <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">EXIT TEST MODE</button>`
-        : `
-        <button class="btn btn-light px" id="allBtn2" style="font-size:11px;">ALL PROMPTS</button>
-        <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">EXIT TEST MODE</button>`}
-      </div>
       ${mode === "chapter" && campDone ? `<div class="logbook">
         <div class="cell"><div class="v">${campDone}</div><div class="k">Chapters</div></div>
         <div class="cell"><div class="v">${campTotal.toLocaleString()}</div><div class="k">Total</div></div>
@@ -20814,6 +20870,19 @@ function renderSummary(){
         <div class="cell"><div class="v">${Math.max(...Object.values(campNow.done))}</div><div class="k">Best</div></div>
       </div>` : ""}
       <div class="footline">Fan project. Not affiliated with The Church of Jesus Christ of Latter-day Saints.</div>
+    </div>
+    <div class="actionbar">
+      <button class="btn btn-light" id="copyBtn">SHARE YOUR SCORE</button>
+      ${mode === "chapter" ? `
+      ${chapterNo < 45 ? `<button class="btn chunk" id="againBtn">${frameForChapter(chapterNo + 1).begin}</button>` : ""}
+      <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">HOME</button>`
+      : mode === "practice" ? `
+      <button class="btn chunk" id="againBtn">ANOTHER PRACTICE JOURNEY</button>
+      <button class="btn btn-light px" id="allBtn2" style="font-size:11px;">ALL PROMPTS</button>
+      <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">EXIT TEST MODE</button>`
+      : `
+      <button class="btn btn-light px" id="allBtn2" style="font-size:11px;">ALL PROMPTS</button>
+      <button class="btn btn-light px" id="homeBtn" style="font-size:11px;">EXIT TEST MODE</button>`}
     </div>`;
   document.getElementById("copyBtn").addEventListener("click", () => {
     const btn = document.getElementById("copyBtn");
@@ -20827,6 +20896,8 @@ function renderSummary(){
       navigator.share({ title: "Book of Mormillion", text }).catch(err => { if (err && err.name === "AbortError") return; copyFallback(); });
     } else copyFallback();
   });
+  const shb = document.getElementById("sheetBtn");
+  if (shb) shb.addEventListener("click", () => answerSheet(chapterNo, "summary"));
   const ag = document.getElementById("againBtn");
   if (ag) ag.addEventListener("click", () => mode === "chapter" ? startChapter(chapterNo + 1) : startPracticeDive());
   document.getElementById("homeBtn").addEventListener("click", () => mode === "chapter" ? startScreen() : (location.search = ""));
@@ -20871,6 +20942,48 @@ async function fillPercentile(ch, score, submitP, seq){
     if (el){ el.textContent = "BETTER THAN " + chapterPct + "% OF PLAYERS"; el.style.display = ""; }
     return;
   }
+}
+
+/* v24 (B2): the answer sheet — a completed chapter's whole bank, grouped
+   by tier, with the player's own accepted answers marked in their tier
+   color. Reachable from the chapter summary (SEE THE ANSWERS) and from
+   completed Journey cells on home. The marks come from the run results
+   saved at summary time (store "runs"); chapters finished before v24
+   have none saved and simply show the bank unmarked. A scroll screen
+   with pull-to-refresh, like the summary it extends. */
+let sheetFrom = "home";
+function answerSheet(n, from){
+  stopClocks(); phase = "idle"; runUI = false; enterScreen("sheet");
+  sheetFrom = from || "home";
+  const runs = store.get("runs", {});
+  const mineByPi = {};
+  for (const r of (runs[n] || [])) if (r.canon) mineByPi[r.pi] = r;
+  const blocks = CHAPTERS[n - 1].map(pi => {
+    const p = PROMPTS[pi];
+    const mine = mineByPi[pi];
+    let g = "";
+    for (const t of TIERS){
+      if (!t.pts) continue;
+      const rows = p.answers.filter(a => a[0] === t.pts);
+      if (!rows.length) continue;
+      g += `<div class="tgroup" style="color:${t.color};">${esc(t.name.toUpperCase())} · ${t.pts}</div>` + rows.map(a => {
+        const isMine = !!mine && mine.canon === a[1];
+        return `<div class="srow${isMine ? " mine" : ""}"><span class="snm"${isMine ? ` style="color:${t.color};"` : ""}>${esc(a[1])}</span>${isMine ? `<span class="you">YOU</span>` : ""}</div>`;
+      }).join("");
+    }
+    return `<div class="glass sheetp"><div class="q">${esc(p.q)}</div>${g}</div>`;
+  }).join("");
+  try{ document.body.style.background = "#020C1A"; }catch(e){}
+  $app.innerHTML = `
+    <div class="ocean ptrzone" style="${inkBG()}">
+      <div class="px" style="font-size:9px; color:var(--mist);">CHAPTER ${n} OF 45 · ANSWERS</div>
+      ${blocks}
+      <button class="btn btn-light px" id="sheetBack" style="font-size:11px; margin-top:14px;">BACK</button>
+    </div>`;
+  document.getElementById("sheetBack").addEventListener("click", () => {
+    if (sheetFrom === "summary") renderSummary();
+    else startScreen();
+  });
 }
 
 /* ================= GROUPS (Supabase RPC, fail-silent) ================= */

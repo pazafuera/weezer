@@ -133,6 +133,47 @@
   .dive-go{flex:0 0 31%; font-size:13px; padding:13px 6px;}
   .shake{animation:shk .3s ease;}
   @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  /* v22 (atmosphere pilot): light motes behind the prompt UI — Krillion's
+     bubbles translated to dust in the light. A fixed pool of 14 soft dots
+     drifts up the prompt screen, each on its own slow cycle; transform and
+     opacity only, pointer-events none, z 1 under the content's z 2, paused
+     while the document is hidden. Nothing here moves layout. */
+  .motes{position:absolute; inset:0; overflow:hidden; z-index:1; pointer-events:none;}
+  .mote{position:absolute; bottom:-14px; border-radius:999px; pointer-events:none;
+    background:radial-gradient(circle, rgba(255,228,156,.9) 0%, rgba(255,228,156,0) 68%);
+    opacity:0; animation:motedrift linear infinite; will-change:transform,opacity;}
+  @keyframes motedrift{
+    0%{transform:translate(0,0); opacity:0;}
+    12%{opacity:var(--mo,.3);}
+    50%{transform:translate(var(--mx,10px), calc(var(--mh,420px) * -.5)); opacity:var(--mo,.3);}
+    86%{opacity:var(--mo,.3);}
+    100%{transform:translate(calc(var(--mx,10px) * -.6), calc(var(--mh,420px) * -1)); opacity:0;}
+  }
+  body.doc-hidden .mote{animation-play-state:paused;}
+  .timerbar{position:relative; z-index:2;}
+  /* v22: the acceptance ceremony — the answer's name rises off the answer
+     row in its tier color with its points/steps line, over a small burst
+     of motes, ~800ms, then the reveal takes over. A tap on the layer skips
+     straight to the reveal. Transform/opacity only. */
+  .ceremony{position:absolute; inset:0; z-index:30;}
+  .cerlabel{position:absolute; left:50%; bottom:104px; transform:translate(-50%,0); text-align:center; pointer-events:none;
+    animation:cerrise .8s ease-out both; will-change:transform,opacity; width:max-content; max-width:92%;}
+  .cerlabel .cn{font-size:15px; line-height:1.5; font-family:"Press Start 2P", ui-monospace, monospace; text-shadow:0 2px 16px rgba(2,12,26,.6);}
+  .cerlabel .cp{font-size:10px; color:var(--teal); margin-top:9px; font-family:"Press Start 2P", ui-monospace, monospace; text-shadow:0 2px 12px rgba(2,12,26,.6);}
+  .cerburst{position:absolute; left:50%; bottom:118px; pointer-events:none;}
+  .cerburst i{position:absolute; left:0; top:0; border-radius:999px;
+    background:radial-gradient(circle, rgba(255,228,156,.95) 0%, rgba(255,228,156,0) 70%);
+    animation:cerburst .8s ease-out both; will-change:transform,opacity;}
+  @keyframes cerrise{0%{transform:translate(-50%,12px); opacity:0;} 16%{opacity:1;} 100%{transform:translate(-50%,-74px); opacity:0;}}
+  @keyframes cerburst{0%{transform:translate(0,0); opacity:.85;} 100%{transform:translate(var(--bx,0px), var(--by,-30px)); opacity:0;}}
+  /* v22: the topbar score counts up with a soft glow when a new prompt
+     opens on points just earned — the number is felt during play. */
+  .topbar .scorebox .v.pulse{animation:scorepulse .45s ease;}
+  @keyframes scorepulse{0%{text-shadow:0 0 0 rgba(255,210,63,0);} 35%{text-shadow:0 0 16px rgba(255,210,63,.95); color:var(--yellow);} 100%{text-shadow:0 0 0 rgba(255,210,63,0);}}
+  @media (prefers-reduced-motion: reduce){
+    .motes{display:none;}
+    .topbar .scorebox .v.pulse{animation:none;}
+  }
   /* reveal */
   .ladder{position:relative; margin:18px 4px 0; z-index:2; flex:none;}
   .lrow{display:flex; align-items:center; gap:10px; padding:8px 10px; border-bottom:1px dashed rgba(255,255,255,.22); color:#fff; position:relative; border-radius:8px;}
@@ -20446,7 +20487,8 @@ function renderPrompt(){
   const depth = totalPts() * 10;
   $app.innerHTML = `
     <div class="ocean" style="${oceanBG(depth)}">
-      <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
+      ${moteFieldHTML(qi + 1)}
+      <div style="position:relative; z-index:2;"><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
       ${topbarHTML()}
       <div class="landmark">${landmarkFor(depth)}</div>
       <div class="timerbig"><span class="n" id="bigNum">25</span><span class="s">SECONDS</span></div>
@@ -20475,6 +20517,8 @@ function renderPrompt(){
       setStatus("", false);
     }
   });
+  bindMoteVisibility();
+  pulseScore();
   if (mode === "solo"){ goLive(); return; }
   /* v21 (B5): the countdown beats run only before prompt 1 of a run, and the
      input is never disabled during them — typing carries into the live clock.
@@ -20557,10 +20601,105 @@ function expire(){
   const j = judge(pi, raw);
   if (j.type === "accept") accept(j.entry); else miss("unmatched");
 }
+/* ================= ATMOSPHERE (v22 pilot) =================
+   Krillion's underwater air, translated: light motes drift behind the
+   prompt UI, an accepted answer rises off the answer row for a breath
+   before the reveal, and the score counts up when the next prompt opens.
+   Atmosphere only — no new screen, no layout change, no second walker. */
+/* A fixed pool of 14 motes, deterministic per prompt so every render of
+   the same prompt breathes the same way. Positions, sizes, cycles and
+   sway are inline custom props; the drift itself is pure CSS. */
+function moteFieldHTML(seed){
+  let s = (seed * 2654435761) >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  let out = "";
+  for (let i = 0; i < 14; i++){
+    const size = 3 + Math.round(rnd() * 4);            /* 3–7px */
+    const left = Math.round(rnd() * 96) + 1;          /* % across */
+    const dur = 8 + Math.round(rnd() * 12);           /* 8–20s cycle */
+    const delay = -Math.round(rnd() * dur);           /* start mid-drift */
+    const sway = Math.round((rnd() * 2 - 1) * 16);     /* px, gentle */
+    const rise = 340 + Math.round(rnd() * 320);       /* px of climb */
+    const op = (0.16 + rnd() * 0.22).toFixed(2);      /* peak opacity */
+    out += `<span class="mote" style="left:${left}%; width:${size}px; height:${size}px; animation-duration:${dur}s; animation-delay:${delay}s; --mx:${sway}px; --mh:${rise}px; --mo:${op};"></span>`;
+  }
+  return `<div class="motes" id="moteLayer" aria-hidden="true">${out}</div>`;
+}
+/* Motes pause while the document is hidden — no off-screen motion. */
+let moteVisBound = false;
+function bindMoteVisibility(){
+  if (moteVisBound) return; moteVisBound = true;
+  document.addEventListener("visibilitychange", () => {
+    document.body.classList.toggle("doc-hidden", !!document.hidden);
+  });
+}
+/* The acceptance ceremony: the answer's name rises from the answer row
+   in its tier color with the points/steps line the reveal will show,
+   over a small burst of motes — ~800ms, then the reveal takes over
+   exactly as before. A tap skips straight to the reveal. Reduced motion
+   (or a missing stage) goes directly to the reveal, as today. Misses
+   never reach here — accept() is the only caller. */
+let ceremonyTimer = null;
+function runCeremony(entry){
+  const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const ocean = $app.querySelector(".ocean");
+  if (reduceMotion || !ocean){ renderReveal(); return; }
+  const t = tierFor(entry.pts);
+  let s = (entry.pts * 97 + qi * 131 + 7) >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  let burst = "";
+  for (let i = 0; i < 8; i++){
+    const bx = Math.round((rnd() * 2 - 1) * 48);
+    const by = -Math.round(10 + rnd() * 52);
+    const sz = 3 + Math.round(rnd() * 3);
+    burst += `<i style="--bx:${bx}px; --by:${by}px; width:${sz}px; height:${sz}px;"></i>`;
+  }
+  const ov = document.createElement("div");
+  ov.className = "ceremony";
+  ov.id = "answerCeremony";
+  ov.setAttribute("aria-hidden", "true");
+  ov.innerHTML = `
+    <div class="cerburst">${burst}</div>
+    <div class="cerlabel">
+      <div class="cn" style="color:${t.color};">${esc(entry.canon.toUpperCase())}</div>
+      <div class="cp">+${entry.pts} PTS · ${frame.verb} ${(entry.pts * 10).toLocaleString()}${frame.unit.toUpperCase()}</div>
+    </div>`;
+  ocean.appendChild(ov);
+  let done = false;
+  const finishCeremony = () => {
+    if (done) return; done = true;
+    if (ceremonyTimer){ clearTimeout(ceremonyTimer); ceremonyTimer = null; }
+    /* If a navigation tore the prompt screen down mid-ceremony, the
+       reveal belongs to a run that no longer exists — stay out. */
+    if (document.getElementById("answerCeremony")) renderReveal();
+  };
+  ov.addEventListener("click", finishCeremony);
+  ceremonyTimer = setTimeout(finishCeremony, 820);
+}
+/* When a new prompt opens on points just earned, the topbar score counts
+   up to its new value (~400ms) with a soft glow. A miss changes nothing,
+   so nothing pulses; reduced motion keeps the rendered final value. */
+function pulseScore(){
+  const prevPts = qi > 0 && results[qi - 1] ? results[qi - 1].pts : 0;
+  if (prevPts <= 0) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const v = $app.querySelector(".scorebox .v");
+  if (!v) return;
+  const now = totalPts(), from = now - prevPts, t0 = performance.now(), dur = 400;
+  v.classList.add("pulse");
+  v.textContent = from.toLocaleString();
+  const stepFn = () => {
+    const k = Math.min(1, (performance.now() - t0) / dur);
+    v.textContent = Math.round(from + (now - from) * k).toLocaleString();
+    if (k < 1 && document.body.contains(v)) requestAnimationFrame(stepFn);
+    else { v.textContent = now.toLocaleString(); v.classList.remove("pulse"); }
+  };
+  requestAnimationFrame(stepFn);
+}
 function accept(entry){
   stopClocks(); phase = "done";
   results.push({ pi: runPrompts[qi], canon: entry.canon, pts: entry.pts, blurb: entry.blurb });
-  renderReveal();
+  runCeremony(entry);
 }
 /* v21 (A10): missKind says why the prompt scored 0 — "clock" when the box
    was empty at expiry, "unmatched" when text was there but never landed —

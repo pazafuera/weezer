@@ -23,6 +23,11 @@
   #apphead{flex:0 0 auto; height:40px; display:flex; align-items:center; gap:8px; padding:0 8px 0 14px; position:relative; z-index:50; background:#020C1A; border-bottom:1px solid rgba(255,255,255,.08);}
   .ah-title{flex:1; font-size:10px; color:var(--gold); white-space:nowrap; overflow:hidden;}
   .ah-ham{flex:0 0 auto; width:30px; height:30px; font-size:14px;}
+  /* v23: on the home screen the game's name lives in the hero art (see
+     .scenetitle), so the header bar drops its title text there. The slot
+     stays — visibility, not display — so the bar's layout and the
+     hamburger's seat are exactly as on every other screen. */
+  body.on-home .ah-title{visibility:hidden;}
   #appMenu{top:44px; right:8px;}
   #app{flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; background:#020C1A;}
   .screen-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; background:#020C1A; display:flex; flex-direction:column;}
@@ -56,6 +61,13 @@
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
   .hull{position:absolute; width:78px; height:27px; background:#3A2A18; border-radius:6px 6px 42px 42px; box-shadow:inset 0 -6px 0 rgba(0,0,0,.35);}
   .titleblock{position:absolute; left:0; right:0; bottom:9px; text-align:center; padding:0 58px;}
+  /* v23: the game's name painted into the hero art — gold pixel letters
+     with a hard ink shadow, sitting low in the sky band, clear of the sun
+     (top right) and the clouds and above the horizon on every frame, so
+     it reads as part of the scene rather than a bar laid over it. */
+  .scenetitle{position:absolute; left:0; right:0; top:80px; z-index:2; text-align:center;
+    color:var(--gold); font-size:16px; line-height:1.5; letter-spacing:.02em; white-space:nowrap;
+    text-shadow:3px 3px 0 rgba(10,22,34,.55);}
   .gametitle{color:#FF6B81; font-size:17px; line-height:1.5; text-shadow:3px 3px 0 rgba(87,199,217,.85);}
   .gamesub{margin-top:7px; color:#fff; font-size:8px; line-height:1.7; text-shadow:1px 1px 0 rgba(10,22,34,.6);}
   .panel{padding:18px 16px 8px; background:#020C1A; color:#fff;}
@@ -167,6 +179,31 @@
      at any content height, and the ocean's scrollport ends above the bar, so
      the points line can never slide under it and continuing never scrolls. */
   .actionbar{flex:none; padding:12px 16px 16px; background:#020C1A; border-top:1px solid rgba(255,255,255,.08); position:relative; z-index:5;}
+  /* v23: the reveal stack, compressed — Mark's webview shot showed the
+     flavor line half-cut above the pinned button, and a pinned button
+     means nobody scrolls for it. Scoped to the reveal's own ocean:
+     slimmer ladder rows and icons, a shorter path strip, tighter info
+     block, less dead padding. Nothing is removed, the count-up/walker
+     are untouched, and no text drops below a size the game already
+     uses — the whole stack, flavor line included, now sits above the
+     action bar with no scrolling down to a 660px-tall viewport. */
+  .ocean.reveal{padding-top:10px; padding-bottom:20px;}
+  .ocean.reveal .topbar .qn{line-height:1.5;}
+  .ocean.reveal .topbar .bar2{margin-top:5px;}
+  .ocean.reveal .ladder{margin-top:8px;}
+  .ocean.reveal .lrow{padding-top:4px; padding-bottom:4px;}
+  .ocean.reveal .lrow .ic .ticon{width:16px; height:20px;}
+  .ocean.reveal .pathstrip{height:44px; margin-top:8px;}
+  .ocean.reveal .pathstrip .ground{bottom:8px;}
+  .ocean.reveal .pathstrip .ptick2{bottom:4px;}
+  .ocean.reveal .pathstrip .walker{bottom:10px;}
+  .ocean.reveal .chiprow{margin-top:8px;}
+  .ocean.reveal .revealinfo{padding:10px 18px 2px;}
+  .ocean.reveal .revealinfo .ic .ticon{width:34px; height:42px;}
+  .ocean.reveal .revealinfo .tn{font-size:19px; margin-top:5px;}
+  .ocean.reveal .revealinfo .ans{margin-top:6px;}
+  .ocean.reveal .revealinfo .pts{margin-top:7px;}
+  .ocean.reveal .revealinfo .flav{margin-top:7px;}
   /* v21 (B7): abandon-run confirmation card, the game's own overlay */
   .abandonov{position:absolute; inset:0; z-index:60; background:rgba(2,12,26,.86); display:flex; align-items:center; justify-content:center; padding:20px;}
   /* v21 (B12): tapping a locked Journey cell flashes the next playable one */
@@ -20257,6 +20294,7 @@ function sceneHTML(ed){
   if (frame.scene === "path") return `
     <div class="scene" style="background:linear-gradient(#7A6A4F 0%, #5C5240 52%, #3E4A3A 52.2%, #3E4A3A 74%, #24382A 74.2%);">
       <div class="sun"></div>
+      <div class="scenetitle px">BOOK OF MORMILLION</div>
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
@@ -20266,6 +20304,7 @@ function sceneHTML(ed){
   if (frame.scene === "desert") return `
     <div class="scene" style="background:linear-gradient(#C98F4A 0%, #A8763A 52%, #7A5A2E 52.2%, #7A5A2E 74%, #4A3814 74.2%);">
       <div class="sun"></div>
+      <div class="scenetitle px">BOOK OF MORMILLION</div>
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
@@ -20278,6 +20317,7 @@ function sceneHTML(ed){
   if (frame.scene === "hills") return `
     <div class="scene" style="background:linear-gradient(#8A7A4A 0%, #6B7A3A 52%, #4A5C2E 52.2%, #4A5C2E 74%, #26330F 74.2%);">
       <div class="sun"></div>
+      <div class="scenetitle px">BOOK OF MORMILLION</div>
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       ${tb}
@@ -20287,6 +20327,7 @@ function sceneHTML(ed){
   return `
     <div class="scene">
       <div class="sun"></div>
+      <div class="scenetitle px">BOOK OF MORMILLION</div>
       <div class="cloud" style="top:26px; left:36px; width:74px; height:20px;"></div>
       <div class="cloud" style="top:52px; left:120px; width:48px; height:15px;"></div>
       <div class="cloud" style="top:20px; left:220px; width:58px; height:17px;"></div>
@@ -20584,7 +20625,7 @@ function renderReveal(){
   const walkerWalks = newDepth > oldDepth && !reduceMotion;
   const last = qi >= runPrompts.length - 1;
   $app.innerHTML = `
-    <div class="ocean" style="${oceanBG(newDepth)}">
+    <div class="ocean reveal" style="${oceanBG(newDepth)}">
       <div><button class="x-btn" id="exitBtn" aria-label="Exit">✕</button></div>
       ${topbarHTML()}
       <div class="ladder" id="ladder">
@@ -21158,6 +21199,10 @@ let navReady = false;
 const ROOT_SCREENS = { home: 1, test: 1 };
 function isRootScreen(n){ return !!ROOT_SCREENS[n]; }
 function enterScreen(name){
+  /* v23: the header bar drops its title text on the home screen only —
+     the name lives in the hero art there. Every screen routes through
+     here, so the body class tracks the screen exactly. */
+  try{ document.body.classList.toggle("on-home", name === "home"); }catch(e){}
   if (!navReady || navInPop){ curScreen = name; return; }
   if (isRootScreen(name)){
     curScreen = name;

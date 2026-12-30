@@ -20342,6 +20342,7 @@ function campaignTotal(c){ return Object.values(c.done).reduce((s, v) => s + v, 
 function nextChapter(c){ for (let n = 1; n <= 45; n++) if (c.done[n] === undefined) return n; return 46; }
 let chapterNo = 0;
 let cfmWeekNo = 0;   // v25: the CFM week of the current run (mode "cfm")
+let cfmPracticeRun = null;   // tester build: last practice run, memory only (the sheet's YOU marks)
 /* ================= STATE ================= */
 let mode = "daily", endlessNo = 0;
 let runPrompts = [], qi = 0, results = [];
@@ -20973,8 +20974,9 @@ function renderSummary(){
        chapters — recorded once, locally, with the run's results kept
        for the answer sheet, and submitted to the weekly board
        (fail-silent until the CFM SQL is live). Test-mode weeks are
-       practice: nothing is recorded or submitted. */
-    if (!testMode){
+       practice: nothing is recorded or submitted — and so is every
+       week in the tester build (CFM_PRACTICE_BUILD). */
+    if (!testMode && !CFM_PRACTICE_BUILD){
       const cd = cfmData();
       if (cd.done[cfmWeekNo] === undefined){
         cd.done[cfmWeekNo] = total;
@@ -20982,6 +20984,11 @@ function renderSummary(){
         store.set("cfm", cd);
         submitCfmBest(cfmWeekNo, total);
       }
+    } else if (CFM_PRACTICE_BUILD){
+      /* tester build: the run lives in memory only, so the answer
+         sheet can still mark the player's answers. Nothing is
+         stored, nothing is submitted, the week stays unplayed. */
+      cfmPracticeRun = { week: cfmWeekNo, rows: results.map(r => ({ pi: r.pi, canon: r.canon, pts: r.pts })) };
     }
   }
   const campNow = campaign();
@@ -21190,6 +21197,13 @@ function answerSheet(n, from){
    fail-silent until Mark runs the CFM SQL, exactly like groups were
    before theirs. A `cfmdate=YYYY-MM-DD` URL param overrides "today"
    for this module only (UAT clock control). */
+/* TESTER BUILD (preview-216, Dec 29, 2026) — practice-only CFM.
+   The Fri–Sun gate is lifted and CFM runs record/submit NOTHING:
+   the week stays unplayed and can be replayed without limit. This
+   branch is a dead end and must NEVER be merged; v25 ships from
+   preview-215. The gated/recorded logic below is untouched — this
+   flag only switches behavior at the call sites. */
+const CFM_PRACTICE_BUILD = true;
 const CFM_INDEX = {};
 for (const wk of CFM_WEEKS) CFM_INDEX[wk.n] = buildAnswerIndex(wk.prompts);
 const CFM_EPOCH = new Date(2026, 11, 28);   // Mon Dec 28, 2026, local
@@ -21215,6 +21229,7 @@ function cfmWeek(w){ return CFM_WEEKS.find(x => x.n === w) || null; }
 function cfmData(){ return store.get("cfm", { done: {}, runs: {} }); }
 function cfmStateLine(info, dispW, wk, cd){
   if (cd.done[dispW] !== undefined) return "YOUR SCORE · " + cd.done[dispW] + " PTS";
+  if (CFM_PRACTICE_BUILD && wk) return "OPEN · PRACTICE";
   if (!wk) return "OPENS FRIDAY";
   if (info.open && info.week >= 1) return info.dayIdx === 6 ? "OPEN · CLOSES TONIGHT" : "OPEN · THROUGH SUNDAY";
   return "OPENS FRIDAY";
@@ -21250,7 +21265,7 @@ function cfmScreen(){
   const wk = cfmWeek(dispW);
   const cd = cfmData();
   const played = cd.done[dispW] !== undefined;
-  const canPlay = !!wk && (testMode || (info.open && info.week >= 1 && !played));
+  const canPlay = !!wk && (CFM_PRACTICE_BUILD || testMode || (info.open && info.week >= 1 && !played));
   const wkCount = Object.keys(cd.done).length;
   const season = Object.values(cd.done).reduce((s, v) => s + v, 0);
   const lastW = dispW - 1;
@@ -21261,6 +21276,7 @@ function cfmScreen(){
     <div class="ocean ptrzone" style="${inkBG()}">
       <div class="px" style="font-size:10px; color:var(--teal);">COME FOLLOW ME · WEEKLY</div>
       <div class="px" style="font-size:16px; line-height:1.5; margin-top:10px;">COME FOLLOW MELLION</div>
+      ${CFM_PRACTICE_BUILD ? `<div style="margin-top:10px;"><span class="px" style="font-size:9px; background:var(--gold); color:var(--ink); padding:3px 7px; border-radius:3px;">PRACTICE</span></div>` : ""}
       <div class="glass">
         <p class="secttl">Week ${dispW}${wk ? " · " + esc(wk.block) : ""}</p>
         <div class="px" style="font-size:11px; color:var(--gold); line-height:1.8;">${cfmStateLine(info, dispW, wk, cd)}</div>
@@ -21297,8 +21313,11 @@ function cfmAnswerSheet(w, from){
   const wk = cfmWeek(w);
   if (!wk){ cfmScreen(); return; }
   const cd = cfmData();
+  const storedRun = cd.runs[w] || [];
+  const runRows = storedRun.length ? storedRun
+    : (CFM_PRACTICE_BUILD && cfmPracticeRun && cfmPracticeRun.week === w ? cfmPracticeRun.rows : []);
   const mineByPi = {};
-  for (const r of (cd.runs[w] || [])) if (r.canon) mineByPi[r.pi] = r;
+  for (const r of runRows) if (r.canon) mineByPi[r.pi] = r;
   const blocks = sheetBlocksHTML(wk.prompts, wk.prompts.map((_, i) => i), mineByPi);
   try{ document.body.style.background = "#020C1A"; }catch(e){}
   $app.innerHTML = `
@@ -21321,7 +21340,7 @@ function cfmCardHTML(){
   const cd = cfmData();
   const state = cfmStateLine(info, dispW, wk, cd);
   return `<div class="glass" id="cfmCard" style="cursor:pointer;">
-        <p class="secttl">Come Follow Mellion</p>
+        <p class="secttl">Come Follow Mellion${CFM_PRACTICE_BUILD ? ` <span style="background:var(--gold); color:var(--ink); padding:2px 6px; border-radius:3px;">PRACTICE</span>` : ""}</p>
         <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px;">
           <span style="font-weight:800; font-size:13px; color:#D7E6EF;">Week ${dispW}${wk ? " · " + esc(wk.block) : ""}</span>
           <span class="px" style="font-size:9px; color:var(--gold); white-space:nowrap;">${state}</span>

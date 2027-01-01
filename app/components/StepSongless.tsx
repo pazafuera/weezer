@@ -1778,7 +1778,7 @@ export default function StepSongless() {
       | 'songless_score'
       | 'songless_challenge',
     text: string,
-    url = 'https://rankingweezer.com/?step=songless'
+    url = 'https://rankingweezer.com/mynameis'
   ) => {
     trackAnalytics('share_initiated', { card });
     if (typeof navigator !== 'undefined' && navigator.share) {
@@ -2757,7 +2757,7 @@ export default function StepSongless() {
                     const name = userProfile?.username
                       ? `@${userProfile.username}`
                       : userProfile?.displayName || 'A friend';
-                    const link = `https://rankingweezer.com/?step=songless&challenge=${encodeRunChallenge(
+                    const link = `https://rankingweezer.com/mynameis?challenge=${encodeRunChallenge(
                       {
                         songs: runSongs.map((s) => s.id),
                         score,

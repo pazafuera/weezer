@@ -433,7 +433,7 @@ export default function WeezerRankerPage() {
 
       {step === 'lore' && <StepLore />}
 
-      {step === 'songless' && <StepSongless />}
+      {step === 'mynameis' && <StepSongless />}
 
       {/* The owner's stats page (Nov 7): renders only for his
           account — SiteStats bounces anyone else to the

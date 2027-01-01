@@ -788,7 +788,7 @@ export default function AppShell({
               <button
                 onClick={() => {
                   setGamesOpen(false);
-                  navigateTo('songless');
+                  navigateTo('mynameis');
                 }}
                 className="flex w-full cursor-pointer items-center gap-3 py-[18px] text-left"
                 style={sheetRowStyle(70)}
@@ -901,7 +901,7 @@ export default function AppShell({
                   },
                   {
                     label: 'Games',
-                    active: step === 'lore' || step === 'songless',
+                    active: step === 'lore' || step === 'mynameis',
                     onClick: () => {
                       setMenuOpen(false);
                       setGamesOpen(true);

@@ -121,7 +121,7 @@ export type AppStep =
   | 'login'
   | 'shareables'
   | 'lore'
-  | 'songless'
+  | 'mynameis'
   | 'owner_stats';
 export type AuthModeType = 'signup' | 'login' | 'magic';
 
@@ -157,7 +157,7 @@ const KNOWN_APP_STEPS: readonly AppStep[] = [
   'login',
   'shareables',
   'lore',
-  'songless',
+  'mynameis',
   'owner_stats',
 ];
 
@@ -167,6 +167,9 @@ const KNOWN_APP_STEPS: readonly AppStep[] = [
  */
 const STEP_ALIASES: Record<string, AppStep> = {
   refine: 'rank_buckets',
+  // 'songless' was the original step name for the My Name Is game;
+  // old ?step=songless links canonicalize to 'mynameis'.
+  songless: 'mynameis',
 };
 
 /**
@@ -1485,6 +1488,12 @@ export const WeezerProvider = ({ children }: { children: ReactNode }) => {
         replaceStepInUrl(resolved);
       }
       setDeepLinkIntent({ raw, resolved });
+    } else if (
+      window.location.pathname === '/mynameis' ||
+      window.location.pathname === '/mynameis/'
+    ) {
+      // Vanity path (next.config rewrites /mynameis to /): land on the game.
+      setDeepLinkIntent({ raw: 'mynameis', resolved: 'mynameis' });
     } else {
       setDeepLinkIntent({ raw: null, resolved: null });
     }

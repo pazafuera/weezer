@@ -9,6 +9,14 @@ const nextConfig = {
       // Allows production builds to finish even if type errors exist
       ignoreBuildErrors: true,
     },
+    async rewrites() {
+      return [
+        // Vanity URL for the My Name Is game: rankingweezer.com/mynameis
+        // serves the app root; WeezerContext lands on the game step
+        // when the pathname is /mynameis.
+        { source: '/mynameis', destination: '/' },
+      ];
+    },
     env: {
       // Build stamp for the stale-build self-check
       // (components/BuildVersionCheck): Vercel sets

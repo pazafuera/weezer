@@ -1102,7 +1102,7 @@ function DestinationsGrid() {
     {
       label: 'My Name Is ___',
       caption: 'Name it from 0.1 seconds',
-      action: () => navigateTo('songless'),
+      action: () => navigateTo('mynameis'),
     },
     {
       label: 'Weezerverse',

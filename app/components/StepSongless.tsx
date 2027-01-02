@@ -93,6 +93,12 @@ function fmtClipLen(sec: number): string {
   return `${Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)}s`;
 }
 
+function fmtSeconds(sec: number): string {
+  const v = Math.round(sec * 10) / 10;
+  const n = Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1);
+  return `${n} second${v === 1 ? '' : 's'}`;
+}
+
 const WRONG_GUESS_COST = 500;
 const MAX_SCORE = 50000;
 
@@ -222,6 +228,10 @@ function buildDailyRun(day: string): Song[] {
 interface RoundResult {
   song: Song;
   clipLabel: string;
+  // The clip length (seconds of actual music) at the moment
+  // this song was guessed or skipped. Summed on the summary
+  // when all five were named: "Named all 5 in X seconds".
+  clipSeconds?: number;
   points: number;
   correct: boolean;
   leftMidSong?: boolean;
@@ -445,6 +455,19 @@ export default function StepSongless() {
   const speedBonus = Math.round(
     results.reduce((sum, r) => sum + (r.speed ?? 0), 0)
   );
+  // The brag stat (Mark, Jan 1, 2027): total seconds of music
+  // it took to name all five. Only for a clean sweep — every
+  // song correct, and every result carrying its clip length
+  // (a daily resumed from a pre-stat save just skips the line).
+  const allNamed =
+    results.length === 5 && results.every((r) => r.correct);
+  const hasClipSeconds = results.every(
+    (r) => typeof r.clipSeconds === 'number'
+  );
+  const totalClipSeconds = results.reduce(
+    (sum, r) => sum + (r.clipSeconds ?? 0),
+    0
+  );
   const score = Math.max(
     0,
     results.reduce((sum, r) => sum + r.points, 0) -
@@ -559,6 +582,7 @@ export default function StepSongless() {
         results: results.map((r) => ({
           songId: r.song.id,
           clipLabel: r.clipLabel,
+          clipSeconds: r.clipSeconds,
           points: r.points,
           correct: r.correct,
           speed: r.speed,
@@ -1437,6 +1461,7 @@ export default function StepSongless() {
         {
           song,
           clipLabel: fmtClipLen(clipLen),
+          clipSeconds: clipLen,
           points: currentPoints,
           correct: true,
           speed,
@@ -1455,7 +1480,13 @@ export default function StepSongless() {
     playReveal(song);
     setResults((prev) => [
       ...prev,
-      { song, clipLabel: fmtClipLen(clipLen), points: 0, correct: false },
+      {
+        song,
+        clipLabel: fmtClipLen(clipLen),
+        clipSeconds: clipLen,
+        points: 0,
+        correct: false,
+      },
     ]);
     setPhase('reveal');
   };
@@ -1504,6 +1535,7 @@ export default function StepSongless() {
         {
           song,
           clipLabel: fmtClipLen(clipLen),
+          clipSeconds: clipLen,
           points: 0,
           correct: false,
           leftMidSong: true,
@@ -1561,6 +1593,7 @@ export default function StepSongless() {
                   {
                     song: s,
                     clipLabel: r.clipLabel,
+                    clipSeconds: r.clipSeconds,
                     points: r.points,
                     correct: r.correct,
                     speed: r.speed,
@@ -2729,6 +2762,15 @@ export default function StepSongless() {
                   <span className="text-[#0072CE]">
                     +{speedBonus.toLocaleString()}
                   </span>
+                </div>
+              )}
+              {allNamed && hasClipSeconds && (
+                <div className="text-sm font-black tabular-nums text-[#0C1220]">
+                  Named all 5 in{' '}
+                  <span className="text-[#0072CE]">
+                    {fmtSeconds(totalClipSeconds)}
+                  </span>{' '}
+                  of music
                 </div>
               )}
               <button

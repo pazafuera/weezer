@@ -173,6 +173,7 @@ export interface DailyProgress {
   results: {
     songId: string;
     clipLabel: string;
+    clipSeconds?: number;
     points: number;
     correct: boolean;
     speed?: number;

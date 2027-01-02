@@ -2682,6 +2682,14 @@ export default function StepSongless() {
                     / {MAX_SCORE.toLocaleString()}
                   </span>
                 </div>
+                {allNamed && hasClipSeconds && (
+                  <div className="mt-3">
+                    <span className="inline-block rounded-full bg-[#FFC72C] px-3.5 py-1.5 text-xs font-black tabular-nums text-[#0C1220]">
+                      Named all 5 in {fmtSeconds(totalClipSeconds)} of
+                      music
+                    </span>
+                  </div>
+                )}
                 {mode === 'challenge' && activeChallenge && (
                   <p className="mt-2 text-sm font-medium text-[#3D4A63]">
                     {activeChallenge.name} scored{' '}
@@ -2762,15 +2770,6 @@ export default function StepSongless() {
                   <span className="text-[#0072CE]">
                     +{speedBonus.toLocaleString()}
                   </span>
-                </div>
-              )}
-              {allNamed && hasClipSeconds && (
-                <div className="text-sm font-black tabular-nums text-[#0C1220]">
-                  Named all 5 in{' '}
-                  <span className="text-[#0072CE]">
-                    {fmtSeconds(totalClipSeconds)}
-                  </span>{' '}
-                  of music
                 </div>
               )}
               <button
